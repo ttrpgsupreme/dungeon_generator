@@ -12,7 +12,11 @@ npm start
 
 Open **http://127.0.0.1:4173**, or double-click **Start-Dungeon-Architect.cmd** on Windows. Keep the terminal open while using the editor. Opening `index.html` directly with `file://` will not load ES modules.
 
-Choose the purpose, condition, room count, floors and seed, then **Generate dungeon**. Scroll over the map to zoom, drag to pan, and click a room to edit its key. Use **Fit map** to see the entire floor. Narrow windows have a **Room details** drawer.
+In **Design**, choose the site type, current condition and size. The site sets the room list, architecture and mystery. The condition adds physical traces, sensory details and exploration events. Keep the same seed and site to compare conditions on the same layout. **Generate dungeon** rolls a fresh seed. **Recreate a seed** uses your specified seed. Move **Room shape** fully left for rectangular rooms. Corridor curvature is independent under **Rooms & passages**. Open **Rooms** to search by number or name, or click a chamber to open **Details**. On small screens use **Settings** to open the sidebar. Drag to pan, scroll or use the zoom buttons, and choose **Fit** for the whole floor. The map style selector switches between Black ink and coloured finishes without changing the layout.
+
+Open **Icons & doors** to preview eight furnishing sets. Select a set to apply it to all floors, then return to **Map**. **Match set** follows the furnishing style. Pick a specific door to override it. Door artwork leaves passage width, lock state and Foundry collision geometry intact. Only the GM layer shows padlocks and secret-door markers. JSON saves retain both choices.
+
+In **Details**, expand **Edit this room** to change its purpose, outline, width, height or furnishing density. Dimensions are in five-foot tiles. The centre and passage routes stay fixed. A rejected edit leaves the original room intact. Use **Save** to retain overrides in JSON. A seed alone cannot restore individual edits.
 
 Saving room edits protects the room from content regeneration. Undo and redo include generation, edits, locks, water state and exploration turns. A new full layout replaces the previous dungeon, including its locks; undo restores it.
 
@@ -42,7 +46,7 @@ Background images use the configured v14 `FilePicker.implementation.uploadPersis
 
 - Deterministic string seeds with independent geometry, content, adventure and illustration streams.
 - 5–150 rooms, 1–3 floors, 1–3 surface entrances, three exploration complexity settings.
-- Monastery, dwarven fortress, gothic crypt and fungal cavern themes; five conditions and three palettes.
+- 21 site types, 24 current conditions, four map finishes and eight icon sets.
 - Connected rectangular, octagonal, rounded and asymmetric cavern rooms; A* corridors; public spanning routes; loops, secret doors, locked connections and shortcuts.
 - Multiple vertical routes, three distinct public clue sources, rival faction motivations, functional room templates and clearance-aware furnishings.
 - 54 original transparent PNG assets in 18 families; procedural individual masonry, rock contours, flagstones, water lines and hatching.
@@ -72,6 +76,6 @@ npm run package
 
 The 14 Node tests check determinism, boundary sizes, public reachability, floor transitions, wall coverage, furnishing access, clues, locks, undo/redo, imports, private data separation and compilation/rollback with mocked Foundry services.
 
-With `npm start` running, open **http://127.0.0.1:4173/tests/browser.html** for 16 real browser checks covering PNG decoding, initial fitting, editing, generation, floors, water state, persistence and deterministic player rendering. The harness uses an isolated draft key and creates no Foundry documents. Both suites and a 2,000-seed audit passed during implementation. Live Foundry and Forge testing remains outstanding.
+With `npm start` running, open **http://127.0.0.1:4173/tests/browser.html** for 33 browser checks covering PNG decoding, initial fitting, editing, generation, floors, water state, persistence and deterministic player rendering. The harness uses an isolated draft key and creates no Foundry documents. Both suites and a 2,000-seed audit passed during implementation. Live Foundry and Forge testing remains outstanding.
 
 To rebuild the original illustrations, install Python/Pillow and run `python scripts/draw-assets.py`. Runtime users do not need Python. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the pipeline and extension points. No proprietary third-party game artwork is bundled.

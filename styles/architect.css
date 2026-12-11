@@ -129,7 +129,109 @@
 .da-app.da-busy .da-workspace{pointer-events:none}
 .dungeon-architect-window .window-content{padding:0;overflow:hidden}
 .dungeon-architect-window{min-width:860px;min-height:600px}
-@media(max-width:900px){.da-app .da-mobile-inspect{display:inline-flex}.da-app.da-inspecting .da-inspector{display:block;position:absolute;right:0;top:65px;bottom:0;width:290px;z-index:5;border-left:1px solid var(--da-gold)}.da-app .da-close-inspector{display:flex;width:100%;margin-bottom:22px}}
-@media(max-width:1180px){.da-app .da-workspace{grid-template-columns:210px minmax(270px,1fr) 250px}.da-app .da-config{padding:18px 15px}.da-app .da-inspector{padding:20px 16px}.da-app .da-map-heading{padding:18px}.da-app h1{font-size:23px}.da-app .da-map-heading{align-items:start;flex-direction:column}.da-app .da-view-tools{justify-content:flex-start}.da-app .da-header{padding:0 16px}.da-app .da-brand{font-size:20px}}
-@media(max-width:900px){.da-app .da-workspace{grid-template-columns:190px minmax(270px,1fr)}.da-app .da-inspector{display:none}.da-app .da-brand small{display:none}.da-app .da-header-actions{gap:4px}.da-app .da-header-actions button{font-size:10px}.da-app .da-header-actions .da-divider{display:none}.da-app .da-header{height:65px}.da-app .da-brand{font-size:18px}.da-app .da-brand img{width:32px}.da-app .da-map-caption .da-scale{display:none}}
-@media(max-width:600px){.da-app .da-workspace{grid-template-columns:155px minmax(220px,1fr)}.da-app .da-config{padding:15px 10px}.da-app .da-brand{font-size:14px}.da-app .da-brand img{display:none}.da-app .da-header{padding:0 10px}.da-app .da-header-actions button{font-size:9px;padding:5px}.da-app .da-tabs{gap:2px;padding:0 10px}.da-app .da-tabs button{font-size:10px;padding:8px 5px}.da-app .da-map-panel{margin:0 8px}.da-app .da-map-heading{padding:14px 10px}.da-app .da-footer{padding:10px;flex-direction:column;align-items:start}.da-app .da-status{padding:4px 10px}.da-app .da-row{gap:5px}}
+/* Map workspace */
+.da-app{position:relative;--da-bg:#141b1c;--da-panel:#20292a;--da-raised:#344042;--da-border:#3c4a4a;--da-gold:#edc585;--da-muted:#b0bdbb;--da-text:#f4efe3}
+.da-app .da-header{height:58px;background:#192223;padding:0 18px}
+.da-app .da-brand{font-size:21px}
+.da-app .da-header-actions button,.da-app .da-footer button{font-size:12px;min-height:32px}
+.da-app .da-workspace{grid-template-columns:276px minmax(0,1fr)}
+.da-app .da-left{position:relative}
+.da-app .da-switch{position:sticky;top:0;z-index:2;display:flex;padding:10px 12px;gap:4px;background:var(--da-panel);border-bottom:1px solid var(--da-border)}
+.da-app .da-switch button{flex:1;font-size:13px;border:0}
+.da-app .da-switch button.active,.da-app .da-view-tools button.active,.da-app .da-room-list button.active{background:#394747;color:var(--da-gold);border-color:#62736c}
+.da-app .da-config,.da-app .da-inspector{padding:18px;border:0}
+.da-app .da-inspector{overflow:visible}
+.da-app label{font-size:12px;color:#c4ceca;margin-bottom:12px}
+.da-app select,.da-app input,.da-app textarea{font-size:13px;background:#162021;border-color:#435252;color:var(--da-text);min-height:36px}
+.da-app .da-config .da-primary{min-height:42px;font-size:14px;width:100%}
+.da-app .da-config .da-text-button{font-size:12px}
+.da-app .da-config-note{font-size:11px;line-height:1.5}
+.da-app .da-room-index{padding:12px;border:0}
+.da-app .da-room-list button{font-size:12px;min-height:38px}
+.da-app .da-search{margin:0 0 16px}
+.da-app .da-center{background:var(--da-bg)}
+.da-app .da-tabs{height:44px;padding:0 18px;gap:14px}
+.da-app .da-tabs button{font-size:13px;padding:0 6px}
+.da-app .da-map-heading{padding:12px 18px;flex-wrap:wrap;gap:8px}
+.da-app h1{font-size:23px;overflow-wrap:anywhere;margin-top:3px}
+.da-app .da-view-tools{justify-content:start;gap:5px}
+.da-app .da-view-tools button,.da-app .da-view-tools select{min-height:34px;font-size:12px;padding:6px 9px}
+.da-app .da-view-tools .da-paper{width:140px}
+.da-app .da-view-tools .da-floor-select{width:84px}
+.da-app .da-view-tools button[data-action^=zoom]{font:18px/1 system-ui;width:34px}
+.da-app .da-map-panel{margin:0 16px;background:#101617;border-color:#354141;border-radius:8px}
+.da-app .da-map-viewport{display:flex;padding:0;background:radial-gradient(#2a3535 .8px,transparent 1px) 0 0/16px 16px}
+.da-app .da-map-stage{flex:none;margin:auto;box-shadow:0 4px 20px #0006}
+.da-app .da-map-caption{background:#1c2526;border-color:var(--da-border);font-size:11px;color:var(--da-muted)}
+.da-app .da-footer{padding:9px 16px 4px;font-size:12px;flex-wrap:wrap}
+.da-app .da-validation,.da-app .da-status{font-size:11px;color:var(--da-muted)}
+.da-app .da-status{padding:3px 16px 8px}
+.da-app .da-toggle-side,.da-app .da-tabs .da-toggle-side{display:none}
+@media(max-width:950px){
+ .da-app .da-workspace{grid-template-columns:minmax(0,1fr)}
+ .da-app .da-left{display:none}
+ .da-app.da-side-open .da-left{display:block;position:absolute;inset:0 auto 0 0;z-index:6;width:min(320px,96%);box-shadow:8px 0 26px #0007}
+ .da-app .da-switch .da-toggle-side,.da-app .da-tabs .da-toggle-side{display:inline-flex;color:var(--da-gold);flex:none}
+ .da-app .da-tabs{gap:6px;padding:0 8px;overflow-x:auto}
+ .da-app .da-brand{font-size:17px}
+ .da-app .da-header-actions{gap:4px}
+ .da-app .da-header-actions button{padding:5px 7px}
+}
+@media(max-width:620px){
+ .da-app .da-header{height:auto;flex-wrap:wrap;gap:6px;padding:8px 10px}
+ .da-app .da-brand img,.da-app .da-divider,.da-app .da-map-caption,.da-app .da-validation{display:none}
+ .da-app .da-header-actions{flex-wrap:wrap}
+ .da-app .da-tabs button{font-size:12px;padding:0 4px}
+ .da-app .da-map-heading{padding:8px}
+ .da-app h1{font-size:19px}
+ .da-app .da-view-tools .da-paper{width:96px}
+ .da-app .da-view-tools select,.da-app .da-view-tools button{font-size:11px;padding:4px;min-height:30px}
+ .da-app .da-view-tools .da-floor-select{width:65px}
+ .da-app .da-map-panel{margin:0 6px}
+}
+.da-app .da-config details>summary{list-style-position:inside;cursor:pointer}
+.da-app .da-map-viewport{scrollbar-color:#62726b #152020}
+.da-app .da-inspector-title h2{overflow-wrap:anywhere}
+@media(max-height:800px){
+ .da-app .da-config{padding:14px 16px}
+ .da-app .da-config label{margin-bottom:9px}
+ .da-app .da-config>.da-eyebrow{margin-bottom:10px}
+ .da-app .da-config-note{display:none}
+ .da-app .da-config input,.da-app .da-config select{margin-top:3px;min-height:33px;padding:6px 8px}
+}
+.da-app .da-swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:10px;margin:14px 0 22px}
+.da-app .da-swatches button{display:flex;flex-direction:column;gap:0;border-radius:7px;padding:3px;overflow:hidden;background:var(--da-panel)}
+.da-app .da-swatches button.active{border-color:var(--da-gold);box-shadow:0 0 0 1px var(--da-gold);color:var(--da-gold)}
+.da-app .da-swatches button.active span:before{content:"\2713  "}
+.da-app .da-swatches button:hover{border-color:var(--da-gold)}
+.da-app .da-swatches span{padding:8px 0 6px;font-size:12px}
+.da-app .da-swatches canvas,.da-app .da-asset-grid canvas{display:block;width:100%;height:auto;border-radius:4px}
+.da-app .da-doors{grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
+.da-app .da-tabs button{white-space:nowrap}
+.da-app .da-config-wrap{min-height:0;flex:1}
+.da-app .da-left:has(.da-config-wrap:not([hidden])){display:flex;flex-direction:column;overflow:hidden}
+.da-app .da-config{display:flex;flex-direction:column;padding:0;height:100%}
+.da-app .da-settings-scroll{padding:14px 17px;min-height:0;overflow:auto;scrollbar-width:thin;flex:1}
+.da-app .da-settings-scroll .da-eyebrow{margin-top:18px;color:var(--da-gold)}
+.da-app .da-sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0 12px}
+.da-app .da-sizes button{flex-direction:column;gap:3px;font-size:11px;padding:7px 2px;color:var(--da-muted)}
+.da-app .da-sizes button b{font:19px Georgia;color:var(--da-text)}
+.da-app .da-sizes button[aria-pressed=true]{background:#394444;border-color:var(--da-gold);color:var(--da-gold)}
+.da-app .da-config p{font-size:11.5px;color:var(--da-muted);margin:-4px 0 14px;line-height:1.45}
+.da-app .da-config p.error{color:#ffaf8e}
+.da-app .da-config details{padding:10px 0;margin:0;border-top:1px solid var(--da-border)}
+.da-app .da-config details summary{font-size:13px;color:var(--da-text)}
+.da-app .da-config details[open] summary{margin-bottom:12px;color:var(--da-gold)}
+.da-app .da-config details p{margin:7px 0}
+.da-app .da-repeat{width:100%}
+.da-app .da-generate{padding:12px 16px;border-top:1px solid var(--da-border);background:var(--da-panel)}
+@media(max-width:950px){.da-app:not(.da-side-open) .da-left:has(.da-config-wrap:not([hidden])){display:none}}
+.da-app .da-shape output{float:right;color:var(--da-gold);font-size:11px}
+.da-app .da-shape>span{display:flex;justify-content:space-between;color:var(--da-muted);font-size:11px}
+.da-app .da-shape input{padding:0;min-height:22px;margin:0}
+.da-app .da-remodel,.da-app .da-inventory{padding:10px 0;border-top:1px solid var(--da-border);margin:0 0 10px}
+.da-app .da-inspector summary{list-style-position:inside;color:var(--da-gold);cursor:pointer;font-size:13px}
+.da-app .da-remodel-form{padding-top:12px}
+.da-app .da-remodel-form p,.da-app .da-inventory p{font:12px/1.5 system-ui;color:var(--da-muted);margin:8px 0}
+.da-app .da-remodel-form button{width:100%}
+.da-app .da-room-error{color:#ffb99a;font-size:12px;margin-top:8px}

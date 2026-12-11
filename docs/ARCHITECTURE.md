@@ -6,7 +6,7 @@
 
 String seeds feed independently named Mulberry32 streams. Changing palette, furnishing density or optional adventure controls cannot consume geometry randomness. Content regeneration increments a room revision without changing its footprint or connections. Re-inking increments the illustration revision.
 
-The pipeline normalizes bounded settings, distributes rooms across floors, places jittered nonoverlapping room contours, selects a Kruskal spanning tree, and adds optional loops. Heap-based A* routes corridors while preserving a moat around unrelated rooms. Door cuts come from room/corridor transitions. Surface entrances and two independent stair routes per neighboring floor pair complete access.
+The pipeline normalizes bounded settings, distributes rooms across floors, grows a tree of rooms from open wall directions, and adds optional loops between nearby branches. Each room is carved from horizontal spans around a connected core. Passages can follow a seeded sinusoidal centreline with widened shoulders. Heap-based A* routes corridors while preserving a moat around unrelated rooms. Door cuts come from room/corridor transitions. Surface entrances and two independent stair routes per neighboring floor pair complete access.
 
 Functional templates choose room content. Furnishings avoid central paths and door approaches. History, factions and three distinct publicly accessible clue sources enrich the model. The waterworks spreads through connected rooms from its control room. Validation checks public graph access, actual cell connectivity, overlaps, furnishings and clue redundancy.
 
@@ -14,7 +14,7 @@ The topology view shows intended connections; corridor intersections can create 
 
 ## Illustration
 
-`floorSet` unions room, corridor and entrance cells. `wallSegments` extracts exposed boundaries, leaves surface openings, merges collinear spans and adds door cuts. **The same segments drive illustration and Foundry collision walls.**
+`floorSet` unions room, corridor and entrance cells. `contours` traces exposed grid boundaries into closed rings, cuts corners while pinning door jambs and entrances, and seals incidental room contacts. **The same segments drive illustration and Foundry collision walls.**
 
 Canvas 2D composites original, locally cached PNGs and procedural masonry/rock/floor detail. `assets/catalog.json` records footprints, tags, clearance and anchors. Authored source contours live in `scripts/draw-assets.py`. No runtime image service, CDN font or proprietary game asset is required.
 
@@ -28,7 +28,7 @@ Player rendering suppresses the GM annotation pass. Secret doors use masonry art
 
 `compileLevelData` builds plain payloads. `createFoundryDungeon` injects document, upload and rendering services so transaction behavior can be tested outside Foundry.
 
-Each floor uses a separate Scene with a native v14 Level. At 50 pixels per five-foot square, background offsets, walls, lights, notes and Regions align. Regions follow actual room contours. Multiple floors use journal-linked stairs; the GM moves tokens between scenes.
+Each floor uses a separate Scene with a native v14 Level. At 50 pixels per five-foot square, background offsets, walls, lights, notes and Regions align. Regions use the underlying room cells, so angled wall corners can differ slightly from the room trigger boundary. Multiple floors use journal-linked stairs; the GM moves tokens between scenes.
 
 The model, room keys, hidden truths and faction descriptions belong to a JournalEntry with default ownership NONE. Scene flags contain only generator version and floor index; Region names use area numbers. Notes link to private pages. Creation never activates a scene or modifies existing scenes.
 

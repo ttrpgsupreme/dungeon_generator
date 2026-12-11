@@ -1,3 +1,4 @@
+import {THEMES,CONDITIONS} from '../content/themes.js';
 import {key,neighbors} from './random.js';
 import {floorSet} from './geometry.js';
 
@@ -26,7 +27,15 @@ export function validateDungeon(dungeon) {
       const reserved=new Set();
       for(const c of connections.filter(c=>c.path&&(c.a===r.id||c.b===r.id)))for(const p of c.path)reserved.add(key(...p));
       for(const e of dungeon.entrances.filter(e=>e.roomId===r.id))for(const p of e.path)reserved.add(key(...p));
-      for(const a of r.assets){const id=key(Math.floor(a.x),Math.floor(a.y));if(!set.has(id)||reserved.has(id))errors.push(`Furnishing obstructs required access in room ${r.number}.`);}
+      const furniture=new Set();
+      for(const a of r.assets){
+        const across=!!a.vertical!==(a.rotation%180===0);
+        for(const offset of a.span===2?[-.5,.5]:[0]){
+          const id=key(Math.floor(a.x+(across?offset:0)),Math.floor(a.y+(across?0:offset)));
+          if(!set.has(id)||reserved.has(id)||furniture.has(id))errors.push(`Invalid furnishing footprint in room ${r.number}.`);
+          furniture.add(id);
+        }
+      }
     }
     const floor=floorSet(dungeon,level.index);floorCells+=floor.size;
     const first=rooms.find(r=>r.level===level.index),queue=[[first.cx,first.cy]],seen=new Set();
@@ -56,6 +65,7 @@ export function importDungeon(text) {
   if(!Array.isArray(d.connections)||d.connections.length>700||!Array.isArray(d.entrances)||d.entrances.length>3)fail();
   for(const name of ['factions','history','clues','revelations','events'])if(!Array.isArray(d[name])||d[name].length>500)fail();
   const point=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isInteger(n)&&n>=0&&n<=300);
+  if(!Object.hasOwn(THEMES,d.settings.theme)||!Object.hasOwn(CONDITIONS,d.settings.condition))fail();
   for(const [i,l] of d.levels.entries())if(l.index!==i||!Number.isInteger(l.width)||!Number.isInteger(l.height)||l.width<1||l.height<1||l.width>300||l.height>300)fail();
   for(const r of d.rooms){
     if(typeof r.id!=='string'||!d.levels[r.level]||!Number.isInteger(r.number)||!point([r.cx,r.cy])||!Array.isArray(r.cells)||r.cells.length>200||!r.cells.every(point)||!Array.isArray(r.assets)||r.assets.length>50)fail();
@@ -65,6 +75,7 @@ export function importDungeon(text) {
   }
   for(const c of d.connections){
     if(typeof c.id!=='string'||typeof c.a!=='string'||typeof c.b!=='string'||!['passage','shortcut','locked','secret','stairs'].includes(c.kind))fail();
+    if(c.shoulders!==undefined&&(!Array.isArray(c.shoulders)||c.shoulders.length>12000||!c.shoulders.every(point)))fail();
     if(c.kind!=='stairs'&&(!Array.isArray(c.path)||c.path.length>3000||!c.path.every(point)||!Array.isArray(c.doors)||c.doors.length>10||!c.doors.every(p=>point(p.a)&&point(p.b))))fail();
   }
   for(const e of d.entrances)if(!Array.isArray(e.path)||e.path.length>3000||!e.path.every(point)||!Array.isArray(e.opening)||e.opening.length!==2||!e.opening.every(point))fail();

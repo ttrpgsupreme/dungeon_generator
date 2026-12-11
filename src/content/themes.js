@@ -1,3 +1,5 @@
+import {installSites} from './sites.js';
+import {installStates} from './states.js';
 export const THEMES = {
   monastery: {name: 'Forgotten Monastery', material: 'weathered limestone',
     names: ['The Hollow Bell', 'Saints Beneath the Stone', 'The Last Vigil', 'Abbey of the Drowned Sun'],
@@ -40,6 +42,11 @@ export const THEMES = {
     truth: 'The colony’s shared dreams are memories of an ancient captive; destroying it would free the captive.',
     factions: ['The Rootspeakers','The Cinder Delvers'], resource: 'the luminous heartroot'}
 };
+// Append new purposes to preserve template indices in older saved dungeons.
+THEMES.monastery.rooms.push(['Kitchen','domestic'],['Pantry','storage'],['Infirmary','domestic'],['Washhouse','infrastructure']);
+THEMES.fortress.rooms.push(['Mess Kitchen','domestic'],['Provision Store','storage'],['Infirmary','domestic'],['Workshop','industry']);
+THEMES.crypt.rooms.push(['Urn Chamber','burial'],['Offering Room','worship'],['Preparation Room','industry'],['Undercroft','storage']);
+THEMES.cavern.rooms.push(['Dripstone Hollow','growth'],['Bat Roost','growth'],['Harvest Camp','domestic'],['Glowcap Grove','growth']);
 export const CONDITIONS = {
   abandoned: {name: 'Abandoned', detail: 'Dust lies undisturbed except for a single recent trail.', sensory: 'Old stone and cold air; a faint tapping comes from the walls.', assets: ['rock']},
   flooded: {name: 'Partially flooded', detail: 'A dark tide-mark stains the walls above shallow, cold water.', sensory: 'Water drips in an uneven rhythm. The air tastes of iron.', assets: ['rock']},
@@ -47,8 +54,15 @@ export const CONDITIONS = {
   ruined: {name: 'Earthquake ruins', detail: 'A cracked lintel hangs over scattered masonry and fallen plaster.', sensory: 'Grit shifts underfoot. Somewhere below, a beam creaks.', assets: ['rock','rock']},
   haunted: {name: 'Haunted', detail: 'Faded marks become briefly legible in the corner of your eye.', sensory: 'A whispered conversation stops as soon as you enter.', assets: ['skull']}
 };
+Object.assign(THEMES.monastery,{name:'Monastery',group:'Sacred & funerary',profile:'ordered'});
+Object.assign(THEMES.fortress,{name:'Fortified stronghold',group:'Military & civic',profile:'keep'});
+Object.assign(THEMES.crypt,{name:'Necropolis',group:'Sacred & funerary',profile:'grand'});
+Object.assign(THEMES.cavern,{name:'Fungal caverns',group:'Natural formations',profile:'wild'});
+installSites(THEMES);
+installStates(CONDITIONS);
 export const PALETTES = {
-  parchment: {name:'Antique parchment', paper:'#dfd3b5', floor:'#eee4cc', ink:'#433e32', faint:'#b9aa8c', water:'#9daead', accent:'#8e5b37'},
+  ink: {name:'Black ink',paper:'#faf9f4',floor:'#fffefa',ink:'#181715',faint:'#c8c6bd',water:'#909699',accent:'#45433e'},
+  parchment: {name:'Antique parchment', paper:'#d6c39e', floor:'#fbf1d9', ink:'#30281f', faint:'#b9aa8c', water:'#9daead', accent:'#8e5b37'},
   ivory: {name:'Ivory & charcoal', paper:'#dddcd4', floor:'#f4f2e8', ink:'#383c39', faint:'#b1b1a6', water:'#a8bcc2', accent:'#617565'},
   midnight: {name:'Moonlit vellum', paper:'#7c8586', floor:'#d3d8cf', ink:'#26383d', faint:'#9aa8a4', water:'#7c9da5', accent:'#526a7a'}
 };

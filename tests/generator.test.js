@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateDungeon,regenerateContents,regenerateRoom,History,toggleWater,advanceTurn,normalizeSettings} from '../src/core/generator.js';
 import {importDungeon,validateDungeon,reachable} from '../src/core/validation.js';
-import {wallSegments,floorSet,edgeKey} from '../src/core/geometry.js';
+import {wallSegments,gridSegments,floorSet,edgeKey} from '../src/core/geometry.js';
 import {compileLevelData,roomOutline,roomJournalHTML,createFoundryDungeon} from '../src/foundry/compiler.js';
 
 test('seed and normalized settings reproduce the complete model',()=>{
@@ -42,7 +42,7 @@ test('undo and redo include geometry changes, locks, water and turn proposals',(
   history.undo();assert.equal(history.model.turn,0);history.commit(m=>{m.name='Changed';});assert.equal(history.redo(),false);
 });
 test('all external floor edges have matching walls except deliberate entrances',()=>{
-  const d=generateDungeon(),floor=floorSet(d,0),walls=wallSegments(d,0),units=new Set();
+  const d=generateDungeon(),floor=floorSet(d,0),walls=gridSegments(d,0),units=new Set();
   for(const s of walls.filter(w=>!w.door)){
     const dx=Math.sign(s.b[0]-s.a[0]),dy=Math.sign(s.b[1]-s.a[1]),length=Math.abs(s.b[0]-s.a[0])+Math.abs(s.b[1]-s.a[1]);
     for(let i=0;i<length;i++)units.add(edgeKey([s.a[0]+i*dx,s.a[1]+i*dy],[s.a[0]+(i+1)*dx,s.a[1]+(i+1)*dy]));
@@ -56,7 +56,8 @@ test('compiled data uses native v14 levels, aligned walls and public-safe metada
   const d=generateDungeon(),{scene,walls,regions}=compileLevelData(d,0,'storage/dungeon/map.png');
   assert.equal(scene.levels[0].background.src,'storage/dungeon/map.png');assert.equal(scene.grid.size,50);
   assert.equal(scene.levels[0]._id.length,16);
-  assert.equal(walls.length,wallSegments(d,0).length);assert.ok(walls.every(w=>w.c.every(n=>n%50===0)));
+  assert.equal(walls.length,wallSegments(d,0).length);assert.deepEqual(walls.map(w=>w.c),wallSegments(d,0).map(w=>[...w.a,...w.b].map(n=>Math.round((n+2)*50))));
+  assert.ok(walls.some(({c})=>c[0]!==c[2]&&c[1]!==c[3]));
   assert.ok(walls.some(w=>w.door===2));assert.ok(walls.some(w=>w.door===1));
   assert.equal(regions.length,d.rooms.length);assert.ok(roomOutline(d.rooms[0]).length>=8);
   const json=JSON.stringify({scene,regions});for(const text of [d.revelations[0].text,d.clues[0].text,d.rooms[0].description])assert.equal(json.includes(text),false);
@@ -98,4 +99,112 @@ test('mid-compilation failure rolls back only newly created documents in reverse
 test('upload failure cleans private draft journal; player compilation is rejected before side effects',async()=>{
   const {services,log}=fakeServices({failUpload:true});await assert.rejects(createFoundryDungeon(generateDungeon(),services),/Host rejected upload/);assert.ok(log.includes('delete-journal'));assert.ok(!log.includes('scene'));
   const other=fakeServices({isGM:false});await assert.rejects(createFoundryDungeon(generateDungeon(),other.services),/Only the GM/);assert.equal(other.log.length,0);
+});
+
+test('fresh seeds grow distinct floor outlines with independent approaches',()=>{
+  const outlines=new Set();
+  for(let i=0;i<24;i++){
+    const d=generateDungeon({seed:'growth-'+i,rooms:16,entrances:3});
+    assert.equal(new Set(d.entrances.map(e=>e.roomId)).size,3);
+    assert.equal(d.connections.filter(c=>c.required).length,15);
+    outlines.add(JSON.stringify(d.rooms.map(r=>[r.cx,r.cy,r.w,r.h])));
+    for(const room of d.rooms){
+      const outline=roomOutline(room,1);
+      let twiceArea=0;
+      for(let j=0;j<outline.length;j+=2){
+        const k=(j+2)%outline.length;
+        twiceArea+=outline[j]*outline[k+1]-outline[k]*outline[j+1];
+      }
+      assert.equal(Math.abs(twiceArea),2*room.cells.length);
+    }
+  }
+  assert.equal(outlines.size,24);
+});
+
+test('cave passage widening survives export and contributes to collision geometry',()=>{
+  const d=generateDungeon({theme:'cavern'});
+  const floor=floorSet(importDungeon(JSON.stringify(d)),0);
+  const widened=d.connections.flatMap(c=>c.shoulders);
+  assert.ok(widened.length);
+  assert.ok(widened.every(([x,y])=>floor.has(x+','+y)));
+});
+
+test('angled walls close the contour except at entrances and leave all room centres inside',async()=>{
+  const {contours}=await import('../src/core/geometry.js');
+  for(const theme of ['fortress','monastery','crypt','cavern']){
+    for(let i=0;i<8;i++){
+      const d=generateDungeon({seed:'arcs-'+i,theme,rooms:18,entrances:3});
+      const {rings,walls}=contours(d,0);
+      const boundary=new Set(walls.map(w=>edgeKey(w.a,w.b)));
+      for(const e of d.entrances){
+        assert.ok(!boundary.has(edgeKey(...e.opening)));
+        boundary.add(edgeKey(...e.opening));
+      }
+      for(const ring of rings)ring.forEach((p,j)=>assert.ok(boundary.has(edgeKey(p,ring.at(j-1)))));
+      for(const room of d.rooms){
+        const x=room.cx+.5,y=room.cy+.5;
+        let inside=false;
+        for(const ring of rings)ring.forEach(([a,b],j)=>{
+          const [c,f]=ring.at(j-1);
+          if((b>y)!==(f>y)&&x<a+(c-a)*(y-b)/(f-b))inside=!inside;
+        });
+        assert.ok(inside);
+      }
+    }
+  }
+});
+
+test('room shape extremes preserve centres, and local edits are atomic',async()=>{
+  const {editRoom}=await import('../src/core/generator.js');
+  for(const theme of ['fortress','monastery','cavern','crypt']){
+    const d=generateDungeon({theme,rooms:14,roundness:0,passages:'winding',secrets:false,locks:false});
+    assert.ok(d.rooms.every(r=>r.cells.length===r.w*r.h));
+    assert.ok(!d.connections.some(c=>['locked','secret'].includes(c.kind)));
+    const round=generateDungeon({theme,rooms:14,roundness:100});
+    assert.deepEqual(round.rooms.map(r=>[r.cx,r.cy]),d.rooms.map(r=>[r.cx,r.cy]));
+    assert.ok(round.rooms.every(r=>['vaulted','cave'].includes(r.shape)));
+    const r=d.rooms[0];r.locked=true;r.name='Remember this';
+    const saved=structuredClone(d);
+    const edited=editRoom(d,r.id,{w:5,h:5,shape:'cross',density:20,templateIndex:1});
+    assert.deepEqual(d,saved);assert.equal(edited.rooms[0].name,'Remember this');
+    assert.deepEqual(edited.rooms.slice(1),d.rooms.slice(1));
+    assert.equal(edited.rooms[0].shape,'cross');
+    assert.deepEqual(importDungeon(JSON.stringify(edited)),edited);
+    assert.throws(()=>editRoom(d,r.id,{w:15,h:15}));assert.deepEqual(d,saved);
+  }
+});
+test('extended props cover the generated inventory and shared tables have benches',async()=>{
+  const {details}=await import('../src/illustration/details-icons.js');
+  const {ASSET_IDS}=await import('../src/content/themes.js');
+  for(const theme of ['monastery','crypt','fortress','cavern']){
+    const d=generateDungeon({rooms:14,theme});
+    assert.equal(new Set(d.rooms.map(r=>r.purpose)).size,14);
+    assert.equal(d.rooms.find(r=>r.id===d.entrances[0].roomId).templateIndex,0);
+    for(const r of d.rooms){
+      assert.ok(r.assets.every(a=>ASSET_IDS.includes(a.type)||Object.hasOwn(details,a.type)));
+      for(const a of r.assets.filter(a=>a.type==='banquet')){
+        assert.equal(r.assets.filter(b=>b.type==='bench'&&Math.hypot(a.x-b.x,a.y-b.y)===1).length,2);
+      }
+    }
+  }
+});
+
+test('every site has a functional programme, evidence, furnishings and a valid saved model',async()=>{
+  const {THEMES,CONDITIONS,ASSET_IDS}=await import('../src/content/themes.js');
+  const {details}=await import('../src/illustration/details-icons.js');
+  for(const [theme,site] of Object.entries(THEMES)){
+    const d=generateDungeon({theme,rooms:14,seed:'catalogue'});
+    assert.equal(new Set(d.rooms.map(r=>r.purpose)).size,14,theme);
+    assert.ok(d.clues.every(c=>c.text.length>10));
+    assert.ok(d.rooms.every(r=>r.assets.every(a=>ASSET_IDS.includes(a.type)||Object.hasOwn(details,a.type))));
+    assert.deepEqual(importDungeon(JSON.stringify(d)),d);
+  }
+  const base=generateDungeon({theme:'prison',rooms:12});
+  for(const [condition,state] of Object.entries(CONDITIONS)){
+    const d=generateDungeon({theme:'prison',rooms:12,condition});
+    assert.deepEqual(d.connections,base.connections);
+    assert.ok(d.rooms.some(r=>r.assets.some(a=>state.assets.includes(a.type))),condition);
+    for(let i=0;i<3;i++)advanceTurn(d);
+    assert.equal(d.events[0].text,state.event);
+  }
 });
