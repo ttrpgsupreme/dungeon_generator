@@ -1,0 +1,582 @@
+{
+  "version": 1,
+  "license": "See project LICENSE",
+  "assets": [
+    {
+      "id": "table",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/table-0.png",
+        "assets/ink/table-1.png",
+        "assets/ink/table-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "table",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "bed",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/bed-0.png",
+        "assets/ink/bed-1.png",
+        "assets/ink/bed-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "bed",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "bookshelf",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/bookshelf-0.png",
+        "assets/ink/bookshelf-1.png",
+        "assets/ink/bookshelf-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "bookshelf",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "barrel",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/barrel-0.png",
+        "assets/ink/barrel-1.png",
+        "assets/ink/barrel-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "barrel",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "crate",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/crate-0.png",
+        "assets/ink/crate-1.png",
+        "assets/ink/crate-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "crate",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "chest",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/chest-0.png",
+        "assets/ink/chest-1.png",
+        "assets/ink/chest-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "chest",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "altar",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/altar-0.png",
+        "assets/ink/altar-1.png",
+        "assets/ink/altar-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "altar",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "sarcophagus",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/sarcophagus-0.png",
+        "assets/ink/sarcophagus-1.png",
+        "assets/ink/sarcophagus-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "sarcophagus",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "statue",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/statue-0.png",
+        "assets/ink/statue-1.png",
+        "assets/ink/statue-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "statue",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "pillar",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/pillar-0.png",
+        "assets/ink/pillar-1.png",
+        "assets/ink/pillar-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "pillar",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "forge",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/forge-0.png",
+        "assets/ink/forge-1.png",
+        "assets/ink/forge-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "forge",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "anvil",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/anvil-0.png",
+        "assets/ink/anvil-1.png",
+        "assets/ink/anvil-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "anvil",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "fungi",
+      "category": "natural",
+      "files": [
+        "assets/ink/fungi-0.png",
+        "assets/ink/fungi-1.png",
+        "assets/ink/fungi-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "fungi",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "root",
+      "category": "natural",
+      "files": [
+        "assets/ink/root-0.png",
+        "assets/ink/root-1.png",
+        "assets/ink/root-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "root",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "rock",
+      "category": "natural",
+      "files": [
+        "assets/ink/rock-0.png",
+        "assets/ink/rock-1.png",
+        "assets/ink/rock-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "rock",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "skull",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/skull-0.png",
+        "assets/ink/skull-1.png",
+        "assets/ink/skull-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "skull",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "throne",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/throne-0.png",
+        "assets/ink/throne-1.png",
+        "assets/ink/throne-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "throne",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "wheel",
+      "category": "furnishing",
+      "files": [
+        "assets/ink/wheel-0.png",
+        "assets/ink/wheel-1.png",
+        "assets/ink/wheel-2.png"
+      ],
+      "footprint": {
+        "width": 5,
+        "height": 5,
+        "unit": "feet"
+      },
+      "tags": [
+        "wheel",
+        "original",
+        "ink"
+      ],
+      "blocksMovement": false,
+      "blocksVision": false,
+      "placement": {
+        "mode": "clearance-aware",
+        "rotationStep": 90,
+        "clearance": 5
+      },
+      "anchors": {
+        "center": [
+          0.5,
+          0.5
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+import {key,neighbors} from './random.js';
+import {floorSet} from './geometry.js';
+
+export function reachable(rooms,connections,start,publicOnly=false) {
+  const seen=new Set(),queue=[start];
+  const edges=publicOnly?connections.filter(c=>!['secret','locked'].includes(c.kind)):connections;
+  const adjacency=new Map(rooms.map(r=>[r.id,[]]));
+  for(const c of edges){adjacency.get(c.a)?.push(c.b);adjacency.get(c.b)?.push(c.a);}
+  while(queue.length){const id=queue.shift();if(seen.has(id))continue;seen.add(id);for(const next of adjacency.get(id)??[])if(!seen.has(next))queue.push(next);}
+  return seen;
+}
+
+export function validateDungeon(dungeon) {
+  const errors=[],warnings=[],{rooms,connections}=dungeon;
+  const ids=new Set(rooms.map(r=>r.id));
+  if(ids.size!==rooms.length)errors.push('Duplicate room IDs.');
+  if(rooms.length && reachable(rooms,connections,rooms[0].id,true).size!==rooms.length)errors.push('A mandatory room depends on a secret or locked route.');
+  for(const c of connections)if(!ids.has(c.a)||!ids.has(c.b))errors.push(`Broken connection ${c.id}.`);
+  let floorCells=0;
+  for(const level of dungeon.levels){
+    const occupied=new Set();
+    for(const r of rooms.filter(r=>r.level===level.index)){
+      const set=new Set(r.cells.map(p=>key(...p)));
+      if(!set.has(key(r.cx,r.cy)))errors.push(`Room ${r.number} has no traversable center.`);
+      for(const [x,y] of r.cells){const id=key(x,y);if(occupied.has(id))errors.push(`Room overlap at ${id}.`);occupied.add(id);if(x<0||y<0||x>=level.width||y>=level.height)errors.push(`Room ${r.number} outside map bounds.`);}
+      const reserved=new Set();
+      for(const c of connections.filter(c=>c.path&&(c.a===r.id||c.b===r.id)))for(const p of c.path)reserved.add(key(...p));
+      for(const e of dungeon.entrances.filter(e=>e.roomId===r.id))for(const p of e.path)reserved.add(key(...p));
+      for(const a of r.assets){const id=key(Math.floor(a.x),Math.floor(a.y));if(!set.has(id)||reserved.has(id))errors.push(`Furnishing obstructs required access in room ${r.number}.`);}
+    }
+    const floor=floorSet(dungeon,level.index);floorCells+=floor.size;
+    const first=rooms.find(r=>r.level===level.index),queue=[[first.cx,first.cy]],seen=new Set();
+    while(queue.length){const p=queue.pop(),id=key(...p);if(seen.has(id)||!floor.has(id))continue;seen.add(id);for(const q of neighbors(...p))if(!seen.has(key(...q)))queue.push(q);}
+    if(seen.size!==floor.size)errors.push(`Floor ${level.index+1} has disconnected geometry.`);
+    for(const c of connections.filter(c=>c.level===level.index&&c.path)){
+      for(let i=1;i<c.path.length;i++)if(Math.abs(c.path[i][0]-c.path[i-1][0])+Math.abs(c.path[i][1]-c.path[i-1][1])!==1)errors.push(`Discontinuous path ${c.id}.`);
+    }
+  }
+  for(const revelation of dungeon.revelations??[]){
+    const clues=(dungeon.clues??[]).filter(c=>c.revelationId===revelation.id);
+    if(revelation.essential&&(new Set(clues.map(c=>c.roomId)).size<3||clues.some(c=>c.checkRequired)))errors.push('Essential revelation lacks three independently available clues.');
+  }
+  const cycles=connections.length-rooms.length+1;
+  if(cycles<1)warnings.push('No alternate exploration circuit. Increase route complexity.');
+  if(dungeon.entrances.length<2)warnings.push('Only one surface approach.');
+  return {valid:errors.length===0,errors:[...new Set(errors)],warnings,rooms:rooms.length,levels:dungeon.levels.length,cycles,entrances:dungeon.entrances.length,floorCells};
+}
+
+// JSON is untrusted. Enforce the bounded, versioned model before drawing or compiling it.
+export function importDungeon(text) {
+  if(text.length>12_000_000)throw new Error('Dungeon file exceeds 12 MB.');
+  const d=JSON.parse(text);
+  const fail=()=>{throw new Error('Invalid or unsupported Dungeon Architect file.');};
+  if(!d||d.schemaVersion!==1||typeof d.seed!=='string'||typeof d.name!=='string'||!d.settings)fail();
+  if(!Array.isArray(d.rooms)||d.rooms.length<5||d.rooms.length>150||!Array.isArray(d.levels)||d.levels.length<1||d.levels.length>3)fail();
+  if(!Array.isArray(d.connections)||d.connections.length>700||!Array.isArray(d.entrances)||d.entrances.length>3)fail();
+  for(const name of ['factions','history','clues','revelations','events'])if(!Array.isArray(d[name])||d[name].length>500)fail();
+  const point=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isInteger(n)&&n>=0&&n<=300);
+  for(const [i,l] of d.levels.entries())if(l.index!==i||!Number.isInteger(l.width)||!Number.isInteger(l.height)||l.width<1||l.height<1||l.width>300||l.height>300)fail();
+  for(const r of d.rooms){
+    if(typeof r.id!=='string'||!d.levels[r.level]||!Number.isInteger(r.number)||!point([r.cx,r.cy])||!Array.isArray(r.cells)||r.cells.length>200||!r.cells.every(point)||!Array.isArray(r.assets)||r.assets.length>50)fail();
+    for(const prop of ['name','description','purpose','zone','discovery'])if(typeof r[prop]!=='string'||r[prop].length>20000)fail();
+    if(!r.feature||!['name','action','effect'].every(k=>typeof r.feature[k]==='string'))fail();
+    for(const a of r.assets)if(typeof a.type!=='string'||![a.x,a.y,a.rotation,a.scale].every(Number.isFinite)||a.scale<.1||a.scale>3)fail();
+  }
+  for(const c of d.connections){
+    if(typeof c.id!=='string'||typeof c.a!=='string'||typeof c.b!=='string'||!['passage','shortcut','locked','secret','stairs'].includes(c.kind))fail();
+    if(c.kind!=='stairs'&&(!Array.isArray(c.path)||c.path.length>3000||!c.path.every(point)||!Array.isArray(c.doors)||c.doors.length>10||!c.doors.every(p=>point(p.a)&&point(p.b))))fail();
+  }
+  for(const e of d.entrances)if(!Array.isArray(e.path)||e.path.length>3000||!e.path.every(point)||!Array.isArray(e.opening)||e.opening.length!==2||!e.opening.every(point))fail();
+  if(!d.environment||!Array.isArray(d.environment.affectedRoomIds)||!['high','low'].includes(d.environment.state))fail();
+  d.validation=validateDungeon(d);if(!d.validation.valid)throw new Error(d.validation.errors.join(' '));
+  return d;
+}
