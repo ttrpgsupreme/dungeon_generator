@@ -19,13 +19,28 @@ export function symbol(ctx,type,set,p,variant=0){
   const ink=p.ink,base=p.floor,shade=p.faint;
   const simple=set==='plain',iron=set==='keep',wood=set==='grove',magic=set==='arcane',holy=set==='chapel',dead=set==='tomb';
   ctx.lineCap='round';ctx.lineJoin='round';
-  function draw(path,fill=base,w=iron?2.5:1.95,color=ink){
+  // Use the object's profile for a small cast shadow and an engraved
+  // lower edge. Never add a rectangular backing to round or broken props.
+  let first=true;
+  function draw(path,fill=base,w=iron?2.7:2.23,color=ink){
     if(typeof path==='string')path=new Path2D(path);
-    if(fill){ctx.fillStyle=fill;ctx.fill(path);}
+    const profile=first&&fill&&!simple;
+    if(profile){
+      ctx.save();ctx.translate(1.2,1.85);ctx.globalAlpha*=.25;
+      ctx.fillStyle=ink;ctx.fill(path);ctx.strokeStyle=ink;ctx.lineWidth=2.3;ctx.stroke(path);
+      ctx.restore();
+    }
+    if(fill){ctx.fillStyle=fill;ctx.fill(path);first=false;}
+    if(profile){
+      ctx.save();ctx.clip(path);
+      ctx.translate(-1.65,-2.15);ctx.globalAlpha*=iron?.34:.22;
+      ctx.strokeStyle=ink;ctx.lineWidth=3.4;ctx.stroke(path);
+      ctx.restore();
+    }
     if(w){ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke(path);}
   }
-  const cut=(d,w=1.25)=>draw(d,null,w);
-  function disk(x,y,r,fill=base,w=1.8){
+  const cut=(d,w=1.45)=>draw(d,null,w);
+  function disk(x,y,r,fill=base,w=2.16){
     const d=new Path2D();d.arc(x,y,r,0,Math.PI*2);draw(d,fill,w);
   }
   function slab(x,y,w,h,fill=base,weight){
@@ -57,8 +72,18 @@ export function symbol(ctx,type,set,p,variant=0){
   }
   if(Object.hasOwn(details,type)){
     const [outline,lines,solid]=details[type];
-    draw(outline,base,iron?2.45:simple?2.1:1.85);
-    if(lines)cut(lines,iron?1.85:1.45);
+    draw(outline,base,iron?2.8:simple?2.1:2.24);
+    if(!simple){
+      ctx.save();ctx.clip(new Path2D(outline));
+      ctx.globalAlpha*=.34;
+      const step=wood?4:iron?3:5;
+      for(let i=-26;i<26;i+=step){
+        const y=wood?2:holy?-24:24;
+        cut('M'+i+' -12l'+y+' 24',.72);
+      }
+      ctx.restore();
+    }
+    if(lines)cut(lines,iron?1.95:simple?1.24:1.55);
     if(solid)draw(solid,ink,0);
     ctx.restore();return;
   }
@@ -66,15 +91,23 @@ export function symbol(ctx,type,set,p,variant=0){
     case 'table':
       if(holy||magic||wood)disk(0,0,13);else slab(-14,-9,28,18);
       boards(11,9);
-      if(!simple){if(set==='atlas'){disk(-6,0,3);disk(7,4,1.7);}else seal(.85);}
+      if(!simple){if(set==='atlas'){disk(-6,0,4);disk(-6,0,2.4,base,.9);disk(6,3,2.1);cut('M3 -4h6M8 -4v2');}else seal(.85);}
       break;
     case 'bed':
-      slab(-10,-14,20,28,shade);slab(-7,-12,14,7,base,1.4);
-      slab(-9,-4,18,17,base,1.6);cut('M-8 0H8');
-      if(!simple){ctx.translate(0,6);seal(.63);}break;
+      slab(-11,-14,22,28,shade);
+      draw('M-8 -11Q0 -13 8 -11L7 -6Q0 -4 -7 -6Z',base,1.4);
+      draw('M-10 -4Q-2 -2 10 -4V12H-10Z',base,1.55);
+      cut('M-9 0Q0 2 9 0M-8 10H8',1.38);
+      if(!simple)cut(variant%2?'M-9 7L-4 2M9 4L6 7':'M-9 6L-6 3M8 9L3 3',1.13);
+      if(holy||magic||dead){ctx.translate(0,5);seal(.58);}break;
     case 'bookshelf':
       slab(-14,-8,28,16,shade);
-      for(let i=-11;i<=9;i+=4)slab(i,-5+(i+variant)%3,3.7,11,base,1.25);
+      for(let i=0;i<4;i++){
+        const x=-12+i*4,y=-6+((i+variant)%3);
+        slab(x,y,3.8,6-y,base,1.32);
+        if(!simple)cut('M'+x+' '+(y+2.7)+'h3.5',.93);
+      }
+      draw('M4 -4L8 -6L12 4L8 6Z',base,1.42);
       if(iron||holy)cut('M-13 -7H13M-13 7H13',2.5);
       if(wood||magic||dead){disk(0,0,6,base,1.4);seal(.66);}break;
     case 'barrel':
@@ -111,7 +144,12 @@ export function symbol(ctx,type,set,p,variant=0){
     case 'fungi':
       for(const [x,y,r] of [[-6,-4,7],[6,-5,5],[4,6,7],[-8,7,4]].slice(0,simple?2:4)){
         disk(x,y,r,wood?shade:base,1.65);
-        if(!simple){disk(x-2,y-1,1.2,ink,0);disk(x+2,y+1,.9,ink,0);}
+        if(!simple){
+          ctx.save();ctx.translate(x,y);ctx.scale(r/7,r/7);
+          cut('M-5 1Q-4 6 2 5M-4 3l2 -1M0 5V3',1.1);
+          disk(-2,-2,1.4,ink,0);disk(2,1,1,ink,0);disk(3,-3,.86,ink,0);
+          ctx.restore();
+        }
       }break;
     case 'root':
       ctx.rotate((variant-1)*.42);
@@ -149,7 +187,8 @@ export function threshold(ctx,style,p){
   if(style==='plan'){
     stroke('M-13 0V-26',3);stroke('M-13 -26A26 26 0 0 1 13 0',1.3);
   }else{
-    ctx.lineWidth=2.35;ctx.strokeRect(-13,-5,26,10);
+    ctx.fillStyle=p.faint;ctx.fillRect(-13,2,26,3);
+    ctx.fillStyle=p.ink;ctx.lineWidth=2.65;ctx.strokeRect(-13,-5,26,10);
     if(style==='oak')for(let x=-8;x<=8;x+=4)ctx.fillRect(x,-4,1,8);
     if(style==='iron'){for(const x of [-10,-1,8])ctx.fillRect(x,-5,3,10);}
     if(style==='twin')stroke('M-2 -5V5M2 -5V5M-10 0H-7M7 0H10',2);

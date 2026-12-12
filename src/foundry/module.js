@@ -1,7 +1,10 @@
+import {registerImporter} from './importer/register.js';
 import {mountEditor} from '../ui/editor.js';
 import {createFoundryDungeon,MODULE_ID} from './compiler.js';
 import {generateDungeon} from '../core/generator.js';
 import {importDungeon} from '../core/validation.js';
+
+const openImporter=registerImporter(MODULE_ID);
 
 class DungeonArchitectApplication extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS={id:'dungeon-architect-editor',classes:['dungeon-architect-window'],window:{title:'Dungeon Architect',resizable:true,icon:'fa-solid fa-dungeon'},position:{width:1400,height:900}};
@@ -26,7 +29,7 @@ Hooks.once('init',()=>{
   game.settings.registerMenu(MODULE_ID,'editor',{name:'Dungeon Architect',label:'Open Dungeon Architect',hint:'Generate, edit and export illustrated dungeon scenes.',icon:'fa-solid fa-dungeon',type:DungeonArchitectApplication,restricted:true});
 });
 Hooks.once('ready',()=>{
-  game.modules.get(MODULE_ID).api={open,generate:generateDungeon,createScenes:createFoundryDungeon,openJournal:journal=>{
+  game.modules.get(MODULE_ID).api={open,openImporter,generate:generateDungeon,createScenes:createFoundryDungeon,openJournal:journal=>{
     if(!game.user.isGM)throw new Error('Only the GM can open dungeon models.');
     const model=journal.getFlag(MODULE_ID,'model');if(!model)throw new Error('This journal has no Dungeon Architect model.');
     return open(importDungeon(JSON.stringify(model)));

@@ -1,7 +1,7 @@
 const states=[
  ['maintained','In regular use','Use & occupation','Fresh oil gleams on the hinges.','Footsteps pass at measured intervals.','stool candles','A caretaker arrives to check the lamps.'],
  ['evacuated','Recently evacuated','Use & occupation','Packed bags stand beside an overturned stool.','The last fire is still warm.','sacks basket','A straggler slips back for a forgotten bag.'],
- ['garrison','Garrisoned','Use & occupation','Chalk arrows mark a patrol circuit.','Boot heels strike in pairs.','rack shields','A patrol changes shifts at the nearest junction.'],
+ ['garrison','Garrisoned','Use & occupation','Paired bootprints wear a path through the dust.','Boot heels strike in pairs.','rack shields','A patrol changes shifts at the nearest junction.'],
  ['camp','Refugee shelter','Use & occupation','Blankets divide the floor into small family spaces.','A pot rattles over a low fire.','bedroll firepit','A family asks for an escort to the surface.'],
  ['outlaws','Occupied by bandits','Use & occupation','A rough tally lists shares of the latest haul.','A lookout whistles twice.','coins bedroll','A lookout demands a share of whatever the party carries.'],
  ['cultists','Cult occupation','Use & occupation','A fresh spiral of wax encircles a crude idol.','A chant rises and falls beyond the doorway.','shrine candles','A procession crosses the nearest open passage.'],
@@ -20,30 +20,30 @@ const states=[
  ['blighted','Blighted','Supernatural','A dull black film creeps over every damp surface.','Sweet decay clings to the back of the tongue.','caps bones','A patch of mould blackens and curls away from the party.']
 ];
 export const effects={
-  maintained:'Full furnishings, lit candles and regular visits by caretakers.',
-  evacuated:'Packed sacks, baskets and signs of a hurried departure.',
-  garrison:'Equipment racks, shields and changing patrols.',
-  camp:'Bedrolls and cooking fires mark makeshift living areas.',
-  outlaws:'Hidden coin piles, bedrolls and a lookout collecting tolls.',
-  cultists:'Improvised shrines, candles and ritual processions.',
-  stripped:'Sparse rooms with discarded crates and rope.',
-  burned:'Reduced furnishings, coal and fire debris.',
+  maintained:'Patterned runners, polished fittings and well-stocked rooms.',
+  evacuated:'Faint tracks lead from abandoned quarters to the exits.',
+  garrison:'Faint patrol tracks, racks and shields.',
+  camp:'Stone fire rings and bedding mark makeshift living areas.',
+  outlaws:'Marked caches, boot prints and rough bedding.',
+  cultists:'Five-pointed circles, wax marks and improvised shrines.',
+  stripped:'Empty furniture outlines and scrape marks on bare floors.',
+  burned:'Blackened edges, windblown ash and fewer furnishings.',
   collapsed:'Fewer furnishings and fallen stone along the walls.',
-  restoring:'Workbenches, rope and repair crews.',
+  restoring:'Timber bracing, workbenches and coils of rope.',
   roots:'Exposed roots spread around the edges of chambers.',
   marsh:'Reeds and standing damp, without deep pools.',
   ice:'Ice formations and cracking floors.',
-  nesting:'Nests, discarded bones and returning creatures.',
+  nesting:'One or two sheltered nesting rooms, with claw marks leading outside.',
   quartz:'Crystal clusters and exposed geodes.',
-  undead:'Scattered bones, skulls and wandering dead.',
-  ritual:'Crystals, loose scrolls and unstable inscriptions.',
-  sealed:'Candles, lecterns and ward effects in the room notes.',
-  blighted:'Diseased fungi and animal remains.',
-  abandoned:'Fewer furnishings, loose stones and long stretches of quiet.',
+  undead:'Stained footprints, scattered bones and skulls.',
+  ritual:'Seven-pointed glyph circles, crystals and loose scrolls.',
+  sealed:'Interlocking wards, seals and candles.',
+  blighted:'Dark branching stains, diseased fungi and animal remains.',
+  abandoned:'Cobwebs, loose stones and sparse furnishings.',
   flooded:'Connected low chambers start underwater. Drain them at the sluice.',
   overgrown:'Mushrooms, roots and bursts of spores.',
-  ruined:'Rubble clusters and recurring aftershocks.',
-  haunted:'Skulls, candles and voices from empty chambers.'
+  ruined:'Branching floor fractures and loose stone.',
+  haunted:'Wisps of mist, ghost lights and scattered skulls.'
 };
 export function installStates(conditions){
   for(const [id,name,group,detail,sensory,decor,event] of states){

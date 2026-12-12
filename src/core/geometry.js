@@ -1,3 +1,4 @@
+import {ramparts,groundCells} from './ramparts.js';
 import {THEMES as SITE_TYPES} from '../content/themes.js';
 import {key, unkey, neighbors} from './random.js';
 
@@ -63,17 +64,80 @@ export function edgeKey(a,b) {
   return [key(...a),key(...b)].sort().join('|');
 }
 
+// A widened passage can wrap around a single rock tile or meet another
+// tunnel at one point. Resolve those contacts before tracing wall rings.
+// Only add floor. Never remove path cells or change authored room outlines.
+function smoothCaveFloor(cells,{width,height}){
+  const pending=new Set();
+  function visit(x,y){
+    if(x>0&&y>0&&x<width-1&&y<height-1&&!cells.has(key(x,y)))pending.add(key(x,y));
+  }
+  for(const id of cells)for(const q of neighbors(...unkey(id)))visit(...q);
+  // Set iteration includes additions. Revisit neighbours of each changed
+  // tile until the remaining rock has support on at least two sides.
+  for(const id of pending){
+    pending.delete(id);
+    const [x,y]=unkey(id);
+    const sides=neighbors(x,y).filter(p=>cells.has(key(...p)));
+    if(sides.length<2)continue;
+    if(sides.length===2){
+      const [[a,b],[u,v]]=sides;
+      if(a===u||b===v||cells.has(key(a+u-x,b+v-y)))continue;
+    }
+    cells.add(id);
+    for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++)visit(i,j);
+  }
+}
+
 export function floorSet(dungeon, level) {
   const cells = new Set();
+  const site=dungeon.levels[level];
+  if(site.enclosure)return groundCells(ramparts(dungeon,level).ring,site);
   for (const room of dungeon.rooms.filter(r=>r.level===level)) for (const p of room.cells) cells.add(key(...p));
   for (const c of dungeon.connections.filter(c=>c.level===level && c.path)) for (const p of [...c.path,...(c.shoulders??[])]) cells.add(key(...p));
   for (const entrance of dungeon.entrances.filter(e=>e.level===level)) for (const p of entrance.path) cells.add(key(...p));
+  if(SITE_TYPES[dungeon.settings.theme].natural)smoothCaveFloor(cells,site);
   return cells;
 }
 
+// Persist overrides by end so the choice follows a moved room. Resolve
+// them by physical edge at render time, including a shared threshold.
+export function mouthsOf(c,owners){
+  const ends=[];
+  for(const side of c.roomId?['a']:['a','b']){
+    const path=side==='a'?c.path:c.path.slice().reverse(),id=c.roomId??c[side];
+    const i=path.findIndex((p,j)=>j>0&&owners.get(key(...path[j-1]))===id&&owners.get(key(...p))!==id);
+    if(i<1)continue;
+    const inside=path[i-1],outside=path[i],door=doorAt(inside,outside);
+    ends.push({side,id,inside,outside,door,edge:edgeKey(door.a,door.b),
+      x:(door.a[0]+door.b[0])/2,y:(door.a[1]+door.b[1])/2,index:side==='a'?i:c.path.length-i});
+  }
+  return ends;
+}
+
+function overrideDoor(s,choice){
+  if(typeof choice!=='string')return s;
+  return {...s,door:choice==='secret'?2:1,locked:choice==='locked'};
+}
+
+function overrides(d,level){
+  const flags=new Map(),extra=[];
+  const edited=[...d.connections,...d.entrances].filter(c=>c.level===level&&c.path&&c.doorEnds);
+  if(edited.length){
+    const owners=new Map(d.rooms.filter(r=>r.level===level).flatMap(r=>r.cells.map(p=>[key(...p),r.id])));
+    for(const c of edited)for(const m of mouthsOf(c,owners)){
+      const on=c.doorEnds[m.side];
+      if(!['normal','secret','locked',true,false].includes(on))continue;
+      flags.set(m.edge,on);
+      if(on&&c.roomId)extra.push(overrideDoor({...m.door,door:1,connectionId:c.id},on));
+    }
+  }
+  return {flags,extra};
+}
+
 // This boundary is the single source for both illustration and Foundry collisions.
-export function gridSegments(dungeon, level) {
-  const floor = floorSet(dungeon,level), segments = [];
+export function gridSegments(dungeon, level, floor=floorSet(dungeon,level)) {
+  const segments = [];
   const openings = new Set(dungeon.entrances.filter(e=>e.level===level).map(e=>edgeKey(...e.opening)));
   for (const id of floor) {
     const [x,y] = unkey(id);
@@ -89,13 +153,19 @@ export function gridSegments(dungeon, level) {
     if (!groups.has(k)) groups.set(k,[]);
     groups.get(k).push([s.a[vertical?1:0],s.b[vertical?1:0]]);
   }
+  // A door opening onto a yard lies along a continuous facade. Split at
+  // both jambs before merging spans so no solid wall survives behind it.
+  const pins=new Set();
+  for(const c of dungeon.connections)if(c.level===level)for(const door of c.doors??[]){
+    pins.add(key(...door.a));pins.add(key(...door.b));
+  }
   const merged = [];
   for (const [id, spans] of groups) {
     spans.sort((a,b)=>a[0]-b[0]);
     const [orientation,fixedString] = id.split(':'), fixed = Number(fixedString);
     let [start,end] = spans[0];
     const emit = () => merged.push({a:orientation==='v'?[fixed,start]:[start,fixed], b:orientation==='v'?[fixed,end]:[end,fixed],door:0});
-    for (const [a,b] of spans.slice(1)) { if (a===end) end=b; else {emit(); start=a; end=b;} }
+    for (const [a,b] of spans.slice(1)) { if (a===end&&!pins.has(orientation==='v'?key(fixed,a):key(a,fixed))) end=b; else {emit(); start=a; end=b;} }
     emit();
   }
   const doors = new Map();
@@ -104,7 +174,7 @@ export function gridSegments(dungeon, level) {
     const old = doors.get(id);
     // A shared doorway must remain public if any public route uses it.
     const kind = c.kind==='secret'?2:1;
-    if (!old || kind<old.door) doors.set(id,{...door,door:kind,locked:c.kind==='locked',connectionId:c.id});
+    if (!old || kind<old.door || (old.locked&&c.kind!=='locked'&&kind===1)) doors.set(id,{...door,door:kind,locked:c.kind==='locked',connectionId:c.id});
   }
   return [...merged,...doors.values()];
 }
@@ -115,14 +185,46 @@ export function doorAt(p,q) {
   const y=Math.max(p[1],q[1]); return {a:[p[0],y],b:[p[0]+1,y]};
 }
 
+// In a compound the space between buildings is one continuous outdoor floor.
+// Trace each building envelope on its own layer, keeping threshold endpoints
+// pinned. The resulting cuts are shared by the illustration and Foundry.
+export function openYard(room){
+  return room.purpose==='Inner Bailey'||room.purpose==='Muster Yard';
+}
+function compound(dungeon,level){
+  const {width,height}=dungeon.levels[level];
+  const buildings=dungeon.rooms.filter(r=>r.level===level&&!openYard(r));
+  const inside=new Set(buildings.flatMap(r=>r.cells.map(p=>key(...p))));
+  const passages=[];
+  for(const c of [...dungeon.connections,...dungeon.entrances]){
+    if(c.level!==level||!c.path)continue;
+    const doors=[];
+    for(let i=1;i<c.path.length;i++){
+      const p=c.path[i-1],q=c.path[i];
+      if(inside.has(key(...p))!==inside.has(key(...q)))doors.push(doorAt(p,q));
+    }
+    const covered=c.outdoor===false&&[c.a,c.b].every(id=>buildings.some(r=>r.id===id));
+    passages.push({id:c.id,level,kind:c.kind,doors,path:covered?c.path:undefined});
+  }
+  const shell=contours({...dungeon,rooms:buildings,entrances:[],connections:passages,
+    levels:dungeon.levels.map(l=>({...l,enclosure:null}))},level);
+  const cuts=new Set(shell.walls.filter(s=>s.door).map(s=>edgeKey(s.a,s.b)));
+  const {flags}=overrides(dungeon,level);
+  const facades=shell.walls.filter(s=>s.door?flags.get(edgeKey(s.a,s.b))!==false:!cuts.has(edgeKey(s.a,s.b)))
+    .map(s=>s.door?overrideDoor(s,flags.get(edgeKey(s.a,s.b))):s);
+  const {ring,walls,towers}=ramparts(dungeon,level);
+  return {rings:[ring],buildings:shell.rings,towers,walls:[...walls,...facades]};
+}
+
 // Trace closed rings including holes. Preserve the jambs and open entrances
 // while cutting back corners along both incident edges in world coordinates.
 export function contours(dungeon,level){
-  const raw=gridSegments(dungeon,level),doors=raw.filter(s=>s.door);
+  if(dungeon.levels[level].enclosure)return compound(dungeon,level);
+  const floor=floorSet(dungeon,level);
+  const raw=gridSegments(dungeon,level,floor),doors=raw.filter(s=>s.door);
   const mouths=dungeon.entrances.filter(e=>e.level===level).map(e=>({a:e.opening[0],b:e.opening[1],open:true}));
   // Close incidental contact between a wide corridor and a room. Keep
   // deliberate threshold edges and the approach from outside traversable.
-  const floor=floorSet(dungeon,level);
   const occupied=new Set(dungeon.rooms.filter(r=>r.level===level).flatMap(r=>r.cells.map(p=>key(...p))));
   const free=new Set(doors.map(d=>edgeKey(d.a,d.b)));
   for(const e of dungeon.entrances.filter(e=>e.level===level)){
@@ -131,7 +233,7 @@ export function contours(dungeon,level){
       free.add(edgeKey(a,b));
     }
   }
-  const jambs=[];
+  let jambs=[];
   for(const id of occupied){
     const p=unkey(id);
     for(const q of neighbors(...p)){
@@ -140,7 +242,27 @@ export function contours(dungeon,level){
       if(!free.has(edgeKey(a,b)))jambs.push({a,b,door:0});
     }
   }
-  const pins=new Set([...doors,...mouths,...jambs].flatMap(s=>[key(...s.a),key(...s.b)]));
+  const natural=SITE_TYPES[dungeon.settings.theme].natural;
+  const {flags,extra}=overrides(dungeon,level);
+  const thresholds=doors.filter(s=>flags.get(edgeKey(s.a,s.b))??(!natural||s.locked||s.door===2))
+    .map(s=>overrideDoor(s,flags.get(edgeKey(s.a,s.b))));
+  for(const s of extra)if(!doors.some(q=>edgeKey(q.a,q.b)===edgeKey(s.a,s.b)))thresholds.push(s);
+  if(natural){
+    // A cave has no partition at the imaginary room/corridor boundary.
+    // Retain only connected flanks of an actual locked or secret threshold.
+    const attached=new Set(thresholds.flatMap(s=>[key(...s.a),key(...s.b)]));
+    const edgesAt=new Map();
+    for(const s of jambs)for(const p of [s.a,s.b]){
+      const id=key(...p);
+      if(!edgesAt.has(id))edgesAt.set(id,[]);
+      edgesAt.get(id).push(s);
+    }
+    for(const id of attached)for(const s of edgesAt.get(id)??[]){
+      attached.add(key(...s.a));attached.add(key(...s.b));
+    }
+    jambs=jambs.filter(s=>attached.has(key(...s.a)));
+  }
+  const pins=new Set([...(natural?thresholds:doors),...mouths,...jambs].flatMap(s=>[key(...s.a),key(...s.b)]));
   const edges=raw.filter(s=>!s.door).concat(mouths),links=new Map();
   for(const edge of edges)for(const p of [edge.a,edge.b]){
     const id=key(...p);
@@ -154,7 +276,6 @@ export function contours(dungeon,level){
     }
   }
   const seen=new Set(),rings=[],walls=[];
-  const natural=SITE_TYPES[dungeon.settings.theme].natural;
   const blend=(a,b,t)=>a.map((x,i)=>Math.round((x+(b[i]-x)*t)*50)/50);
   for(const edge of edges){
     if(seen.has(edge))continue;
@@ -170,16 +291,18 @@ export function contours(dungeon,level){
     for(let i=0;i<corners.length;i++){
       const p=corners[i],prev=corners.at(i-1),after=corners[(i+1)%corners.length];
       const id=key(...p);
-      const rounding=cornerAt.get(id)??50;
+      const rounding=cornerAt.get(id)??(dungeon.settings.roundness===0?0:natural?65:20);
       if(!rounding||pins.has(id)||links.get(id).length!==2){ring.push(p);continue;}
       const cut=q=>{
         const len=Math.hypot(p[0]-q[0],p[1]-q[1]);
-        const reach=natural?1.75:SITE_TYPES[dungeon.settings.theme].profile==='keep'?.66:1.26;
-        return blend(p,q,Math.min(.46,reach/len)*Math.min(1,rounding/50));
+        // At a long right angle the old 1.75-tile cut put the midpoint
+        // at (.525,.525), directly across the occupied corner tile.
+        const reach=natural?1.05:SITE_TYPES[dungeon.settings.theme].profile==='keep'?.66:1.26;
+        return blend(p,q,Math.min(natural?.34:.46,reach/len)*Math.min(1,rounding/50));
       };
       const a=cut(prev),b=cut(after);
       ring.push(a);
-      if(natural||Math.hypot(a[0]-b[0],a[1]-b[1])>1.5)ring.push(blend(blend(a,b,.5),p,.4));
+      if(natural||Math.hypot(a[0]-b[0],a[1]-b[1])>1.5)ring.push(blend(blend(a,b,.5),p,natural?.56:.4));
       ring.push(b);
     }
     rings.push(ring);
@@ -188,7 +311,7 @@ export function contours(dungeon,level){
       if(!mouths.some(m=>edgeKey(m.a,m.b)===edgeKey(a,b)))walls.push({a,b,door:0});
     }
   }
-  return {rings,walls:walls.concat(jambs,doors)};
+  return {rings,walls:walls.concat(jambs,thresholds)};
 }
 
 export function wallSegments(dungeon,level){

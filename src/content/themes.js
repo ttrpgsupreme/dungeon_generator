@@ -55,7 +55,7 @@ export const CONDITIONS = {
   haunted: {name: 'Haunted', detail: 'Faded marks become briefly legible in the corner of your eye.', sensory: 'A whispered conversation stops as soon as you enter.', assets: ['skull']}
 };
 Object.assign(THEMES.monastery,{name:'Monastery',group:'Sacred & funerary',profile:'ordered'});
-Object.assign(THEMES.fortress,{name:'Fortified stronghold',group:'Military & civic',profile:'keep'});
+Object.assign(THEMES.fortress,{name:'Dwarven hold',group:'Military & civic',profile:'keep'});
 Object.assign(THEMES.crypt,{name:'Necropolis',group:'Sacred & funerary',profile:'grand'});
 Object.assign(THEMES.cavern,{name:'Fungal caverns',group:'Natural formations',profile:'wild'});
 installSites(THEMES);

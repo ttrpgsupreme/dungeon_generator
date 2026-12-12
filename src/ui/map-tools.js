@@ -1,0 +1,299 @@
+import {changeLight,lightsFor,presets} from '../core/lighting.js';
+import {floorSet} from '../core/geometry.js';
+import {layout,editPath,planPath,setDoor,doorTypes,removeItem,moveItem,placeItem,footprint,freeTiles} from '../core/map-edit.js';
+import {openYard} from '../core/geometry.js';
+
+const green='#08695a',gold='#af5e13',red='#b83830';
+const distance=(x,y,p)=>Math.hypot(p.x-x,p.y-y);
+function lineDistance(x,y,line){
+  let best=Infinity;
+  for(let i=1;i<line.length;i++){
+    const [u,v]=line[i-1],dx=line[i][0]-u,dy=line[i][1]-v;
+    const t=Math.max(0,Math.min(1,((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy||1)));
+    best=Math.min(best,Math.hypot(x-u-t*dx,y-v-t*dy));
+  }
+  return best;
+}
+
+export function mapTools(root,{read,floor,save,status}){
+  const layer=root.querySelector('.da-edit-layer'),bar=root.querySelector('.da-edit-bar');
+  const canvas=root.querySelector('.da-map');
+  let lights=[],selectedLight,adding=false,lightFloor;
+  let mode='',active,item,graph,doors,model,level,drag;
+  const unit=()=>canvas.getBoundingClientRect().width/(model.levels[level].width+4)||10;
+  function position(e){
+    const rect=canvas.getBoundingClientRect();
+    return {x:(e.clientX-rect.left)/unit()-2,y:(e.clientY-rect.top)/unit()-2};
+  }
+  const current=()=>graph.paths.find(p=>p.c.id===active);
+  const room=id=>graph.rooms.find(r=>r.id===id);
+  function node(tag,attrs){
+    const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+    layer.append(el);return el;
+  }
+  function line(points,color,w=3,dash=''){
+    node('polyline',{points:points.join(' '),fill:'none',stroke:color,'stroke-width':w,
+      'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':dash,'vector-effect':'non-scaling-stroke'});
+  }
+  function dot(p,r,color,fill='#fff9e7'){
+    return node('circle',{cx:p.x,cy:p.y,r:r/unit(),fill,stroke:color,'stroke-width':2,'vector-effect':'non-scaling-stroke'});
+  }
+  function tile([x,y],color,opacity){
+    node('rect',{x:x+.035,y:y+.035,width:.93,height:.93,fill:color,opacity,rx:.1});
+  }
+  function bend(p){
+    if(!p.line.length)return null;
+    const [x,y]=p.line[Math.floor(p.line.length/2)];
+    return p.ends.every(m=>distance(x,y,m)*unit()>15)?{x,y}:null;
+  }
+  function paint(){
+    layer.replaceChildren();
+    if(!mode)return;
+    if(mode==='lights'){
+      for(const l of lights){
+        const on=l.id===selectedLight;
+        dot(l,on?9:5.5,on?'#fff':'#382517',l.color);
+        dot(l,1.5,'#fff','#fff');
+      }
+      return;
+    }
+    if(mode==='items'){
+      if(item)for(const p of item.free)tile(p,green,.21);
+      for(const r of graph.rooms)r.assets.forEach((a,i)=>{
+        const on=item?.id===r.id&&item.index===i;
+        if(on)for(const p of footprint(a))tile(p,gold,.38);
+        const rad=Math.max(2.4,Math.min(8,unit()*.39));
+        dot(a,rad,on?gold:green,'none').setAttribute('opacity',on?1:.63);
+      });
+      return;
+    }
+    const chosen=current();
+    for(const p of graph.paths)if(p!==chosen){
+      line(p.line,green,2.4,'4 5');
+      for(const m of p.ends)dot(m,4.1,doors.get(m.edge)==='secret'?'#744284':green,doors.has(m.edge)?'#fff9e7':'#9ed6c3');
+    }
+    if(chosen){
+      line(chosen.line,'#fff9e7',6);line(chosen.line,green,3.5);
+      const mid=bend(chosen);
+      if(mid){
+        const r=6/unit(),{x,y}=mid;
+        node('polygon',{points:[[x-r,y],[x,y-r],[x+r,y],[x,y+r]].join(' '),fill:gold,
+          stroke:'white','stroke-width':1.5,'vector-effect':'non-scaling-stroke'});
+      }
+      for(const m of chosen.ends){
+        dot(m,9,'#fff8e4',doors.get(m.edge)==='secret'?'#744284':green);
+        node('text',{x:m.x,y:m.y,'font-size':11/unit(),'font-weight':700,'text-anchor':'middle',
+          fill:'white',dy:3.8/unit()}).textContent=m.side.toUpperCase();
+      }
+    }
+  }
+  function label(p){
+    const a=room(p.c.roomId??p.c.a),b=room(p.c.b);
+    return b?'Room '+a.number+' ↔ '+b.number:p.c.name+' · '+a.number;
+  }
+  function removeSelected(){
+    if(mode!=='items'||!item||drag||model!==read())return;
+    const {id,index}=item;
+    const name=room(id).assets[index].type;
+    save(()=>{
+      const next=removeItem(model,id,index);
+      item=null;
+      return model=next;
+    },name+' removed. Undo to restore.');
+  }
+  function toolbar(){
+    bar.replaceChildren();
+    function add(tag,text){
+      const el=document.createElement(tag);el.textContent=text;bar.append(el);return el;
+    }
+    if(mode==='lights'){
+      const light=lights.find(l=>l.id===selectedLight);
+      const place=add('button',adding?'Cancel placement':'+ Add light');
+      place.dataset.addLight='true';
+      place.onclick=()=>{adding=!adding;selectedLight=null;toolbar();paint();};
+      if(!light){
+        add('span',adding?'Click a floor square to place a torch.':'Select a light to customize it or drag to move.');
+        return;
+      }
+      const update=(patch,message='Lighting updated.')=>save(()=>{
+        const next=changeLight(model,level,light.id,patch?{...light,...patch}:null);
+        if(!patch)selectedLight=null;
+        return model=next;
+      },message);
+      const type=add('select','');
+      type.setAttribute('aria-label','Light type');
+      for(const [id,preset] of Object.entries(presets))type.append(new Option(preset.name,id));
+      type.value=light.type;
+      type.onchange=()=>update({...presets[type.value],type:type.value});
+      const color=add('input','');color.type='color';color.value=light.color;
+      color.setAttribute('aria-label','Light color');
+      color.onchange=()=>update({color:color.value});
+      for(const field of ['bright','dim']){
+        const label=add('label',field==='dim'?'Dim ft':'Bright ft');
+        const range=document.createElement('input');
+        range.type='number';range.min=field==='dim'?1:0;range.max=120;range.value=light[field];
+        range.onchange=()=>{
+          const n=range.valueAsNumber;
+          if(!range.checkValidity()||!Number.isFinite(n)||(field==='dim'?n<=light.bright:n>=light.dim)){
+            range.value=light[field];status('Bright range must be smaller than dim range (up to 120 ft).',true);return;
+          }
+          update({[field]:n});
+        };
+        label.append(range);
+      }
+      add('button','Remove').onclick=()=>update(null,'Light removed.');
+      return;
+    }
+    if(mode==='paths'){
+      const select=add('select','');
+      select.setAttribute('aria-label','Edit path');
+      select.append(new Option('Select a path',''));
+      for(const p of graph.paths)select.append(new Option(label(p),p.c.id));
+      select.value=active??'';
+      select.onchange=()=>{active=select.value;toolbar();paint();};
+      const p=current();
+      if(!p){add('span','Select a dot to edit its door. Drag dots or lines to reroute.');return;}
+      for(const m of p.ends){
+        const yard=model.levels[level].enclosure&&openYard(room(m.id));
+        const label=add('label',m.side.toUpperCase());
+        const picker=document.createElement('select');
+        label.append(picker);
+        picker.dataset.end=m.side;
+        picker.setAttribute('aria-label','Door '+m.side.toUpperCase()+' at room '+room(m.id).number);
+        const choices=yard?{yard:'Yard'}:{normal:'Normal',secret:'Secret',none:'No door',locked:'Locked'};
+        for(const [value,text] of Object.entries(choices))picker.append(new Option(text,value));
+        picker.value=yard?'yard':doors.get(m.edge)??'none';
+        picker.disabled=!!yard;
+        picker.onchange=()=>{
+          const choice=picker.value;
+          save(()=>model=setDoor(model,p.c.id,m.side,choice),choice==='none'?'Passage left open.':choices[choice]+' door set.');
+        };
+      }
+      if(['secret','locked'].includes(p.c.kind)&&p.c.required)add('span','Required route');
+    }else if(mode==='items'){
+      if(!item){add('span','Drag an item within its room. Select it to rotate or remove.');return;}
+      const {id,index}=item,a=room(id).assets[index];
+      add('span','Room '+room(id).number+' · '+a.type);
+      const rotate=add('button','Rotate 90°');
+      rotate.dataset.rotate='true';
+      rotate.onclick=()=>save(()=>model=moveItem(model,id,index,a.x,a.y,true),'Item rotated.');
+      const remove=add('button','Remove item');
+      remove.dataset.removeItem='true';remove.title='Remove this item (Delete)';
+      remove.onclick=removeSelected;
+      add('span','Green squares are free');
+    }
+  }
+  function sync(){
+    if(model!==read()||level!==floor()){item=null;active=null;selectedLight=null;adding=false;}
+    model=read();level=floor();drag=null;
+    bar.hidden=!mode;layer.toggleAttribute('hidden',!mode);
+    if(!mode){bar.replaceChildren();layer.replaceChildren();return;}
+    if(mode==='lights'){
+      lights=lightsFor(model,level);lightFloor=floorSet(model,level);
+    }
+    graph=layout(model,level);
+    doors=doorTypes(model,level);
+    if(!current())active=null;
+    if(!room(item?.id)?.assets[item?.index])item=null;
+    if(item)item.free=freeTiles(model,item.id,item.index);
+    const f=model.levels[level];
+    layer.setAttribute('viewBox','-2 -2 '+(f.width+4)+' '+(f.height+4));
+    toolbar();paint();
+  }
+  function start(e){
+    drag=null;
+    const {x,y}=position(e);
+    if(mode==='lights'){
+      const l=lights.filter(l=>distance(x,y,l)*unit()<10).sort((a,b)=>distance(x,y,a)-distance(x,y,b))[0];
+      if(!l&&!adding)return false;
+      selectedLight=l?.id;
+      drag={light:l,placing:!l,x,y};
+    }else if(mode==='items'){
+      let best=Infinity;
+      for(const r of graph.rooms)r.assets.forEach((a,index)=>{
+        const d=distance(x,y,a);
+        if(d<best&&(d<Math.max(.64,7/unit())||footprint(a).some(([i,j])=>i===Math.floor(x)&&j===Math.floor(y)))){
+          best=d;drag={id:r.id,index,a,x,y};
+        }
+      });
+      if(drag)item={id:drag.id,index:drag.index,free:freeTiles(model,drag.id,drag.index)};
+    }else{
+      let best=Infinity;
+      const ordered=graph.paths.slice().sort((a,b)=>Number(b.c.id===active)-Number(a.c.id===active));
+      for(const p of ordered)for(const m of p.ends){
+        const d=distance(x,y,m)*unit();
+        if(d<(p.c.id===active?10:8)&&d<best){best=d;drag={p,m};}
+      }
+      const chosen=current(),mid=chosen&&bend(chosen);
+      if(!drag&&mid&&distance(x,y,mid)*unit()<8)drag={p:chosen};
+      if(!drag)for(const p of ordered){
+        const d=lineDistance(x,y,p.line)*unit();
+        if(d<Math.max(7,unit()*.42)&&d<best){best=d;drag={p};}
+      }
+      if(drag)active=drag.p.c.id;
+    }
+    if(!drag)return false;
+    paint();status('');return true;
+  }
+  function preview(e){
+    if(!drag)return;
+    const {x,y}=position(e),{a,p,m}=drag;
+    paint();drag.apply=null;
+    try{
+      if(mode==='lights'){
+        const u=Math.floor(x),v=Math.floor(y),l=drag.light;
+        if(!lightFloor.has(u+','+v))throw new Error('Choose a floor square.');
+        if(lights.some(p=>p!==l&&Math.floor(p.x)===u&&Math.floor(p.y)===v))throw new Error('That square already has a light.');
+        const pos={x:u+.5,y:v+.5};
+        dot(pos,8,'#fff',l?.color??presets.torch.color);
+        drag.apply=()=>{
+          const id=l?.id??'custom:'+crypto.randomUUID();
+          const next=changeLight(model,level,id,{...(l??{type:'torch',...presets.torch}),...pos});
+          selectedLight=id;adding=false;return next;
+        };
+        status(l?'Move light here':'Place torch here');
+      }else if(a){
+        const {id,index}=drag,u=a.x+x-drag.x,v=a.y+y-drag.y;
+        const next=placeItem(model,id,index,u,v);
+        for(const t of footprint(next))tile(t,green,.64);
+        dot(next,5,green);
+        if(next.x!==a.x||next.y!==a.y)drag.apply=()=>moveItem(model,id,index,u,v);
+        status('Place '+a.type+' · Esc to cancel');
+      }else{
+        let change;
+        if(m){
+          const target=graph.sides.reduce((best,t)=>distance(x,y,t)<distance(x,y,best)?t:best);
+          if(distance(x,y,target)>Math.max(1.25,13/unit()))throw new Error('Move the dot to the edge of a room.');
+          if(target.edge===m.edge)return;
+          change={side:m.side,target};
+          dot(target,8,gold);
+        }else change={via:[Math.floor(x),Math.floor(y)]};
+        const plan=planPath(model,graph,active,change);
+        const points=[[plan.a.x,plan.a.y],...plan.middle.map(([i,j])=>[i+.5,j+.5])];
+        if(plan.b)points.push([plan.b.x,plan.b.y]);
+        line(points,'#fffaec',6);line(points,gold,3.5);
+        if(!m)dot({x:Math.floor(x)+.5,y:Math.floor(y)+.5},6,gold);
+        drag.apply=()=>editPath(model,p.c.id,change);
+        status((m?'Connect to room '+room(change.target.id).number:'Bend path here')+' · Esc to cancel');
+      }
+    }catch(err){dot({x,y},8,red);status(err.message,true);}
+  }
+  function finish(e,tap){
+    if(!drag)return;
+    if(tap&&drag.placing)e=tap;
+    if(e)preview(e);
+    const apply=drag.apply,priorModel=model;
+    const side=drag.m?.side;
+    drag=null;toolbar();paint();
+    if(!e&&side)bar.querySelector('[data-end='+side+']')?.focus({preventScroll:true});
+    if(e&&apply){
+      const keep=active,chosen=item;
+      save(()=>{
+        if(priorModel!==read())throw new Error('Map changed. Try again.');
+        const next=apply();model=next;active=keep;item=chosen;return next;
+      },mode==='lights'?'Light placed.':mode==='items'?'Item moved.':'Path updated.');
+    }
+  }
+  return {get mode(){return mode;},set(value){mode=value;adding=false;selectedLight=null;item=null;active=null;sync();},sync,paint,start,preview,finish,removeSelected};
+}

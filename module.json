@@ -2,7 +2,7 @@
   "id": "dungeon-architect",
   "title": "Dungeon Architect",
   "description": "Create illustrated, nonlinear dungeons with room keys, native walls and doors, journals and multiple floors.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "compatibility": {"minimum": "14", "maximum": "14"},
   "authors": [{"name": "ttrpgsupreme"}],
   "esmodules": ["src/foundry/module.js"],

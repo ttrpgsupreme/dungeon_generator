@@ -1,12 +1,12 @@
 {
   "name": "dungeon-architect",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Seeded, illustrated dungeon generation for Foundry VTT 14",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "test": "node --test",
+    "test": "node --test tests/*.test.js",
     "test:seeds": "node scripts/audit-seeds.mjs",
     "package": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1"
   },

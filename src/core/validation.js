@@ -1,3 +1,4 @@
+import {presets} from './lighting.js';
 import {THEMES,CONDITIONS} from '../content/themes.js';
 import {key,neighbors} from './random.js';
 import {floorSet} from './geometry.js';
@@ -15,10 +16,17 @@ export function validateDungeon(dungeon) {
   const errors=[],warnings=[],{rooms,connections}=dungeon;
   const ids=new Set(rooms.map(r=>r.id));
   if(ids.size!==rooms.length)errors.push('Duplicate room IDs.');
-  if(rooms.length && reachable(rooms,connections,rooms[0].id,true).size!==rooms.length)errors.push('A mandatory room depends on a secret or locked route.');
+  if(rooms.length && reachable(rooms,connections,rooms[0].id,true).size!==rooms.length){
+    const publicBeforeEdits=connections.filter(c=>!['secret','locked'].includes(c.kind)||
+      [c.doorEnds?.a,c.doorEnds?.b].some(v=>v==='secret'||v==='locked'));
+    if(reachable(rooms,publicBeforeEdits,rooms[0].id).size===rooms.length)
+      warnings.push('Some rooms require finding a secret door or opening a lock.');
+    else errors.push('A mandatory room depends on a secret or locked route.');
+  }
   for(const c of connections)if(!ids.has(c.a)||!ids.has(c.b))errors.push(`Broken connection ${c.id}.`);
   let floorCells=0;
   for(const level of dungeon.levels){
+    if(!rooms.some(r=>r.level===level.index)){errors.push('Empty floor.');continue;}
     const occupied=new Set();
     for(const r of rooms.filter(r=>r.level===level.index)){
       const set=new Set(r.cells.map(p=>key(...p)));
@@ -61,17 +69,25 @@ export function importDungeon(text) {
   const d=JSON.parse(text);
   const fail=()=>{throw new Error('Invalid or unsupported Dungeon Architect file.');};
   if(!d||d.schemaVersion!==1||typeof d.seed!=='string'||typeof d.name!=='string'||!d.settings)fail();
-  if(!Array.isArray(d.rooms)||d.rooms.length<5||d.rooms.length>150||!Array.isArray(d.levels)||d.levels.length<1||d.levels.length>3)fail();
+  if(!Array.isArray(d.rooms)||d.rooms.length<1||d.rooms.length>150||!Array.isArray(d.levels)||d.levels.length<1||d.levels.length>3)fail();
   if(!Array.isArray(d.connections)||d.connections.length>700||!Array.isArray(d.entrances)||d.entrances.length>3)fail();
   for(const name of ['factions','history','clues','revelations','events'])if(!Array.isArray(d[name])||d[name].length>500)fail();
   const point=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isInteger(n)&&n>=0&&n<=300);
   if(!Object.hasOwn(THEMES,d.settings.theme)||!Object.hasOwn(CONDITIONS,d.settings.condition))fail();
+  for(const l of d.levels)if(l.rift&&(![0,1].includes(l.rift.axis)||!Number.isInteger(l.rift.at)||l.rift.at<5||l.rift.at>=(l.rift.axis?l.height:l.width)-5))fail();
   for(const [i,l] of d.levels.entries())if(l.index!==i||!Number.isInteger(l.width)||!Number.isInteger(l.height)||l.width<1||l.height<1||l.width>300||l.height>300)fail();
   for(const r of d.rooms){
-    if(typeof r.id!=='string'||!d.levels[r.level]||!Number.isInteger(r.number)||!point([r.cx,r.cy])||!Array.isArray(r.cells)||r.cells.length>200||!r.cells.every(point)||!Array.isArray(r.assets)||r.assets.length>50)fail();
+    if(typeof r.id!=='string'||!d.levels[r.level]||!Number.isInteger(r.number)||!point([r.cx,r.cy])||!Array.isArray(r.cells)||r.cells.length>(r.shape==='joined'?600:200)||!r.cells.every(point)||!Array.isArray(r.assets)||r.assets.length>(r.shape==='joined'?300:50))fail();
     for(const prop of ['name','description','purpose','zone','discovery'])if(typeof r[prop]!=='string'||r[prop].length>20000)fail();
+    if(r.anchors!==undefined&&(!Array.isArray(r.anchors)||r.anchors.length>150||!r.anchors.every(point)))fail();
+    if(r.extraFeatures!==undefined&&(!Array.isArray(r.extraFeatures)||r.extraFeatures.length>150||
+      r.extraFeatures.some(f=>!f||!['name','action','effect'].every(k=>typeof f[k]==='string'))))fail();
     if(!r.feature||!['name','action','effect'].every(k=>typeof r.feature[k]==='string'))fail();
     for(const a of r.assets)if(typeof a.type!=='string'||![a.x,a.y,a.rotation,a.scale].every(Number.isFinite)||a.scale<.1||a.scale>3)fail();
+  }
+  for(const c of [...d.connections,...d.entrances])if(c.doorEnds!==undefined){
+    if(!c.doorEnds||typeof c.doorEnds!=='object'||Array.isArray(c.doorEnds)||
+      Object.entries(c.doorEnds).some(([k,v])=>!['a','b'].includes(k)||![true,false,'normal','secret','locked'].includes(v)))fail();
   }
   for(const c of d.connections){
     if(typeof c.id!=='string'||typeof c.a!=='string'||typeof c.b!=='string'||!['passage','shortcut','locked','secret','stairs'].includes(c.kind))fail();
@@ -79,6 +95,16 @@ export function importDungeon(text) {
     if(c.kind!=='stairs'&&(!Array.isArray(c.path)||c.path.length>3000||!c.path.every(point)||!Array.isArray(c.doors)||c.doors.length>10||!c.doors.every(p=>point(p.a)&&point(p.b))))fail();
   }
   for(const e of d.entrances)if(!Array.isArray(e.path)||e.path.length>3000||!e.path.every(point)||!Array.isArray(e.opening)||e.opening.length!==2||!e.opening.every(point))fail();
+  if(d.lightEdits!==undefined){
+    if(!Array.isArray(d.lightEdits)||d.lightEdits.length>3000)fail();
+    for(const l of d.lightEdits){
+      if(!l||typeof l.id!=='string'||!Number.isInteger(l.level)||!d.levels[l.level])fail();
+      if(l.removed===true)continue;
+      if(!Object.hasOwn(presets,l.type)||!/^#[a-f0-9]{6}$/i.test(l.color)||
+        ![l.x,l.y,l.bright,l.dim].every(Number.isFinite)||l.bright<0||l.dim<=l.bright||l.dim>120||
+        (l.anchor&&![l.dx,l.dy].every(Number.isFinite)))fail();
+    }
+  }
   if(!d.environment||!Array.isArray(d.environment.affectedRoomIds)||!['high','low'].includes(d.environment.state))fail();
   d.validation=validateDungeon(d);if(!d.validation.valid)throw new Error(d.validation.errors.join(' '));
   return d;

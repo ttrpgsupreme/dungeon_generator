@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 132" fill="none" stroke="#5a4935" stroke-width="1.25">
+<text x="60" y="14" text-anchor="middle" font-size="16" font-family="Georgia,serif" fill="#493926" stroke="none">N</text>
+<g transform="translate(60 72)">
+<circle r="38"/><circle r="41" stroke-width=".6"/><circle r="34" stroke-width="4" stroke-dasharray=".8 3.65"/>
+<g id="a"><path d="M-8-8 0-53 8-8 0 0Z" fill="#f6efdf"/><path d="M0 0V-53L8-8Z" fill="#45382b"/><path d="M8-8 28-28 13-4" fill="#45382b"/></g>
+<use href="#a" transform="rotate(90)"/><use href="#a" transform="rotate(180)"/><use href="#a" transform="rotate(270)"/>
+<circle r="5" fill="#f6efdf"/><circle r="2" fill="#45382b"/></g></svg>

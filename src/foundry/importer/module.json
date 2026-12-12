@@ -1,0 +1,10 @@
+{
+  "id": "dungeon-architect-importer",
+  "title": "Dungeon Architect Importer",
+  "description": "Import Dungeon Architect Foundry ZIP maps with backgrounds, walls, doors, regions and lights.",
+  "version": "0.1.0",
+  "compatibility": {"minimum": "14", "maximum": "14"},
+  "authors": [{"name":"ttrpgsupreme"}],
+  "esmodules": ["module.js"],
+  "license": "LICENSE"
+}

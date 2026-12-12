@@ -1,15 +1,22 @@
+import {formFor} from '../content/forms.js';
+import {sitePlan} from './site-plan.js';
+import {architecture,framework} from '../content/architecture.js';
 import {rng} from './random.js';
 
 // Each new space grows off a live wall. The parent links are the actual
 // critical routes, so a branch survives even when it curls back near its root.
 export function growFloor(settings,theme,index,count){
+  const building=sitePlan(settings,index,count);
+  if(building)return building;
   const random=rng(settings.seed+'/growth/'+index);
   const rooms=[],branches=[],edges=[];
 
+  const {style}=formFor(settings,index);
   const persistence=.15+random()*.65;
   const profile=theme.profile;
-  const alignment=({keep:.68,ordered:.52,cells:.72,grand:.38,vein:.15,tower:.34,wild:.08})[profile];
-  const spread=({keep:5,ordered:6,cells:4,grand:8,vein:11,tower:5,wild:9})[profile];
+  const {alignment,spread,plan}=architecture(settings.theme);
+  const surface=!index&&['bailey','stockade'].includes(plan);
+  const frame=framework(index&&['bailey','stockade'].includes(plan)?'compact':plan,settings.theme,count,rng(settings.seed+'/frame/'+index),style);
   for(let i=0;i<count;i++){
 
     const landmark=!i||i%7===4||random()<.12;
@@ -18,25 +25,62 @@ export function growFloor(settings,theme,index,count){
     if(profile==='cells'&&!landmark){w=Math.min(w,7);h=Math.min(h,7);}
     if(profile==='grand'&&landmark){w=Math.max(w,13);h=Math.max(h,11);}
     if(profile==='tower')w=h=Math.min(13,Math.max(w,h));
+    if(settings.theme==='caves'&&!landmark)w=Math.min(15,w+2);
+    if(settings.theme==='cavern'&&landmark)h=w;
+    if(settings.theme==='glacier'&&!landmark){w=5;h=Math.max(9,h);}
+    if(settings.theme==='basalt'&&!landmark){w=Math.max(w,11);h=7;}
+    if(settings.theme==='spider'&&!landmark)w=h=Math.min(9,w);
+    if(settings.theme==='tide'&&landmark)w=15;
+    if(settings.theme==='dragon'&&landmark)h=Math.max(11,h);
+    if(settings.theme==='troll'&&!landmark)h=Math.min(h,7);
+    const anchor=frame[i];
+    if(anchor)({w,h}=anchor);
     if(settings.space==='tight'){w=Math.max(5,w-2);h=Math.max(5,h-2);}
     if(settings.space==='open'){w=Math.min(15,w+2);h=Math.min(13,h+2);}
-    if(random()<.5)[w,h]=[h,w];
+    if(random()<.5&&!anchor)[w,h]=[h,w];
+    if(w*h>200)h=13;
     let best={cx:0,cy:0,score:Infinity};
     const tip=random()<persistence?rooms.at(-1):random.pick(rooms);
+    const entrance=rooms.find(r=>r.plannedRole===0);
+    const west=Math.min(0,...rooms.map(r=>r.cx-r.w/2)),east=Math.max(0,...rooms.map(r=>r.cx+r.w/2));
+    const north=Math.min(0,...rooms.map(r=>r.cy-r.h/2)),south=Math.max(0,...rooms.map(r=>r.cy+r.h/2));
     for(const branch of branches){
       const {parent,dx,dy}=branch;
-      const gap=random.int(3,Math.round(spread));
-      const shift=random()<alignment?0:random.int(-8,8);
+      const preferred=anchor&&parent===rooms[anchor.parent]&&dx===anchor.dx&&dy===anchor.dy;
+      let gap=preferred&&!theme.natural?3:random.int(3,spread);
+      let shift=(preferred&&!theme.natural)||random()<alignment?0:random.int(-8,8);
+      if(theme.natural){
+        if(style==='fracture'){shift=0;gap=Math.min(6,gap);}
+        if(style==='braid'){gap=Math.min(5,gap);shift=Math.round(shift*.6);}
+        if(style==='cluster')gap=i%5?3:spread;
+        if(style==='terrace'&&dy)shift=dy*4;
+      }
       const cx=parent.cx+dx*((parent.w+w)/2+gap)+(dx?0:shift);
       const cy=parent.cy+dy*((parent.h+h)/2+gap)+(dy?0:shift);
-      if(Math.max(Math.abs(cx),Math.abs(cy))>136)continue;
-      const score=Math.hypot(cx*(profile==='vein'?.55:1),cy)+random()*(profile==='tower'?8:24)-(tip===parent?25:0)-branch.momentum;
+      // Reserve the surface approach inside the 300-cell scene limit.
+      if(Math.abs(cx)+(w-1)/2>139||Math.abs(cy)+(h-1)/2>139)continue;
+      if(surface&&entrance&&cx-w/2<entrance.cx-entrance.w/2-1)continue;
+      if(theme.natural&&!index&&count<60&&cx-w/2< -12)continue;
+      if(entrance&&cx<entrance.cx&&Math.abs(cy-entrance.cy)<h/2+2)continue;
+      const width=Math.max(east,cx+w/2)-Math.min(west,cx-w/2);
+      const height=Math.max(south,cy+h/2)-Math.min(north,cy-h/2);
+      let score=surface?(preferred?-10000:0)+width+height+Math.abs(width-height*1.36)*.48+
+        Math.max(0,-cx)*2+random()*3:(preferred?-1000:0)+Math.hypot(cx*(profile==='vein'?.55:.82),cy*1.21)+Math.abs(width-height*1.44)*.73+random()*(profile==='tower'?8:24)-(tip===parent?25:0)-branch.momentum;
+      if(style==='ridge')score+=height*2.8-width*.52;
+      if(style==='wards')score+=Math.abs(cx)*.83+Math.abs(cy)*.15+Math.abs(width-height*.71)*1.2;
+      if(style==='terrace')score+=Math.abs(cy-cx*.32)*1.6;
+      if(style==='branch')score-=branch.momentum*1.55;
+      if(style==='braid')score+=Math.abs(width-height)*.8;
+      if(style==='fracture')score+=Math.abs(cy)*.72;
+      if(style==='cluster')score+=Math.hypot(cx,cy)*.4-12*Number(parent===rooms.at(-1));
       if(score>=best.score)continue;
       if(rooms.some(r=>Math.abs(cx-r.cx)<(w+r.w)/2+3&&Math.abs(cy-r.cy)<(h+r.h)/2+3))continue;
       best={cx,cy,score,branch};
     }
     if(i&&!best.branch)throw new Error('Floor exceeded scene bounds');
     const room={cx:best.cx,cy:best.cy,w,h,level:index,locked:false};
+    if(anchor?.role!==undefined&&anchor.role<count)room.plannedRole=anchor.role;
+    if(anchor?.kind)room.structure=anchor.kind;
     if(best.branch){
       branches.splice(branches.indexOf(best.branch),1);
       edges.push({a:best.branch.parent,b:room,required:true});
@@ -46,39 +90,89 @@ export function growFloor(settings,theme,index,count){
       const straight=dx===best.branch?.dx&&dy===best.branch?.dy;
       branches.push({parent:room,dx,dy,momentum:straight?random()*14:0});
     }
-    carve(room,rng(settings.seed+'/outline/'+index+'/'+i),theme.natural,landmark,settings.roundness);
   }
   return {rooms,edges};
 }
 
-// Compose overlapping spans around a walkable core. Every horizontal
-// slice includes the central axis, keeping the outline closed and hole-free.
-export function carve(room,random,natural,landmark,roundness=50,override){
-  const a=(room.w-1)/2,b=(room.h-1)/2;
-  const cells=[];
-  const t=roundness/100;
-  const rounded=override?['round','cave'].includes(override):random()<Math.pow(t,natural?.24:landmark?.55:1.45);
-  const square=override?override==='rectangle':roundness===0;
-  room.corner=override?(rounded?100:0):roundness;
-  const symmetry=random()<.6;
-  const inset=random.int(1,Math.max(1,a-1));
-  const side=random.int(1,Math.max(1,b-1));
-  const cuts=Array.from({length:4},()=>[random.int(0,inset),random.int(1,side)]);
-  const phase=random()*Math.PI*2;
-  for(let y=-b;y<=b;y++){
-    const widths=[0,1].map(k=>{
-      if(square)return a;
-      if(override==='cross')return Math.abs(y)<=Math.floor(b*.42)?a:Math.max(1,Math.floor(a*.48));
-      if(rounded){
-        const arc=Math.sqrt(1-(y/(b+.5))**2);
-        const noise=(override?override==='cave':natural)?.22*Math.sin(y*1.4+phase+3*k)+random()*.19-.1:0;
-        return Math.max(1,Math.min(a,Math.round(a*(arc+noise))));
+const radial=new Set(['Observatory','Summoning Circle','Ritual Chamber','Cistern','Bone Well','Watchtower','Guard Tower','Beacon Chamber','Settling Tank','Reliquary','Inner Sanctum','Offering Room','Urn Chamber','Overflow Basin']);
+const rectangular=new Set(['Apprentice Quarters','Cell Block','Solitary Cell','Barracks','Mess Kitchen','Kitchen','Pantry','Dormitory','Infirmary','Workshop','Forge','Armory','Scriptorium','Closed Stacks','Great Hall','Refectory','Provision Store','Guard Hall','Gatehouse','Muster Yard','Inner Bailey','Cloister']);
+const excavated=new Set(['Extraction Face','Cargo Cavern','Underground Pool','Crystal Hollow','Fossil Gallery','Spore Grotto','Dripstone Hollow']);
+
+// Rank candidates together. This keeps a small tower from accidentally
+// getting twelve identical rotundas and a prison from getting circular cells.
+export function shapeFloor(rooms,theme,settings,level){
+  const t=settings.roundness/100;
+  const {bias}=architecture(settings.theme);
+  const ranked=rooms.map(room=>{
+    const [name,,,base=name]=theme.rooms[room.templateIndex];
+    const random=rng(settings.seed+'/outline/'+level+'/'+room.id);
+    const organic=theme.natural||excavated.has(name)||(['mine','hideout'].includes(settings.theme)&&excavated.has(base));
+    const round=room.structure==='tower'||room.structure==='rotunda'||radial.has(name)||
+      (room.structure==='turret'&&!rectangular.has(name)&&!['Apprentice Quarters','Washhouse'].includes(name));
+    const straight=rectangular.has(name)||rectangular.has(base)||room.structure==='court';
+    const aspect=Math.min(room.w,room.h)/Math.max(room.w,room.h);
+    const score=(round?4:straight?-2:0)+aspect*1.8+random()*1.35;
+    return {room,name,random,organic,round,straight,score};
+  });
+  const built=ranked.filter(r=>!r.organic).sort((a,b)=>b.score-a.score);
+  const fraction=Math.pow(t,1.65-bias*.95);
+  const count=Math.round(fraction*built.length);
+  const circular=new Set(built.slice(0,count));
+  for(const entry of ranked){
+    const {room,name,random,organic,round,straight}=entry;
+    let shape='rectangle';
+    if(t>0){
+      if(organic)shape='cave';
+      else if(t===1||(round&&t>=.35)||(circular.has(entry)&&(!straight||t>.65)))shape='round';
+      else if(!straight&&t>.16&&Math.min(room.w,room.h)>=7){
+        if(['Chapel','Sanctuary','Processional Hall'].includes(name))shape='cross';
+        else if(random()<.56)shape='recessed';
       }
-      const [cut,depth]=cuts[(y<0?0:2)+(symmetry?0:k)];
-      return Math.abs(y)>b-depth?a-cut:a;
-    });
-    for(let x=-widths[0];x<=widths[1];x++)cells.push([x,y]);
+    }
+    carve(room,random,shape,settings.roundness);
+    if(shape==='round')room.shape='vaulted';
+    room.cells=room.cells.map(([x,y])=>[room.cx+x,room.cy+y]);
   }
-  room.shape=override??(rounded?(natural?'cave':'vaulted'):cells.length===room.w*room.h?'rectangle':symmetry?'stepped hall':'alcoves');
+}
+
+// A cave is a sequence of overlapping lobes with independent banks and an
+// offset pinch point. Every span contains the central walkable strip.
+function caveBanks(a,b,random,t){
+  const phase=random()*Math.PI*2,drift=random()-.5;
+  const neck=random()*.96-.48,frequency=random()*1.25+1.45;
+  const banks=[-1,1].map(side=>{
+    const offset=random()*Math.PI*2;
+    const spans=[];
+    for(let y=-b;y<=b;y++){
+      const u=y/(b+.5);
+      const taper=Math.sqrt(1-u*u);
+      const lobe=.2*Math.sin(frequency*Math.PI*u+offset);
+      const shift=side*(drift*u*.64+.22*Math.sin(u*3+phase));
+      const pinch=.32*Math.exp(-((u-neck)**2)/.067);
+      spans.push(.24+.71*taper+lobe+shift-pinch+(random()-.5)*.18);
+    }
+    const peak=Math.max(...spans);
+    return spans.map(n=>Math.max(1,Math.round(a*(1-Math.sqrt(2*t)*(1-n/peak)))));
+  });
+  return y=>banks.map(bank=>bank[y+b]);
+}
+
+export function carve(room,random,shape,roundness=100){
+  const a=(room.w-1)/2,b=(room.h-1)/2;
+  const banks=shape==='cave'?caveBanks(a,b,random,roundness/100):null;
+  const inset=random.int(1,Math.max(1,Math.floor(a*.48)));
+  const depth=random.int(1,Math.max(1,Math.floor(b*.65)));
+  const symmetric=random()<.6;
+  const cells=[];
+  for(let y=-b;y<=b;y++){
+    let width=a;
+    if(shape==='round')width=Math.max(1,Math.round(a*Math.sqrt(1-(y/(b+.5))**2)));
+    if(shape==='cross'&&Math.abs(y)>Math.floor(b*.42))width=Math.max(1,Math.floor(a*.48));
+    if(shape==='recessed'&&(symmetric?Math.abs(y):y)>b-depth)width-=inset;
+    const [left,right]=banks?banks(y):[width,width];
+    for(let x=-left;x<=right;x++)cells.push([x,y]);
+  }
+  room.shape=shape==='recessed'?'stepped hall':shape;
+  room.corner=['round','cave'].includes(shape)?100:0;
   room.cells=cells;
 }

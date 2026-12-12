@@ -1,15 +1,17 @@
 // Each site has its own ordered room programme. A named space can borrow
 // the furniture arrangement of an existing room without borrowing its name.
+import {wildSites} from './wilderness.js';
 export const sites=[
+ ...wildSites,
  ['castle','Castle','Military & civic','keep','Castle Blackthorn|The Rose Bastion','the succession charter','Crown Guard|Ashen Heirs',
   'The regent hid the rightful heir in the household guard.','The royal nursery was emptied in secret.|A guard has the royal birthmark.|The payroll lists a child under a false name.',
-  'Gatehouse|Audience Chamber:Throne Hall|Great Hall|Barracks|Armory|Royal Apartments:Dormitory|Kitchen|Treasury|Council Chamber:Scriptorium|Chapel|Pantry|Cistern|Infirmary|Forge'],
+  'Gatehouse|Audience Chamber:Throne Hall|Great Hall|Barracks|Armory|Royal Apartments:Dormitory|Kitchen|Treasury|Council Chamber:Scriptorium|Chapel|Pantry|Cistern|Infirmary|Forge|Inner Bailey:Cloister|Guard Tower:Guard Hall|Watchtower:Guard Hall'],
  ['prison','Prison','Military & civic','cells','The Ninth Lock|Gallows Deep','the prisoner register','Grey Wardens|Free Hands',
   'The warden sold pardoned prisoners to the mines.','Release orders bear no signatures.|A chain leads to a loading platform.|A freed prisoner remembers the ore carts.',
   'Intake Hall:Guard Hall|Exercise Yard:Cloister|Cell Block:Barracks|Interrogation Room:Workshop|Solitary Cell:Gravekeeper’s Room|Guard Hall|Infirmary|Kitchen|Mess Hall:Refectory|Records Office:Scriptorium|Washhouse|Confiscated Goods:Treasury|Chapel|Cistern'],
  ['watch','Border outpost','Military & civic','keep','Highwatch|The Amber March','the beacon network','March Riders|Torch Keepers',
   'The garrison deliberately sent a false all-clear.','The signal code was altered.|The lookout slit faces a burned village.|A rider saw green fire during the raid.',
-  'Guard Hall|Beacon Chamber:Offering Room|Barracks|Map Room:Scriptorium|Supply Depot:Provision Store|Armory|Cistern|Mess Kitchen|Infirmary|Workshop|Courier Quarters:Dormitory|Signal Stores:Pantry|Strongroom:Treasury|Shrine:Chapel'],
+  'Guard Hall|Beacon Chamber:Offering Room|Barracks|Map Room:Scriptorium|Supply Depot:Provision Store|Armory|Cistern|Mess Kitchen|Infirmary|Workshop|Courier Quarters:Dormitory|Signal Stores:Pantry|Strongroom:Treasury|Shrine:Chapel|Muster Yard:Cloister'],
  ['palace','Palace','Military & civic','grand','The Glass Court|Ivory House','the imperial seal','Silk Council|Petitioners',
   'Two rival courts have been issuing decrees under identical seals.','A decree orders its own repeal.|Two seal boxes have matching dents.|A scribe was paid twice for one coronation.',
   'Reception Hall:Mourning Hall|Throne Hall|Banquet Hall:Great Hall|Private Garden:Cloister|Royal Suite:Dormitory|Treasury|Music Room:Memorial Gallery|Petition Office:Scriptorium|Kitchen|Servant Quarters:Barracks|Washhouse|Pantry|Guard Hall|Chapel'],

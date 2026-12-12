@@ -1,3 +1,7 @@
+import {readBundle,importFloors} from '../src/foundry/importer/archive.js';
+import {foundryBundle} from '../src/foundry/bundle.js';
+import {wearRoom} from '../src/illustration/condition.js';
+import {CONDITIONS} from '../src/content/themes.js';
 import {mountEditor} from '../src/ui/editor.js';
 import {generateDungeon} from '../src/core/generator.js';
 import {renderMap} from '../src/illustration/renderer.js';
@@ -46,6 +50,11 @@ try{
   await click('[data-action="undo"]');
   assert(editor.model.settings.doorStyle==='match','Undo restores matching doors.');
   await click('[data-tab="routes"]');assert(fixture.querySelectorAll('.da-topology circle').length===20,'Topology displays every room.');
+  const destination=fixture.querySelector('[data-path="end"]');
+  destination.value=editor.model.rooms[1].id;
+  destination.dispatchEvent(new Event('change',{bubbles:true}));await settled();
+  const stops=fixture.querySelectorAll('.da-trail button');
+  assert(stops.length>=2&&stops.length===fixture.querySelectorAll('.da-topology g.on-route').length&&stops[stops.length-1].dataset.room===destination.value,'Route highlights follow the chosen destination.');
   await click('[data-tab="map"]');
   fixture.querySelector('.da-room-form [name="name"]').value='Browser edited room';fixture.querySelector('.da-room-form').requestSubmit();await settled();
   assert(editor.model.rooms[0].name==='Browser edited room'&&editor.model.rooms[0].locked,'Saving a room edits its model and locks it.');
@@ -63,7 +72,122 @@ try{
   let fingerprints=[];for(let i=0;i<2;i++){await renderMap(player,editor.model,0,{cell:12,gm:false});fingerprints.push(player.toDataURL());}
   assert(fingerprints[0]===fingerprints[1],'Player map pixels are deterministic.');
   await renderMap(player,editor.model,0,{cell:12,gm:true});assert(labels.length>0,'GM rendering includes the private room-key layer.');
+  // Compare illustration alone on the exact same geometry and furniture.
+  const sample=generateDungeon({seed:'Wash',theme:'tower',rooms:5});
+  const plate=document.createElement('canvas');
+  plate.width=plate.height=208;
+  const brush=plate.getContext('2d',{willReadFrequently:true,alpha:false}),hall=sample.rooms.reduce((a,b)=>a.cells.length>b.cells.length?a:b);
+  function impression(condition,illustrationRevision){
+    brush.resetTransform();brush.fillStyle='#fff';brush.fillRect(0,0,208,208);
+    brush.translate(104,104);brush.scale(14,14);brush.translate(-hall.cx-.5,-hall.cy-.5);
+    wearRoom(brush,{...sample,illustrationRevision,settings:{...sample.settings,condition}},hall,{ink:'#292929',floor:'#ffffff'},true);
+    return plate.toDataURL();
+  }
+  const varied=Object.keys(CONDITIONS).filter(id=>{
+    const prints=[0,1,2].map(i=>impression(id,i));
+    return prints[0]===impression(id,0)&&new Set(prints).size===3;
+  });
+  assert(varied.length===Object.keys(CONDITIONS).length,'Each condition has three reproducible re-inks in one fixed room. Missing '+Object.keys(CONDITIONS).filter(id=>!varied.includes(id)).join(', '));
+  const looks=new Set();
+  for(const condition of Object.keys(CONDITIONS)){
+    sample.settings.condition=condition;
+    await renderMap(player,sample,0,{cell:9,gm:false});
+    looks.add(player.toDataURL());
+  }
+  assert(looks.size===Object.keys(CONDITIONS).length,'All conditions produce distinct black-ink player maps even with furniture held fixed.');
+  sample.settings.palette='parchment';
+  await renderMap(player,sample,0,{cell:12,gm:false});
+  assert(player.width>100,'A wizard tower renders on parchment.');
+  const previous=editor.model,conditionSelect=fixture.querySelector('.da-config [name="condition"]');
+  conditionSelect.value='burned';conditionSelect.dispatchEvent(new Event('input',{bubbles:true}));
+  await click('[data-action="condition"]');
+  assert(editor.model.settings.condition==='burned'&&JSON.stringify(editor.model.connections)===JSON.stringify(previous.connections),'Applying fire damage preserves all existing routes.');
+  await click('[data-action="undo"]');
+  assert(editor.model.settings.condition===previous.settings.condition,'Undo restores the previous condition.');
   const saved=editor.model;editor.dispose();const restored=await mountEditor(fixture,{storageKey:'dungeon-architect:browser-tests'});await settled();assert(JSON.stringify(saved)===JSON.stringify(restored.model),'Draft persists across editor remounts.');
-  fixture.querySelector('[data-tab="map"]').click();
+  restored.dispose();
+  const fort=await mountEditor(fixture,{initialModel:generateDungeon({theme:'castle',rooms:9}),storageKey:'dungeon-architect:fort-tests'});
+  await settled();
+  const wall=fixture.querySelector('[name="defences"]'),buildings=JSON.stringify(fort.model.rooms);
+  wall.value='palisade';wall.dispatchEvent(new Event('change',{bubbles:true}));await settled();
+  assert(fort.model.levels[0].enclosure==='palisade'&&JSON.stringify(fort.model.rooms)===buildings,'Changing a curtain to a stockade preserves the buildings.');
+  await click('[data-action="undo"]');
+  assert(fort.model.levels[0].enclosure==='curtain','Undo restores the curtain wall.');
+  await fort.load(generateDungeon({seed:'Griffon',theme:'castle',rooms:12,condition:'maintained'}));
+  await settled();
+  const map=fixture.querySelector('.da-map'),surface=fixture.querySelector('.da-map-viewport');
+  const originalPlan=fort.model;
+  const dragMap=async(from,to)=>{
+    const rect=map.getBoundingClientRect(),unit=rect.width/(originalPlan.levels[0].width+4);
+    for(const [type,[x,y]] of [['pointerdown',from],['pointermove',to],['pointerup',to]])
+      surface.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:9,clientX:rect.left+(x+2)*unit,clientY:rect.top+(y+2)*unit}));
+    await settled();
+  };
+  await click('[data-action="paths"]');
+  await dragMap([17,25.5],[8,22.5]);
+  assert(fort.model.connections[0].doors[0].a.join()==='8,22','Dragging an endpoint changes the actual wall cut.');
+  const chooseDoor=async value=>{
+    const picker=fixture.querySelector('[data-end=a]');picker.value=value;
+    picker.dispatchEvent(new Event('change',{bubbles:true}));await settled();
+  };
+  await chooseDoor('secret');
+  assert(fort.model.connections[0].doorEnds.a==='secret'&&fixture.querySelector('[data-end=b]').value==='yard','Only the chosen end becomes a secret door.');
+  await chooseDoor('none');
+  assert(fixture.querySelector('[data-end=a]').value==='none'&&fort.model.connections[0].doorEnds.a===false,'A door can be removed independently.');
+  for(let i=0;i<3;i++)await click('[data-action="undo"]');
+  await dragMap([18.5,25.5],[18.5,22.5]);
+  assert(fort.model.connections[0].path.some(p=>p.join()==='18,22'),'Dragging a path line moves its bend.');
+  await click('[data-action="undo"]');
+  await click('[data-action="items"]');
+  await dragMap([26.5,13],[26.5,11]);
+  assert(fort.model.rooms[0].assets[0].y===11,'A two-square locker moves without moving its room.');
+  const furnished=fort.model;
+  await click('[data-remove-item]');
+  assert(JSON.stringify(fort.model.rooms[0].assets)===JSON.stringify(furnished.rooms[0].assets.slice(1))&&!fixture.querySelector('[data-remove-item]'),'Remove only the selected item and clear selection.');
+  await click('[data-action="undo"]');
+  assert(JSON.stringify(fort.model)===JSON.stringify(furnished),'Undo restores a removed item in its original position.');
+  await click('[data-action="undo"]');
+  await click('[data-action="move"]');
+  assert(JSON.stringify(fort.model)===JSON.stringify(originalPlan),'Undo restores the complete pre-edit map.');
+  const unlit=map.toDataURL();
+  await click('[data-action="lights"]');
+  assert(unlit!==map.toDataURL()&&fixture.querySelector('.da-edit-layer circle'),'Light preview changes the actual map.');
+  await click('[data-add-light]');
+  await dragMap([26.5,11.5],[26.5,11.5]);
+  assert(fort.model.lightEdits?.length===1,'A torch can be placed from the map.');
+  const preset=fixture.querySelector('[aria-label="Light type"]');
+  preset.value='arcane';preset.dispatchEvent(new Event('change',{bubbles:true}));await settled();
+  assert(fort.model.lightEdits[0].type==='arcane'&&fixture.querySelector('.da-inspector').textContent.includes('Arcane'),'The GM key follows custom lighting.');
+  await click('[data-action="undo"]');await click('[data-action="undo"]');
+  await click('[data-action="lighting"]');await click('[data-action="move"]');
+  const bundle=await foundryBundle(fort.model,()=>{});
+  const raw=new Uint8Array(await bundle.blob.arrayBuffer());
+  const view=new DataView(raw.buffer),decoder=new TextDecoder(),entries=new Map();
+  for(let cursor=0;view.getUint32(cursor,true)===0x04034b50;){
+    const size=view.getUint32(cursor+18,true),start=cursor+30+view.getUint16(cursor+26,true);
+    entries.set(decoder.decode(raw.slice(cursor+30,start)),raw.slice(start,start+size));
+    cursor=start+size;
+  }
+  const sceneJSON=JSON.parse(decoder.decode(entries.get('floor-1.json')));
+  assert(sceneJSON.lights.length&&sceneJSON.walls.length&&sceneJSON.regions.length===12&&entries.get(sceneJSON.levels[0].background.src)[0]===137,'Foundry ZIP contains scene geometry, lights and a matching PNG.');
+  const parsed=await readBundle(bundle.blob);
+  const [created]=await importFloors(parsed,{
+    isGM:true,randomID:()=>'browser',
+    upload:async file=>'storage/test/'+file.name,
+    create:async data=>({data,async createEmbeddedDocuments(type,docs){this[type]=docs;return docs;}})
+  });
+  assert(created.data.levels[0].background.src==='storage/test/dungeon-browser-floor-1.png'&&
+    created.Region.length===12&&created.AmbientLight.length===sceneJSON.lights.length&&
+    created.Wall.length===sceneJSON.walls.length,'The importer decodes the exported PNG, remaps its path and recreates every scene layer.');
+  const old=fort.model,[apt,vault]=old.rooms,rect=map.getBoundingClientRect(),tile=rect.width/(old.levels[0].width+4);
+  const pointer=(type,x)=>surface.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:7,clientX:rect.left+(x+2.5)*tile,clientY:rect.top+(apt.cy+2.5)*tile}));
+  pointer('pointerdown',apt.cx);pointer('pointermove',vault.cx-6);
+  assert(fixture.querySelectorAll('.da-ghost path').length===4,'Dragging over a room previews the union.');
+  pointer('pointerup',vault.cx-6);await settled();
+  assert(fort.model.rooms.length===11&&fort.model.rooms[0].shape==='joined','Dropping combines two rooms.');
+  await click('[data-action="undo"]');
+  assert(JSON.stringify(fort.model)===JSON.stringify(old),'Undo restores both rooms and all connections.');
+  await click('[data-action="redo"]');
+  assert(fort.model.rooms.length===11,'Redo restores the joined shape.');
   document.title=`PASS: ${results.length} browser checks`;document.querySelector('h1').textContent=`All ${results.length} browser checks passed`;
 }catch(error){document.title='FAIL: browser checks';const p=document.createElement('p');p.className='fail';p.textContent=error.stack;checks.append(p);console.error(error);}

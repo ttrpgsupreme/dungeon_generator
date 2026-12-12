@@ -1,6 +1,6 @@
 # Dungeon Architect
 
-A seeded dungeon generator and Foundry VTT v14 module. Version 0.1.0 implements the first playable foundation of the Dungeon Architect v0.2 design: an independent generation engine, a browser editor, original ink illustrations and a native scene compiler.
+A seeded dungeon generator and Foundry VTT v14 module. Version 0.2.0 implements the first playable foundation of the Dungeon Architect v0.2 design: an independent generation engine, a browser editor, original ink illustrations and a native scene compiler.
 
 ## Try it locally
 
@@ -22,13 +22,27 @@ Saving room edits protects the room from content regeneration. Undo and redo inc
 
 **Save JSON** creates a portable editable model; **Open JSON** restores it. Browser drafts save automatically to local storage, separately for each Foundry world and GM. PNG exports cover the selected floor; the printable HTML room key covers the whole dungeon.
 
+## Doors, lighting and Foundry exports
+
+With **GM key** enabled, open **Paths** and select a doorway dot. Set A and B separately to Normal, Secret, Locked or No door. Shared cuts update together. A yard has no wall to attach a door to. An intentional lock or secret on a required route can leave players dependent on finding it.
+
+Choose **Lights** to inspect the automatic sources. Select one to change its preset, colour or bright and dim radii in feet. Drag a source to move it. Choose **Add light** and click a walkable square to add a torch. **Glow** previews lighting and includes it in PNGs. Room details and GM journals count square centres in bright, dim and dark areas with doors closed. The preview approximates light coverage without simulating token vision.
+
+In **Items**, select a furnishing and press **Delete** or **Remove item**. Undo restores its position and rotation. Artwork such as floor patterns and condition marks is separate from the furnishings.
+
+## Import a Foundry ZIP
+
+The packaged Dungeon Architect Importer runs independently of the editor. The full module includes the same importer. Install either package, enable it in your v14 world and use **Import dungeon ZIP** in Token Controls or Module Settings as GM. Select the original ZIP from **Export > Foundry VTT 14**, review the floor counts and click **Create scenes**. The importer uploads each PNG, uses the host's returned path and creates inactive scenes. Private journal pages require the full editor and draft.
+
+For a manual scene export, use **Export > Foundry VTT 14**. Unzip the archive, upload its PNG folder to Foundry User Data and import each JSON into a separate blank scene. On The Forge or another host with different media paths, select the corresponding uploaded PNG in the level background settings. Keep the scene dimensions and grid unchanged. The ZIP has live scene lights and clean backgrounds. Keep the scene files private because they include secret doors. Use the module workflow below to also create a linked GM journal and map notes.
+
 ## Install in Foundry v14
 
-1. Run `npm run package` to create `dist/dungeon-architect-v0.1.0.zip`.
+1. Run `npm run package` to create `dist/dungeon-architect-v0.2.0.zip`.
 2. Extract the `dungeon-architect` folder into your Foundry user data `Data/modules` directory. `module.json` must be directly inside that folder.
 3. Restart Foundry, open a v14 world, and enable **Dungeon Architect** in **Manage Modules**.
 4. As GM, use the dungeon button in Token Controls, or **Configure Settings → Module Settings → Dungeon Architect → Open Dungeon Architect**.
-5. Generate/open a dungeon, then click **Create Foundry scenes**.
+5. Generate/open a dungeon, then click **Create scenes**.
 
 The compiler creates one Scene per floor using v14 Level backgrounds, native collision walls, ordinary/locked/secret doors, ambient lights, room Regions and map notes linked to a **private GM journal**. Two stairs connect each neighboring floor pair. Journal pages link to destination rooms and floor scenes. The GM moves tokens between scenes; automatic stair teleportation is not implemented.
 
@@ -46,7 +60,13 @@ Background images use the configured v14 `FilePicker.implementation.uploadPersis
 
 - Deterministic string seeds with independent geometry, content, adventure and illustration streams.
 - 5–150 rooms, 1–3 floors, 1–3 surface entrances, three exploration complexity settings.
-- 21 site types, 24 current conditions, four map finishes and eight icon sets.
+- 27 site types with 81 layout families, 24 current conditions, four map finishes and eight icon sets.
+- [100 new map symbols](docs/Field-Guide.png) bring the catalogue to 170. Search by name or select **On this map** to see the items placed across all floors.
+- [Cave and den studies](docs/Cave-Terrain.png) show the six new sites. Choose **Natural formations** or **Monster dens** in the site category picker. Choose **All sites** to browse the full list.
+
+[Underground crossings](docs/Crossings.png) vary by site. Limestone caves, fungal caverns, mines, dwarven holds, sewers, smugglers’ hideouts, glacier caves, lava tubes and tidal grottoes each have a one-in-three chance per floor to split across a major channel when space permits. The seed determines the split. Bridges follow the actual passage routes. Local terrain such as melt pools and obsidian shelves can appear on either type of floor. Local patches are illustrated terrain. The GM decides their movement costs and effects.
+
+See [workshops and underground chambers](docs/Workshop-Features.png) and [halls, courts and dens](docs/Hall-Features.png) for the 69 room features. The generator chooses one per eligible floor, sometimes two on floors with ten or more rooms. Open Details for the matching interaction. Choose Antique parchment to see the coloured artwork.
 - Connected rectangular, octagonal, rounded and asymmetric cavern rooms; A* corridors; public spanning routes; loops, secret doors, locked connections and shortcuts.
 - Multiple vertical routes, three distinct public clue sources, rival faction motivations, functional room templates and clearance-aware furnishings.
 - 54 original transparent PNG assets in 18 families; procedural individual masonry, rock contours, flagstones, water lines and hatching.

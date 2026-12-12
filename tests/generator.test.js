@@ -208,3 +208,296 @@ test('every site has a functional programme, evidence, furnishings and a valid s
     assert.equal(d.events[0].text,state.event);
   }
 });
+
+test('site architecture produces distinct floor plans and preserves shape controls',async()=>{
+  const {THEMES}=await import('../src/content/themes.js');
+  const {architecture}=await import('../src/content/architecture.js');
+  const signatures=new Set();
+  for(const theme of Object.keys(THEMES)){
+    const style=architecture(theme);
+    assert.ok(style.floor&&style.wall&&!style.description.includes('undefined'),theme);
+    const d=generateDungeon({seed:'Westmarch',theme,rooms:12});
+    signatures.add(JSON.stringify(d.rooms.map(r=>[r.cx,r.cy,r.w,r.h,r.cells.length])));
+    assert.ok(d.rooms.every(r=>![r.description,r.discovery,r.feature.effect].some(s=>s.includes('@')||s.includes('undefined'))));
+    const square=generateDungeon({seed:'Westmarch',theme,rooms:12,roundness:0});
+    assert.ok(square.rooms.every(r=>r.cells.length===r.w*r.h),theme);
+  }
+  assert.equal(signatures.size,Object.keys(THEMES).length);
+});
+
+test('fortified grounds have gated perimeters, open yards, closed buildings and indoor lower floors',async()=>{
+  const {contours,openYard}=await import('../src/core/geometry.js');
+  for(const theme of ['castle','watch']){
+    const d=generateDungeon({seed:'March',theme,rooms:24,levels:2,entrances:3});
+    const {walls,buildings}=contours(d,0),level=d.levels[0];
+    const land=floorSet(d,0);
+    assert.ok(land.size<level.width*level.height);
+    assert.ok(walls.some(s=>s.perimeter&&s.a[0]!==s.b[0]&&s.a[1]!==s.b[1]));
+    for(const r of d.rooms.filter(r=>!r.level))assert.ok(r.cells.every(p=>land.has(String(p))));
+    assert.equal(walls.filter(s=>s.perimeter&&s.door).length,3);
+    assert.equal(d.rooms.filter(openYard).length,1);
+    assert.ok(buildings.length>=3);
+    assert.ok(!d.levels[1].enclosure);
+    assert.ok(d.connections.some(c=>c.outdoor));
+    if(theme==='castle'){
+      assert.ok(d.connections.some(c=>c.outdoor===false));
+      const gate=d.rooms.find(r=>r.purpose==='Gatehouse'&&!r.level);
+      assert.equal(gate.id,d.entrances[0].roomId);
+      const towers=d.rooms.filter(r=>r.structure==='tower');
+      assert.equal(towers.length,2);
+      assert.ok(towers.every(r=>r.cx===gate.cx));
+    }
+    const ids=walls.map(s=>edgeKey(s.a,s.b));
+    assert.equal(new Set(ids).size,ids.length);
+    for(const s of walls.filter(s=>s.door)){
+      for(const p of [s.a,s.b])assert.ok(walls.some(w=>w!==s&&[w.a,w.b].some(q=>q[0]===p[0]&&q[1]===p[1])));
+    }
+    assert.deepEqual(contours(importDungeon(JSON.stringify(d)),0).walls,walls);
+  }
+});
+
+test('condition changes preserve locked keys, geometry and play progress',async()=>{
+  const {applyCondition}=await import('../src/core/generator.js');
+  const {conditionField}=await import('../src/illustration/condition.js');
+  const d=generateDungeon({theme:'castle',rooms:18,condition:'maintained'});
+  advanceTurn(d);
+  d.rooms[0].locked=true;
+  const before=structuredClone(d);
+  applyCondition(d,'flooded');
+  assert.equal(d.environment.state,'high');
+  assert.deepEqual(d.rooms[0],before.rooms[0]);
+  assert.deepEqual(d.events,before.events);
+  assert.deepEqual(d.connections,before.connections);
+  assert.deepEqual(d.rooms.map(r=>r.cells),before.rooms.map(r=>r.cells));
+  applyCondition(d,'burned');
+  assert.equal(d.environment.state,'low');
+  assert.ok(d.validation.valid);
+  assert.ok(d.rooms.flatMap(r=>r.assets).length<before.rooms.flatMap(r=>r.assets).length);
+  const field=conditionField(d,0);
+  assert.equal(field.size,d.rooms.length);
+  assert.ok(new Set(field.values()).size>1);
+  assert.deepEqual(conditionField(importDungeon(JSON.stringify(d)),0),field);
+});
+
+test('mixed plans follow room use and leave natural passages open',()=>{
+  for(const seed of ['Silverhall','Tarn','Marble','Lark']){
+    const tower=generateDungeon({theme:'tower',rooms:12,seed});
+    const shape=name=>tower.rooms.find(r=>r.purpose===name).shape;
+    for(const name of ['Observatory','Summoning Circle'])assert.equal(shape(name),'vaulted');
+    for(const name of ['Kitchen','Apprentice Quarters'])assert.equal(shape(name),'rectangle');
+    const cave=generateDungeon({theme:'caves',rooms:12,seed,secrets:false,locks:false});
+    assert.ok(cave.rooms.every(r=>r.shape==='cave'));
+    assert.ok(cave.rooms.some(r=>{
+      const cells=new Set(r.cells.map(String));
+      return r.cells.some(([x,y])=>!cells.has(String([2*r.cx-x,y])));
+    }));
+    assert.ok(wallSegments(cave,0).every(w=>!w.door));
+  }
+});
+
+test('sleeping quarters align bed heads to walls',()=>{
+  const directions=[[0,-1],[1,0],[0,1],[-1,0]];
+  for(const seed of ['Silverhall','Tarn','Marble','Lark']){
+    const room=generateDungeon({theme:'tower',rooms:12,seed}).rooms.find(r=>r.purpose==='Apprentice Quarters');
+    const beds=room.assets.filter(a=>a.type==='bed');
+    assert.ok(beds.length);
+    const cells=new Set(room.cells.map(String));
+    for(const bed of beds){
+      const [dx,dy]=directions[bed.rotation/90];
+      const inside=n=>cells.has(String([Math.floor(bed.x+n*dx),Math.floor(bed.y+n*dy)]));
+      assert.ok(inside(.5)&&inside(-.5)&&!inside(1.5));
+    }
+  }
+});
+
+test('fort circuits close through their gates and contain every route',async()=>{
+  const {contours}=await import('../src/core/geometry.js');
+  for(const theme of ['castle','watch'])for(const defences of ['curtain','palisade']){
+    for(const [i,rooms] of [5,9,16,28].entries()){
+      const d=generateDungeon({theme,defences,seed:'Ward-'+i,rooms,entrances:1+i%3});
+      const {rings:[ring],walls,towers}=contours(d,0),land=floorSet(d,0);
+      assert.equal(d.levels[0].enclosure,defences);
+      assert.ok(towers.length);
+      const border=walls.filter(w=>w.perimeter);
+      assert.equal(border.length,ring.length);
+      assert.equal(border.filter(w=>w.door).length,d.entrances.length);
+      for(const [j,w] of border.entries()){
+        assert.deepEqual(w.a,ring.at(j-1));assert.deepEqual(w.b,ring[j]);
+        assert.notDeepEqual(w.a,w.b);
+      }
+      for(const e of d.entrances)assert.ok(border.some(w=>w.door&&edgeKey(w.a,w.b)===edgeKey(...e.opening)));
+      for(const c of [...d.connections,...d.entrances])assert.ok(c.path.every(p=>land.has(String(p))));
+    }
+  }
+});
+
+import {previewDrop,relocateRoom} from '../src/core/relocate.js';
+
+test('moving and joining rooms reroutes doors, preserves keys and round trips',()=>{
+  const model=generateDungeon({seed:'Griffon',theme:'castle',rooms:12,condition:'maintained'});
+  const [a,b]=model.rooms;
+  const initial=structuredClone(model);
+  const move=relocateRoom(model,a.id,-2,0);
+  assert.equal(move.rooms[0].cx,a.cx-2);
+  assert.deepEqual(move.rooms[0].cells,a.cells.map(([x,y])=>[x-2,y]));
+  assert.equal(move.rooms.length,12);
+  assert.throws(()=>relocateRoom(model,a.id,-100,0));
+  const dx=b.cx-a.cx-6,dy=b.cy-a.cy;
+  const plan=previewDrop(model,a.id,dx,dy);
+  assert.equal(plan.target,b.id);
+  const next=relocateRoom(model,a.id,dx,dy),joined=next.rooms.find(r=>r.id===b.id);
+  assert.equal(next.rooms.length,11);
+  assert.equal(joined.assets.length,a.assets.length+b.assets.length);
+  assert.ok(joined.locked&&joined.description.includes(a.description)&&joined.description.includes(b.description));
+  assert.ok(joined.cells.length>b.cells.length&&joined.cells.length<a.cells.length+b.cells.length);
+  assert.ok(roomJournalHTML(next,joined).includes(a.feature.name));
+  assert.ok(roomOutline(joined).length>8);
+  assert.ok(next.connections.every(c=>c.a!==a.id&&c.b!==a.id&&c.a!==c.b));
+  for(const c of next.connections){
+    assert.deepEqual(c.path[0],[next.rooms.find(r=>r.id===c.a).cx,next.rooms.find(r=>r.id===c.a).cy]);
+  }
+  assert.deepEqual(importDungeon(JSON.stringify(next)),next);
+  assert.deepEqual(model,initial);
+});
+
+test('joins remap stairs, clues, water, factions and the entrance on a two-floor map',()=>{
+  const d=generateDungeon({seed:'Hearth',theme:'tower',levels:2,rooms:16});
+  const a=d.rooms[1],b=d.rooms[0];
+  d.clues[0].roomId=a.id;d.clues[1].roomId=b.id;d.clues[2].roomId=d.rooms[2].id;
+  d.environment.controlRoomId=a.id;
+  d.environment.affectedRoomIds=[a.id,b.id];
+  const next=relocateRoom(d,a.id,b.cx-a.cx,b.cy-a.cy);
+  assert.equal(next.environment.controlRoomId,b.id);
+  assert.deepEqual(next.environment.affectedRoomIds,[b.id]);
+  assert.equal(new Set(next.clues.map(c=>c.roomId)).size,3);
+  assert.ok(next.connections.some(c=>c.kind==='stairs'&&c.a===b.id));
+  assert.ok(next.factions.every(f=>!f.territory.includes(a.id)));
+  assert.ok(next.entrances.every(e=>e.roomId!==a.id));
+  assert.ok(next.validation.valid);
+});
+
+test('open cave mouths have no dangling partitions, rock slivers or clipped props',async()=>{
+  const {contours}=await import('../src/core/geometry.js');
+  const {neighbors,unkey}=await import('../src/core/random.js');
+  const {fitCaveProps,wallClearance}=await import('../src/illustration/renderer.js');
+  for(const theme of ['caves','cavern'])for(const seed of ['Checks2','Checks4','Checks18']){
+    const d=generateDungeon({theme,rooms:12,seed,condition:'overgrown',secrets:false,locks:false});
+    const {rings,walls}=contours(d,0),floor=floorSet(d,0);
+    const boundary=new Set(rings.flatMap(r=>r.map((p,i)=>edgeKey(p,r.at(i-1)))));
+    assert.ok(walls.every(s=>boundary.has(edgeKey(s.a,s.b))));
+    for(const id of floor)for(const p of neighbors(...unkey(id))){
+      if(!floor.has(String(p)))assert.ok(neighbors(...p).filter(q=>floor.has(String(q))).length<3);
+    }
+    const clearance=wallClearance(walls);
+    for(const room of d.rooms){
+      const props=fitCaveProps(room,clearance);
+      assert.equal(props.length,room.assets.length);
+      for(const a of props){
+        const wide=!!a.vertical!==(a.rotation%180===0);
+        for(const t of a.span===2?[-.5,0,.5]:[0]){
+          assert.ok(clearance(a.x+(wide?t:0),a.y+(wide?0:t))>=a.scale+.21,a.type+' touches the wall in '+seed);
+        }
+      }
+    }
+  }
+});
+
+test('natural openings retain deliberate doors and reject clipped or crowded caps',async()=>{
+  const {fitsCap}=await import('../src/illustration/condition.js');
+  const d=generateDungeon({theme:'cavern',seed:'Checks4',rooms:20,secrets:true,locks:true});
+  const doors=wallSegments(d,0).filter(w=>w.door);
+  const expected=gridSegments(d,0).filter(w=>w.locked||w.door===2);
+  assert.ok(expected.length>0);
+  assert.deepEqual(doors,expected);
+  const room={cx:4,cy:4,assets:[]},cells=new Set(['0,0','0,1','1,0','1,1']);
+  assert.ok(fitsCap(cells,room,1,1,.25,[]));
+  assert.ok(!fitsCap(cells,room,.24,1,.25,[]));
+  assert.ok(!fitsCap(cells,room,1,1,.25,[{x:1.1,y:1,radius:.2}]));
+});
+
+import {layout,toggleDoor,editPath,moveItem} from '../src/core/map-edit.js';
+
+test('door overrides persist across JSON and cut openings in each wall system',()=>{
+  for(const theme of ['monastery','castle','caves']){
+    const d=generateDungeon({theme,seed:'Griffon',rooms:12});
+    const {c,ends}=layout(d,0).paths[0];
+    const has=(model,m)=>wallSegments(model,0).some(s=>s.door&&edgeKey(s.a,s.b)===m.edge);
+    const next=importDungeon(JSON.stringify(toggleDoor(d,c.id,'a')));
+    assert.equal(has(next,ends[0]),!has(d,ends[0]));
+    assert.equal(has(next,ends[1]),has(d,ends[1]));
+    assert.ok(!wallSegments(next,0).some(s=>!s.door&&edgeKey(s.a,s.b)===ends[0].edge));
+    assert.equal(has(toggleDoor(next,c.id,'a'),ends[0]),has(d,ends[0]));
+  }
+});
+
+test('dragging endpoints changes graph neighbours, protects routes and preserves the other end',()=>{
+  const d=generateDungeon({theme:'castle',seed:'Griffon',condition:'maintained',rooms:12});
+  const g=layout(d,0),{c,ends}=g.paths[0];
+  const target=g.sides.find(t=>t.x===40&&t.y===8.5);
+  const next=editPath(d,c.id,{side:'a',target});
+  assert.equal(next.connections[0].a,target.id);
+  assert.deepEqual(next.connections[0].doors[1],ends[1].door);
+  assert.ok(importDungeon(JSON.stringify(next)).validation.valid);
+  assert.deepEqual(next.connections.slice(1),d.connections.slice(1));
+  assert.throws(()=>editPath(d,c.id,{side:'a',target:ends[1]}),/different rooms/);
+  assert.throws(()=>editPath(d,c.id,{via:ends[0].inside}),/clear ground/);
+  const bent=editPath(d,c.id,{via:[18,22]});
+  assert.ok(bent.connections[0].path.some(p=>p.join()==='18,22'));
+  assert.deepEqual(bent.connections[0].doors,c.doors);
+});
+
+test('items keep their footprint, stay within the room and respect traffic',()=>{
+  const d=generateDungeon({theme:'castle',seed:'Griffon',condition:'maintained',rooms:12});
+  const r=d.rooms[0],a=r.assets[0];
+  const moved=moveItem(d,r.id,0,26.5,11);
+  assert.equal(moved.rooms[0].assets[0].y,11);
+  assert.equal(a.y,13);
+  assert.throws(()=>moveItem(d,r.id,0,r.cx+.5,r.cy+.5));
+  assert.throws(()=>moveItem(d,r.id,0,0,0));
+  const index=r.assets.findIndex(item=>item.span===1);
+  const single=r.assets[index];
+  const rotated=moveItem(d,r.id,index,single.x,single.y,true);
+  assert.equal(rotated.rooms[0].assets[index].rotation,(single.rotation+90)%360);
+  assert.deepEqual(rotated.connections,d.connections);
+});
+
+import {setDoor,doorTypes} from '../src/core/map-edit.js';
+import {lightsFor,changeLight,presets} from '../src/core/lighting.js';
+import {sceneDocument} from '../src/foundry/bundle.js';
+import {visibility} from '../src/core/lighting.js';
+
+test('door selections affect one physical threshold in the drawing and v14 export',()=>{
+  for(const theme of ['monastery','castle','caves']){
+    let d=generateDungeon({theme,seed:'Griffon',rooms:12});
+    const {c,ends:[a,b]}=layout(d,0).paths[0],other=doorTypes(d,0).get(b.edge);
+    for(const [choice,door] of [['secret',2],['normal',1],['locked',1],['none',undefined]]){
+      d=importDungeon(JSON.stringify(setDoor(d,c.id,'a',choice)));
+      assert.equal(doorTypes(d,0).get(b.edge),other);
+      const doc=sceneDocument(d,0,'map.png');
+      const pos=[...a.door.a,...a.door.b].map(v=>(v+2)*50).join();
+      const wall=doc.walls.find(w=>w.c.join()===pos);
+      assert.equal(wall?.door,door);
+      if(wall)assert.equal(wall.ds,choice==='locked'?2:0);
+    }
+  }
+});
+
+test('Foundry bundles include aligned lights, separate room regions and no private journal data',()=>{
+  const d=generateDungeon({rooms:20,levels:2});
+  for(const level of d.levels){
+    const doc=sceneDocument(d,level.index,'map.png'),lights=lightsFor(d,level.index);
+    assert.equal(doc.regions.length,d.rooms.filter(r=>r.level===level.index).length);
+    assert.equal(doc.lights.length,lights.length);
+    assert.ok(doc.lights.every(l=>l.walls&&l.levels[0]===doc.initialLevel&&l.config.bright<l.config.dim));
+    assert.ok(d.rooms.filter(r=>r.level===level.index).every(r=>lights.some(l=>l.roomId===r.id)));
+    assert.ok(!JSON.stringify(doc).includes(d.rooms[0].description));
+  }
+  const l=lightsFor(d,0)[0];
+  const next=changeLight(d,0,l.id,{...l,...presets.arcane,type:'arcane',dim:55});
+  const doc=sceneDocument(importDungeon(JSON.stringify(next)),0,'map.png');
+  assert.equal(doc.lights[0].config.dim,55);
+  assert.equal(doc.lights[0].config.color,presets.arcane.color);
+  assert.ok(!lightsFor(changeLight(next,0,l.id,null),0).some(p=>p.id===l.id));
+  const polygon=visibility({x:2,y:2,dim:25},[{a:[3,-4],b:[3,9]}]);
+  assert.ok(polygon.every(([x])=>x<=3.00001));
+});
