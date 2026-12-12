@@ -14,7 +14,7 @@ async function entries(file){
   check(u32(end)===0x06054b50&&u32(end+4)===0&&u16(end+20)===0);
   const count=u16(end+10),start=u32(end+16);
   check(count>=3&&count<=7&&count===u16(end+8)&&start+u32(end+12)===end,
-    'Expected a Dungeon Architect map export. Select the ZIP from Export > Foundry VTT 14.');
+    'Expected a Delve Forge map export. Select the ZIP from Export > Foundry VTT 14.');
   const files=new Map();
   let pos=start,local=0;
   for(let i=0;i<count;i++){

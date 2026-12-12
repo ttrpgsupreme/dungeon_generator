@@ -67,7 +67,7 @@ export function validateDungeon(dungeon) {
 export function importDungeon(text) {
   if(text.length>12_000_000)throw new Error('Dungeon file exceeds 12 MB.');
   const d=JSON.parse(text);
-  const fail=()=>{throw new Error('Invalid or unsupported Dungeon Architect file.');};
+  const fail=()=>{throw new Error('Invalid or unsupported Delve Forge file.');};
   if(!d||d.schemaVersion!==1||typeof d.seed!=='string'||typeof d.name!=='string'||!d.settings)fail();
   if(!Array.isArray(d.rooms)||d.rooms.length<1||d.rooms.length>150||!Array.isArray(d.levels)||d.levels.length<1||d.levels.length>3)fail();
   if(!Array.isArray(d.connections)||d.connections.length>700||!Array.isArray(d.entrances)||d.entrances.length>3)fail();
@@ -85,13 +85,18 @@ export function importDungeon(text) {
     if(!r.feature||!['name','action','effect'].every(k=>typeof r.feature[k]==='string'))fail();
     for(const a of r.assets)if(typeof a.type!=='string'||![a.x,a.y,a.rotation,a.scale].every(Number.isFinite)||a.scale<.1||a.scale>3)fail();
   }
-  for(const c of [...d.connections,...d.entrances])if(c.doorEnds!==undefined){
+  for(const c of [...d.connections,...d.entrances]){
+    if(c.width!==undefined&&(!Number.isInteger(c.width)||c.width<1||c.width>5))fail();
+    if(c.shoulders!==undefined&&(!Array.isArray(c.shoulders)||c.shoulders.length>12000||!c.shoulders.every(point)))fail();
+    if(c.doorCounts!==undefined&&(!c.doorCounts||typeof c.doorCounts!=='object'||Array.isArray(c.doorCounts)||
+      Object.entries(c.doorCounts).some(([side,n])=>!['a','b'].includes(side)||!Number.isInteger(n)||n<1||n>5)))fail();
+    if(c.doorEnds===undefined)continue;
     if(!c.doorEnds||typeof c.doorEnds!=='object'||Array.isArray(c.doorEnds)||
       Object.entries(c.doorEnds).some(([k,v])=>!['a','b'].includes(k)||![true,false,'normal','secret','locked'].includes(v)))fail();
   }
   for(const c of d.connections){
     if(typeof c.id!=='string'||typeof c.a!=='string'||typeof c.b!=='string'||!['passage','shortcut','locked','secret','stairs'].includes(c.kind))fail();
-    if(c.shoulders!==undefined&&(!Array.isArray(c.shoulders)||c.shoulders.length>12000||!c.shoulders.every(point)))fail();
+
     if(c.kind!=='stairs'&&(!Array.isArray(c.path)||c.path.length>3000||!c.path.every(point)||!Array.isArray(c.doors)||c.doors.length>10||!c.doors.every(p=>point(p.a)&&point(p.b))))fail();
   }
   for(const e of d.entrances)if(!Array.isArray(e.path)||e.path.length>3000||!e.path.every(point)||!Array.isArray(e.opening)||e.opening.length!==2||!e.opening.every(point))fail();

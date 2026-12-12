@@ -1,3 +1,4 @@
+import {roomKeys,drawRoomKey} from './room-keys.js';
 import {drawLandmark,drawWorks} from './landmarks.js';
 import {biome,drawBanks,drawChannel,caveFloor} from './biomes.js';
 import {trackKind} from '../core/traces.js';
@@ -10,7 +11,7 @@ import {setFor,doorFor,symbol,threshold} from './symbols.js';
 import {hatch} from './hatch.js';
 import {terrain,inlay,pool} from './detail.js';
 import {rng,key,unkey} from '../core/random.js';
-import {floorSet,contours,openYard} from '../core/geometry.js';
+import {floorSet,contours,openYard,doorways,mouthsOf} from '../core/geometry.js';
 import {PALETTES,ASSET_IDS} from '../content/themes.js';
 
 const images=new Map(),inkAssets=new WeakMap();
@@ -50,7 +51,7 @@ function inkWall(ctx,s,random,palette,material,style) {
   if(s.door){
     if(s.door===2){inkWall(ctx,{...s,door:0},random,palette,material,style);return;}
     ctx.save();ctx.translate((ax+bx)/2,(ay+by)/2);ctx.rotate(Math.atan2(dy,dx));
-    threshold(ctx,style,palette);
+    threshold(ctx,style,palette,length);
     ctx.restore();return;
   }
   if(length<.22)return;
@@ -187,7 +188,7 @@ function landscape(ctx,dungeon,index,palette,random,floor){
   }
   for(const r of dungeon.rooms)if(r.level===index)for(const [x,y] of r.cells)buffer(x,y,1);
   for(const c of [...dungeon.connections,...dungeon.entrances]){
-    if(c.level===index&&c.path)for(const [x,y] of c.path)buffer(x,y,1);
+    if(c.level===index&&c.path)for(const [x,y] of [...c.path,...(c.shoulders??[])])buffer(x,y,c.outdoor?Math.ceil((c.width??1)/2):1);
   }
   ctx.strokeStyle=palette.ink;ctx.lineWidth=.065;ctx.globalAlpha=.62;
   let count=0;
@@ -333,10 +334,18 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
       }
       for(let i=0;i<3;i++)ctx.fillRect(x+yard(),y+yard(),.058,.045);
     }
-    const streets=[];
+    const streets=[],spans=doorways(dungeon,levelIndex);
+    const owners=new Map(dungeon.rooms.filter(r=>r.level===levelIndex&&!openYard(r)).flatMap(r=>r.cells.map(p=>[p.join(','),r.id])));
     for(const c of [...dungeon.connections,...dungeon.entrances]){
       if(c.level!==levelIndex||!c.path||c.kind==='secret'||c.outdoor===false)continue;
       const road=new Path2D(),pts=c.path.map(([x,y])=>[x+.46+yard()*.08,y+.46+yard()*.08]);
+      // Align the road on both sides of each facade with the actual opening.
+      for(const m of mouthsOf(c,owners)){
+        const span=spans.get(m.edge);
+        if(!span||span.slots.length===1)continue;
+        const axis=m.inside[0]!==m.outside[0]?1:0;
+        for(const i of [m.index-1,m.index])pts[i][axis]=axis?span.y:span.x;
+      }
       road.moveTo(...pts[0]);
       for(let i=1;i<pts.length-1;i++){
         const [x,y]=pts[i],[u,v]=pts[i+1];
@@ -344,7 +353,7 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
       }
       road.lineTo(...pts.at(-1));
       const major=c.name==='Main gate'||[c.a,c.b].some(id=>dungeon.rooms.some(r=>r.id===id&&r.plannedRole===0));
-      streets.push({road,width:major?2.65:c.required?1.72:1.2});
+      streets.push({road,width:c.width??(major?2.65:c.required?1.72:1.2)});
     }
     // Ink all verges before the pale beds so intersections remain open.
     for(const [offset,opacity,color] of [[.32,.21,palette.ink],[.12,1,palette.floor],[-.14,.045,palette.ink]]){
@@ -483,28 +492,9 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
     for(const room of dungeon.rooms.filter(r=>r.level===levelIndex)){
       const selected=room.id===options.selected;
       if(selected){ctx.fillStyle=palette.accent;ctx.globalAlpha=.09;for(const [x,y]of room.cells)ctx.fillRect(x,y,1,1);ctx.globalAlpha=1;}
-      const x=room.cx+.5,y=room.cy+.5;
-      const badge=options.desk?Math.min(1.04,Math.max(.7,(options.labelSize??.78))):room.number>99?.88:.73;
-      ctx.save();
-      if(stairRooms.has(room.id)){
-        const near=new Set(room.cells.map(p=>key(...p)));
-        const clearance=([dx,dy])=>{
-          const u=x+dx,v=y+dy;
-          if(!near.has(key(Math.floor(u),Math.floor(v))))return -10;
-          return Math.min(2,...room.assets.map(a=>Math.hypot(a.x-u,a.y-v)));
-        };
-        const offsets=[[0,-1.78],[1.78,0],[0,1.78],[-1.78,0],[1.3,-1.3],[-1.3,-1.3],[1.3,1.3],[-1.3,1.3]];
-        ctx.translate(...offsets.sort((a,b)=>clearance(b)-clearance(a))[0]);
-      }
-      ctx.beginPath();ctx.arc(x,y,badge,0,Math.PI*2);ctx.fillStyle=selected&&options.desk?'#9a4826':selected?palette.accent:palette.ink;ctx.fill();ctx.lineWidth=.07;ctx.strokeStyle=palette.floor;ctx.stroke();
-      ctx.font='bold '+(badge*(room.number>99?.86:1.08))+'px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=palette.floor;ctx.fillText(String(room.number).padStart(2,'0'),x,y+.015);
-      if(room.locked){
-        ctx.save();ctx.translate(x+badge*.8,y-badge*.8);
-        ctx.strokeStyle=palette.floor;ctx.lineWidth=.09;
-        ctx.beginPath();ctx.arc(0,-.07,.13,Math.PI,2*Math.PI);ctx.stroke();
-        ctx.fillStyle=palette.ink;ctx.fillRect(-.2,-.065,.4,.27);ctx.strokeRect(-.2,-.065,.4,.27);ctx.restore();
-      }
-      ctx.restore();
+    }
+    if(!options.separateKeys)for(const {room,x,y} of roomKeys(dungeon,levelIndex)){
+      drawRoomKey(ctx,room,x,y,room.number>99?.88:.73,palette,room.id===options.selected);
     }
   }
   ctx.restore();return dimensions;

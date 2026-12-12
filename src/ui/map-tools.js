@@ -1,6 +1,8 @@
+import {editIndex,editEntries} from './edit-index.js';
+import {itemName} from '../content/item-names.js';
 import {changeLight,lightsFor,presets} from '../core/lighting.js';
-import {floorSet} from '../core/geometry.js';
-import {layout,editPath,planPath,setDoor,doorTypes,removeItem,moveItem,placeItem,footprint,freeTiles} from '../core/map-edit.js';
+import {floorSet,doorways} from '../core/geometry.js';
+import {layout,editPath,setPathWidth,setDoorCount,planPath,setDoor,doorTypes,removeItem,moveItem,placeItem,footprint,freeTiles} from '../core/map-edit.js';
 import {openYard} from '../core/geometry.js';
 
 const green='#08695a',gold='#af5e13',red='#b83830';
@@ -15,11 +17,11 @@ function lineDistance(x,y,line){
   return best;
 }
 
-export function mapTools(root,{read,floor,save,status}){
+export function mapTools(root,{read,floor,save,status,focus}){
   const layer=root.querySelector('.da-edit-layer'),bar=root.querySelector('.da-edit-bar');
   const canvas=root.querySelector('.da-map');
   let lights=[],selectedLight,adding=false,lightFloor;
-  let mode='',active,item,graph,doors,model,level,drag;
+  let mode='',active,item,graph,doors,spans,model,level,drag;
   const unit=()=>canvas.getBoundingClientRect().width/(model.levels[level].width+4)||10;
   function position(e){
     const rect=canvas.getBoundingClientRect();
@@ -82,20 +84,41 @@ export function mapTools(root,{read,floor,save,status}){
           stroke:'white','stroke-width':1.5,'vector-effect':'non-scaling-stroke'});
       }
       for(const m of chosen.ends){
+        const span=spans.get(m.edge);
+        if(span?.slots.length>1)line([span.start,span.end],doors.get(m.edge)==='secret'?'#744284':green,4);
         dot(m,9,'#fff8e4',doors.get(m.edge)==='secret'?'#744284':green);
         node('text',{x:m.x,y:m.y,'font-size':11/unit(),'font-weight':700,'text-anchor':'middle',
           fill:'white',dy:3.8/unit()}).textContent=m.side.toUpperCase();
       }
     }
   }
-  function label(p){
-    const a=room(p.c.roomId??p.c.a),b=room(p.c.b);
-    return b?'Room '+a.number+' ↔ '+b.number:p.c.name+' · '+a.number;
+  const indexPanel=editIndex(root,entry=>{
+    if(drag||model!==read()||root.classList.contains('da-busy'))return;
+    adding=false;
+    if(mode==='paths')active=entry.id;
+    if(mode==='items')item={id:entry.id,index:entry.index,free:freeTiles(model,entry.id,entry.index)};
+    if(mode==='lights')selectedLight=entry.id;
+    toolbar();paint();focus(entry.bounds);
+  });
+  function clear(){
+    if(drag)return;
+    active=item=selectedLight=null;adding=false;
+    toolbar();paint();status('');
+  }
+  let turns=Promise.resolve();
+  function rotateSelected(direction){
+    const target=item;
+    if(!target||drag)return;
+    turns=turns.then(()=>{
+      if(target!==item||model!==read()||drag)return;
+      const {id,index}=target,a=room(id).assets[index];
+      return save(()=>model=moveItem(model,id,index,a.x,a.y,direction),'Item rotated.');
+    });
   }
   function removeSelected(){
     if(mode!=='items'||!item||drag||model!==read())return;
     const {id,index}=item;
-    const name=room(id).assets[index].type;
+    const name=itemName(room(id).assets[index].type);
     save(()=>{
       const next=removeItem(model,id,index);
       item=null;
@@ -107,11 +130,20 @@ export function mapTools(root,{read,floor,save,status}){
     function add(tag,text){
       const el=document.createElement(tag);el.textContent=text;bar.append(el);return el;
     }
+    const entry=indexPanel.select(mode==='items'?item?.id:mode==='lights'?selectedLight:active,item?.index);
+    add('div',{paths:'Path',items:'Item',lights:'Light'}[mode]+' inspector').className='da-eyebrow';
+    add('h2',entry?.title??(adding?'Place a light':'Select '+(mode==='items'?'an item':mode==='paths'?'a path':'a light')));
+    if(entry){
+      add('p',entry.detail);
+      const row=add('div','');row.className='df-selection';
+      const zoom=add('button','Focus'),reset=add('button','Deselect');
+      row.append(zoom,reset);zoom.onclick=()=>focus(entry.bounds);reset.onclick=clear;
+    }
     if(mode==='lights'){
       const light=lights.find(l=>l.id===selectedLight);
       const place=add('button',adding?'Cancel placement':'+ Add light');
       place.dataset.addLight='true';
-      place.onclick=()=>{adding=!adding;selectedLight=null;toolbar();paint();};
+      place.onclick=()=>{adding=!adding;if(adding)root.classList.remove('da-side-open');selectedLight=null;toolbar();paint();};
       if(!light){
         add('span',adding?'Click a floor square to place a torch.':'Select a light to customize it or drag to move.');
         return;
@@ -146,17 +178,29 @@ export function mapTools(root,{read,floor,save,status}){
       return;
     }
     if(mode==='paths'){
-      const select=add('select','');
-      select.setAttribute('aria-label','Edit path');
-      select.append(new Option('Select a path',''));
-      for(const p of graph.paths)select.append(new Option(label(p),p.c.id));
-      select.value=active??'';
-      select.onchange=()=>{active=select.value;toolbar();paint();};
       const p=current();
-      if(!p){add('span','Select a dot to edit its door. Drag dots or lines to reroute.');return;}
+      if(!p){add('p','Choose a passage on the map or in the list. Drag its line to bend it, or move an endpoint to another wall.');return;}
+      add('h3','Path width');
+      const widths=add('div','');
+      widths.className='df-widths';
+      widths.setAttribute('role','group');
+      widths.setAttribute('aria-label','Path width in feet');
+      for(let n=1;n<=5;n++){
+        const button=add('button',String(n*5));
+        widths.append(button);
+        button.dataset.width=n;
+        button.setAttribute('aria-label',n*5+' feet');
+        button.setAttribute('aria-pressed',String(p.c.width===n));
+        button.onclick=()=>{
+          if(n!==p.c.width)save(()=>model=setPathWidth(model,p.c.id,n),'Path width set to '+n*5+' ft.');
+        };
+      }
+      const yard=model.levels[level].enclosure&&p.c.outdoor!==false;
+      add('p',(p.c.width?p.c.width*5+' ft':'Original width')+(yard?' across open ground.':' where space allows. Openings follow the available wall.'));
+      add('h3','Door settings');
       for(const m of p.ends){
         const yard=model.levels[level].enclosure&&openYard(room(m.id));
-        const label=add('label',m.side.toUpperCase());
+        const label=add('label',m.side.toUpperCase()+'  /  Room '+room(m.id).number+' - '+room(m.id).name);
         const picker=document.createElement('select');
         label.append(picker);
         picker.dataset.end=m.side;
@@ -165,23 +209,49 @@ export function mapTools(root,{read,floor,save,status}){
         for(const [value,text] of Object.entries(choices))picker.append(new Option(text,value));
         picker.value=yard?'yard':doors.get(m.edge)??'none';
         picker.disabled=!!yard;
+        const span=spans.get(m.edge);
+        if(!yard&&span&&picker.value!=='none'){
+          const count=document.createElement('select');
+          count.dataset.doorCount=m.side;
+          count.setAttribute('aria-label','Door count '+m.side.toUpperCase());
+          const max=span.slots.length;
+          count.append(new Option('Auto ('+max+')',''));
+          for(let n=1;n<=max;n++)count.append(new Option(n+' door'+(n===1?'':'s'),n));
+          count.value=p.c.doorCounts?.[m.side]?String(span.count):'';
+          count.onchange=()=>save(()=>model=setDoorCount(model,p.c.id,m.side,count.value?Number(count.value):null),'Door count updated.');
+          const row=add('div','');row.className='df-door-row';
+          const field=document.createElement('label');field.textContent='Door count';field.append(count);
+          label.before(row);row.append(label,field);
+          const size=Math.round(max*50/span.count)/10;
+          add('small',(max<span.width?'Wall fits '+max*5+' ft. ':'')+
+            (span.count===1?'One '+size+' ft door':span.count+' doors at '+size+' ft each')+
+            (count.value===''?' (one per square).':'.'));
+        }
         picker.onchange=()=>{
           const choice=picker.value;
           save(()=>model=setDoor(model,p.c.id,m.side,choice),choice==='none'?'Passage left open.':choices[choice]+' door set.');
         };
       }
+      add('p','Drag a lettered endpoint to reconnect it. Drag the line to bend the path. Purple marks a secret door.');
       if(['secret','locked'].includes(p.c.kind)&&p.c.required)add('span','Required route');
     }else if(mode==='items'){
-      if(!item){add('span','Drag an item within its room. Select it to rotate or remove.');return;}
+      if(!item){add('p','Choose an item on the map or in the list. Drag it within its room or move it one square at a time.');return;}
       const {id,index}=item,a=room(id).assets[index];
-      add('span','Room '+room(id).number+' · '+a.type);
-      const rotate=add('button','Rotate 90°');
+      add('h3','Move one square');
+      const pad=add('div','');pad.className='df-step';
+      for(const [direction,dx,dy] of [['North',0,-1],['West',-1,0],['East',1,0],['South',0,1]]){
+        const step=add('button',direction);pad.append(step);
+        try{placeItem(model,id,index,a.x+dx,a.y+dy);}
+        catch(err){step.disabled=true;step.title=err.message;}
+        step.onclick=()=>save(()=>model=moveItem(model,id,index,a.x+dx,a.y+dy),'Item moved.');
+      }
+      const rotate=add('button','Rotate 90\u00b0');
       rotate.dataset.rotate='true';
-      rotate.onclick=()=>save(()=>model=moveItem(model,id,index,a.x,a.y,true),'Item rotated.');
+      rotate.onclick=()=>rotateSelected(1);
       const remove=add('button','Remove item');
       remove.dataset.removeItem='true';remove.title='Remove this item (Delete)';
       remove.onclick=removeSelected;
-      add('span','Green squares are free');
+      add('p','Green squares show available space. Keep the entire item inside this room and clear of passages.');
     }
   }
   function sync(){
@@ -193,7 +263,17 @@ export function mapTools(root,{read,floor,save,status}){
       lights=lightsFor(model,level);lightFloor=floorSet(model,level);
     }
     graph=layout(model,level);
+    indexPanel.show(mode,editEntries(mode,graph,lights));
     doors=doorTypes(model,level);
+    if(mode==='paths'){
+      spans=doorways(model,level);
+      for(const p of graph.paths)for(const m of p.ends){
+        const span=spans.get(m.edge);
+        if(!span)continue;
+        m.x=span.x;m.y=span.y;
+        p.line[m.side==='a'?0:p.line.length-1]=[m.x,m.y];
+      }
+    }
     if(!current())active=null;
     if(!room(item?.id)?.assets[item?.index])item=null;
     if(item)item.free=freeTiles(model,item.id,item.index);
@@ -222,7 +302,8 @@ export function mapTools(root,{read,floor,save,status}){
       let best=Infinity;
       const ordered=graph.paths.slice().sort((a,b)=>Number(b.c.id===active)-Number(a.c.id===active));
       for(const p of ordered)for(const m of p.ends){
-        const d=distance(x,y,m)*unit();
+        const span=spans.get(m.edge);
+        const d=(span?lineDistance(x,y,[span.start,span.end]):distance(x,y,m))*unit();
         if(d<(p.c.id===active?10:8)&&d<best){best=d;drag={p,m};}
       }
       const chosen=current(),mid=chosen&&bend(chosen);
@@ -267,9 +348,21 @@ export function mapTools(root,{read,floor,save,status}){
           if(distance(x,y,target)>Math.max(1.25,13/unit()))throw new Error('Move the dot to the edge of a room.');
           if(target.edge===m.edge)return;
           change={side:m.side,target};
-          dot(target,8,gold);
         }else change={via:[Math.floor(x),Math.floor(y)]};
         const plan=planPath(model,graph,active,change);
+        if(m){
+          const updated={...p.c,path:plan.path,doors:[plan.a.door,plan.b?.door].filter(Boolean)};
+          if(p.c.roomId)updated.roomId=plan.a.id;
+          else {updated.a=plan.a.id;updated.b=plan.b.id;}
+          const list=p.c.roomId?'entrances':'connections';
+          const preview={...model,[list]:model[list].map(c=>c===p.c?updated:c)};
+          const span=doorways(preview,level).get(change.target.edge);
+          if(span){
+            line([span.start,span.end],gold,5);
+            dot(span,7,gold);
+            plan[m.side]={...change.target,x:span.x,y:span.y};
+          }
+        }
         const points=[[plan.a.x,plan.a.y],...plan.middle.map(([i,j])=>[i+.5,j+.5])];
         if(plan.b)points.push([plan.b.x,plan.b.y]);
         line(points,'#fffaec',6);line(points,gold,3.5);
@@ -286,6 +379,7 @@ export function mapTools(root,{read,floor,save,status}){
     const apply=drag.apply,priorModel=model;
     const side=drag.m?.side;
     drag=null;toolbar();paint();
+    if(tap&&!e&&root.clientWidth<=950)root.classList.add('da-side-open');
     if(!e&&side)bar.querySelector('[data-end='+side+']')?.focus({preventScroll:true});
     if(e&&apply){
       const keep=active,chosen=item;
@@ -295,5 +389,5 @@ export function mapTools(root,{read,floor,save,status}){
       },mode==='lights'?'Light placed.':mode==='items'?'Item moved.':'Path updated.');
     }
   }
-  return {get mode(){return mode;},set(value){mode=value;adding=false;selectedLight=null;item=null;active=null;sync();},sync,paint,start,preview,finish,removeSelected};
+  return {get mode(){return mode;},get hasItem(){return mode==='items'&&!!item;},rotateSelected,clear,set(value){indexPanel.reset();mode=value;adding=false;selectedLight=null;item=null;active=null;sync();},sync,paint,start,preview,finish,removeSelected};
 }

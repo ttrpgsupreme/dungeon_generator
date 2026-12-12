@@ -1,12 +1,12 @@
 {
   "id": "dungeon-architect",
-  "title": "Dungeon Architect",
+  "title": "Delve Forge",
   "description": "Create illustrated, nonlinear dungeons with room keys, native walls and doors, journals and multiple floors.",
   "version": "0.2.0",
   "compatibility": {"minimum": "14", "maximum": "14"},
   "authors": [{"name": "ttrpgsupreme"}],
   "esmodules": ["src/foundry/module.js"],
-  "styles": ["styles/architect.css"],
+  "styles": ["styles/architect.css", "styles/forge.css"],
   "url": "https://github.com/ttrpgsupreme/dungeon_generator",
   "license": "LICENSE"
 }

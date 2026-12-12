@@ -1,3 +1,4 @@
+import {nearRift} from './rift.js';
 import {ramparts,groundCells} from './ramparts.js';
 import {THEMES as SITE_TYPES} from '../content/themes.js';
 import {key, unkey, neighbors} from './random.js';
@@ -89,13 +90,15 @@ function smoothCaveFloor(cells,{width,height}){
   }
 }
 
-export function floorSet(dungeon, level) {
+export function floorSet(dungeon, level, openings=doorways(dungeon,level)) {
   const cells = new Set();
   const site=dungeon.levels[level];
   if(site.enclosure)return groundCells(ramparts(dungeon,level).ring,site);
   for (const room of dungeon.rooms.filter(r=>r.level===level)) for (const p of room.cells) cells.add(key(...p));
   for (const c of dungeon.connections.filter(c=>c.level===level && c.path)) for (const p of [...c.path,...(c.shoulders??[])]) cells.add(key(...p));
-  for (const entrance of dungeon.entrances.filter(e=>e.level===level)) for (const p of entrance.path) cells.add(key(...p));
+  for (const entrance of dungeon.entrances.filter(e=>e.level===level)) for (const p of [...entrance.path,...(entrance.shoulders??[])]) cells.add(key(...p));
+  for(const group of openings.values())if(group.covered)
+    for(const slot of group.slots.slice(1))cells.add(key(...slot.outside));
   if(SITE_TYPES[dungeon.settings.theme].natural)smoothCaveFloor(cells,site);
   return cells;
 }
@@ -115,12 +118,61 @@ export function mouthsOf(c,owners){
   return ends;
 }
 
+// Resolve the available straight wall at each mouth once per contour pass.
+// Shared cuts get one physical opening. Do not consume a neighbouring doorway.
+export function doorways(d,level){
+  const site=d.levels[level],owners=new Map(),groups=new Map(),claimed=new Set();
+  for(const r of d.rooms)if(r.level===level&&!(site.enclosure&&openYard(r)))
+    for(const p of r.cells)owners.set(key(...p),r.id);
+  for(const c of [...d.connections,...d.entrances]){
+    if(c.level!==level||!c.path)continue;
+    for(const door of c.doors??[])claimed.add(edgeKey(door.a,door.b));
+    for(const m of mouthsOf(c,owners)){
+      claimed.add(m.edge);
+      const group=groups.get(m.edge)??{mouth:m,width:1,slots:[m],covered:false};
+      group.width=Math.max(group.width,c.width??1);
+      if(c.roomId)group.entrance=true;
+      if(c.doorCounts?.[m.side])group.count=c.doorCounts[m.side];
+      group.covered||=!site.enclosure||c.outdoor===false;
+      groups.set(m.edge,group);
+    }
+  }
+  for(const group of groups.values()){
+    const {mouth:m,width,slots}=group;
+    if(width===1||owners.has(key(...m.outside)))continue;
+    const vertical=m.inside[0]!==m.outside[0];
+    const shift=(p,n)=>[p[0]+(vertical?0:n),p[1]+(vertical?n:0)];
+    const stopped=new Set();
+    for(let step=1;step<width&&slots.length<width;step++)for(const sign of [1,-1]){
+      if(stopped.has(sign)||slots.length>=width)continue;
+      const inside=shift(m.inside,step*sign),outside=shift(m.outside,step*sign);
+      const door=doorAt(inside,outside),edge=edgeKey(door.a,door.b);
+      const [x,y]=outside;
+      if(owners.get(key(...inside))!==m.id||owners.has(key(x,y))||claimed.has(edge)||
+        x<1||y<1||x>=site.width-1||y>=site.height-1||nearRift(site,outside)){
+        stopped.add(sign);continue;
+      }
+      claimed.add(edge);
+      slots.push({inside,outside,edge,door});
+    }
+  }
+  for(const group of groups.values()){
+    const {slots}=group;
+    group.count=Math.min(slots.length,group.count??slots.length);
+    group.start=[0,1].map(i=>Math.min(...slots.map(s=>s.door.a[i])));
+    group.end=[0,1].map(i=>Math.max(...slots.map(s=>s.door.b[i])));
+    group.x=(group.start[0]+group.end[0])/2;
+    group.y=(group.start[1]+group.end[1])/2;
+  }
+  return groups;
+}
+
 function overrideDoor(s,choice){
   if(typeof choice!=='string')return s;
   return {...s,door:choice==='secret'?2:1,locked:choice==='locked'};
 }
 
-function overrides(d,level){
+function overrides(d,level,openings){
   const flags=new Map(),extra=[];
   const edited=[...d.connections,...d.entrances].filter(c=>c.level===level&&c.path&&c.doorEnds);
   if(edited.length){
@@ -128,15 +180,19 @@ function overrides(d,level){
     for(const c of edited)for(const m of mouthsOf(c,owners)){
       const on=c.doorEnds[m.side];
       if(!['normal','secret','locked',true,false].includes(on))continue;
-      flags.set(m.edge,on);
-      if(on&&c.roomId)extra.push(overrideDoor({...m.door,door:1,connectionId:c.id},on));
+      const group=openings.get(m.edge);
+      for(const slot of group?.slots??[m]){
+        flags.set(slot.edge,on);
+        if(on&&c.roomId)extra.push(overrideDoor({...slot.door,door:1,connectionId:c.id},on));
+      }
     }
   }
   return {flags,extra};
 }
 
 // This boundary is the single source for both illustration and Foundry collisions.
-export function gridSegments(dungeon, level, floor=floorSet(dungeon,level)) {
+export function gridSegments(dungeon, level, floor, spans=doorways(dungeon,level)) {
+  floor??=floorSet(dungeon,level,spans);
   const segments = [];
   const openings = new Set(dungeon.entrances.filter(e=>e.level===level).map(e=>edgeKey(...e.opening)));
   for (const id of floor) {
@@ -159,6 +215,9 @@ export function gridSegments(dungeon, level, floor=floorSet(dungeon,level)) {
   for(const c of dungeon.connections)if(c.level===level)for(const door of c.doors??[]){
     pins.add(key(...door.a));pins.add(key(...door.b));
   }
+  for(const group of spans.values())for(const slot of group.slots.slice(1)){
+    pins.add(key(...slot.door.a));pins.add(key(...slot.door.b));
+  }
   const merged = [];
   for (const [id, spans] of groups) {
     spans.sort((a,b)=>a[0]-b[0]);
@@ -176,6 +235,11 @@ export function gridSegments(dungeon, level, floor=floorSet(dungeon,level)) {
     const kind = c.kind==='secret'?2:1;
     if (!old || kind<old.door || (old.locked&&c.kind!=='locked'&&kind===1)) doors.set(id,{...door,door:kind,locked:c.kind==='locked',connectionId:c.id});
   }
+  for(const [edge,group] of spans){
+    const source=doors.get(edge);
+    if(source)for(const slot of group.slots.slice(1))
+      doors.set(slot.edge,{...source,...slot.door});
+  }
   return [...merged,...doors.values()];
 }
 
@@ -191,7 +255,7 @@ export function doorAt(p,q) {
 export function openYard(room){
   return room.purpose==='Inner Bailey'||room.purpose==='Muster Yard';
 }
-function compound(dungeon,level){
+function compound(dungeon,level,spans){
   const {width,height}=dungeon.levels[level];
   const buildings=dungeon.rooms.filter(r=>r.level===level&&!openYard(r));
   const inside=new Set(buildings.flatMap(r=>r.cells.map(p=>key(...p))));
@@ -204,12 +268,12 @@ function compound(dungeon,level){
       if(inside.has(key(...p))!==inside.has(key(...q)))doors.push(doorAt(p,q));
     }
     const covered=c.outdoor===false&&[c.a,c.b].every(id=>buildings.some(r=>r.id===id));
-    passages.push({id:c.id,level,kind:c.kind,doors,path:covered?c.path:undefined});
+    passages.push({id:c.id,level,kind:c.kind,doors,shoulders:c.shoulders,path:covered?c.path:undefined});
   }
-  const shell=contours({...dungeon,rooms:buildings,entrances:[],connections:passages,
-    levels:dungeon.levels.map(l=>({...l,enclosure:null}))},level);
+  const shell=traceContours({...dungeon,rooms:buildings,entrances:[],connections:passages,
+    levels:dungeon.levels.map(l=>({...l,enclosure:null}))},level,spans);
   const cuts=new Set(shell.walls.filter(s=>s.door).map(s=>edgeKey(s.a,s.b)));
-  const {flags}=overrides(dungeon,level);
+  const {flags}=overrides(dungeon,level,spans);
   const facades=shell.walls.filter(s=>s.door?flags.get(edgeKey(s.a,s.b))!==false:!cuts.has(edgeKey(s.a,s.b)))
     .map(s=>s.door?overrideDoor(s,flags.get(edgeKey(s.a,s.b))):s);
   const {ring,walls,towers}=ramparts(dungeon,level);
@@ -218,10 +282,30 @@ function compound(dungeon,level){
 
 // Trace closed rings including holes. Preserve the jambs and open entrances
 // while cutting back corners along both incident edges in world coordinates.
+// Carve the whole span first. Only divide the threshold after courtyard
+// walls and shared door overrides have been resolved on the square grid.
 export function contours(dungeon,level){
-  if(dungeon.levels[level].enclosure)return compound(dungeon,level);
-  const floor=floorSet(dungeon,level);
-  const raw=gridSegments(dungeon,level,floor),doors=raw.filter(s=>s.door);
+  const spans=doorways(dungeon,level);
+  const result=traceContours(dungeon,level,spans);
+  const groups=[...spans.values()].filter(g=>g.count<g.slots.length);
+  if(!groups.length)return result;
+  const doors=new Map(result.walls.filter(w=>w.door&&!w.perimeter).map(w=>[edgeKey(w.a,w.b),w]));
+  const remove=new Set(),panels=[];
+  for(const {slots,count,mouth,start,end} of groups){
+    const leaves=slots.map(s=>doors.get(s.edge));
+    if(!leaves.every(Boolean))continue;
+    for(const leaf of leaves)remove.add(leaf);
+    const point=i=>start.map((v,j)=>v+(end[j]-v)*i/count);
+    for(let i=0;i<count;i++)panels.push({...leaves[0],a:point(i),b:point(i+1),thresholdEdge:mouth.edge});
+  }
+  result.walls=result.walls.filter(w=>!remove.has(w)).concat(panels);
+  return result;
+}
+
+function traceContours(dungeon,level,spans){
+  if(dungeon.levels[level].enclosure)return compound(dungeon,level,spans);
+  const floor=floorSet(dungeon,level,spans);
+  const raw=gridSegments(dungeon,level,floor,spans),doors=raw.filter(s=>s.door);
   const mouths=dungeon.entrances.filter(e=>e.level===level).map(e=>({a:e.opening[0],b:e.opening[1],open:true}));
   // Close incidental contact between a wide corridor and a room. Keep
   // deliberate threshold edges and the approach from outside traversable.
@@ -233,6 +317,8 @@ export function contours(dungeon,level){
       free.add(edgeKey(a,b));
     }
   }
+  for(const group of spans.values())if(group.entrance)
+    for(const slot of group.slots.slice(1))free.add(slot.edge);
   let jambs=[];
   for(const id of occupied){
     const p=unkey(id);
@@ -243,7 +329,7 @@ export function contours(dungeon,level){
     }
   }
   const natural=SITE_TYPES[dungeon.settings.theme].natural;
-  const {flags,extra}=overrides(dungeon,level);
+  const {flags,extra}=overrides(dungeon,level,spans);
   const thresholds=doors.filter(s=>flags.get(edgeKey(s.a,s.b))??(!natural||s.locked||s.door===2))
     .map(s=>overrideDoor(s,flags.get(edgeKey(s.a,s.b))));
   for(const s of extra)if(!doors.some(q=>edgeKey(q.a,q.b)===edgeKey(s.a,s.b)))thresholds.push(s);

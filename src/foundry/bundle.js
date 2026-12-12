@@ -45,13 +45,13 @@ export async function foundryBundle(d,progress){
       [base+'.json',encode(JSON.stringify(sceneDocument(d,level.index,path)))]);
   }
   files.push(['README.txt',encode([
-    'Foundry VTT 14 | Dungeon Architect','',
-    'With Dungeon Architect or Dungeon Architect Importer enabled, open Module Settings > Import dungeon ZIP. Choose this original ZIP, review the floors and click Create scenes. No manual image upload is required.','',
+    'Foundry VTT 14 | Delve Forge','',
+    'With Delve Forge or Delve Forge Importer enabled, open Module Settings > Import dungeon ZIP. Choose this original ZIP, review the floors and click Create scenes. No manual image upload is required.','',
     'Manual import without the module','1. Unzip this archive. Upload the PNG files to a folder named '+folder+' in the root of Foundry User Data.',
     '2. Create a blank scene for each floor. In the Scenes directory, right-click the scene and use Import Data with the matching floor JSON.',
     '3. On managed hosts or other upload paths, choose the uploaded PNG as the background of the corresponding scene level. Keep the imported dimensions, padding and grid.',
     '4. Check walls, secret doors and ambient lights as GM before activating the scene. The artwork is intentionally unlit so Foundry can animate lights and update shadows when doors open.',
-    'Keep scene JSON private. For linked GM journals, open your saved dungeon draft in the Dungeon Architect module and use Create scenes instead.'
+    'Keep scene JSON private. For linked GM journals, open your saved dungeon draft in the Delve Forge module and use Create scenes instead.'
   ].join('\r\n'))]);
   return {blob:zip(files),name:folder+'.zip'};
 }

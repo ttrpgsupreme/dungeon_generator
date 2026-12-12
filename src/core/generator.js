@@ -1,3 +1,4 @@
+import {widen} from './passage-width.js';
 import {placeLandmarks} from '../content/landmarks.js';
 import {splitBanks,spanRoute,nearRift} from './rift.js';
 import {forms,formFor} from '../content/forms.js';
@@ -168,20 +169,13 @@ function routeLevel(dungeon,level){
       const from=owners.get(key(...path[p-1])),to=owners.get(key(...path[p]));
       if(from!==to && (from||to))doors.push(doorAt(path[p-1],path[p]));
     }
-    // Let natural tunnels swell between narrow mouths. Never widen beside
-    // a chamber, which would bypass the corresponding door cut.
-    const shoulders=[];
     const gallery=style.plan==='spine'&&pair.required&&pair.a.cy===pair.b.cy&&mode!=='winding';
-    const outside=gallery?path.filter(p=>!owners.has(key(...p))).length:0;
-    if(!radial&&!level.compact&&!enclosure&&(curved||gallery&&outside>=5)){
-      for(const p of path){
-        if(halos.has(key(...p)))continue;
-        for(const [x,y] of neighbors(...p)){
-          if(!nearRift(level,[x,y])&&x>0&&y>0&&x<width-1&&y<height-1&&!halos.has(key(x,y))&&(gallery?x===p[0]:theme.natural?stream()<.78:(x>p[0]||y>p[1])))shoulders.push([x,y]);
-        }
-      }
-    }
-    Object.assign(c,{path,doors,shoulders});
+    const roll=rng(dungeon.seed+'/width/'+c.id)();
+    const breadth=c.kind==='secret'?1:gallery?3:theme.natural?
+      (roll<.22?1:roll<.6?2:roll<.92?3:4):
+      c.required?(roll<.48?1:roll<.84?2:3):(roll<.8?1:2);
+    Object.assign(c,{path,doors});
+    widen(dungeon,c,breadth,owners);
     for(const p of path)if(!owners.has(key(...p)))existing.add(key(...p));
   }
   if(enclosure==='curtain'){
@@ -200,6 +194,10 @@ function routeLevel(dungeon,level){
       c.outdoor=false;
       c.benefit='A covered passage joins the two wings.';
     }
+  }
+  if(enclosure)for(const c of routes){
+    const main=[c.a,c.b].some(id=>byId.get(id).plannedRole===0);
+    widen(dungeon,c,c.outdoor===false?c.width:main?3:c.required?2:1,owners);
   }
   if(index===0){
     // End the covered passage near the facade. Keep a broad clear strip
@@ -225,6 +223,7 @@ function routeLevel(dungeon,level){
       const opening=i===2?[[end[0],inset],[end[0]+1,inset]]:[[x,end[1]-extra],[x,end[1]+1+extra]];
       Object.assign(dungeon.entrances[i],{id:`entrance-${i}`,roomId:room.id,level:index,path,opening,name:(enclosure?['Main gate','Postern','Side gate']:theme.natural?['Cave mouth','Side fissure','Upper sinkhole']:['Main entrance','Service entrance','Side entrance'])[i]});
       const entry=dungeon.entrances[i];
+      widen(dungeon,entry,i===0?(enclosure?3:2):1,owners);
       if(!enclosure)entry.name+=' — '+approachPlan(dungeon,entry).name;
     }
   }
@@ -295,6 +294,12 @@ export function generateDungeon(input={}) {
   }
   assignPurposes(dungeon);
   for(const level of dungeon.levels)routeLevel(dungeon,level);
+  // Assign the first key by the actual opening, after all routes are
+  // carved. Do not change IDs, seeded layout order or graph references.
+  const west=dungeon.entrances.reduce((a,b)=>b.opening[0][0]<a.opening[0][0]?b:a);
+  const arrival=dungeon.rooms.find(r=>r.id===west.roomId);
+  dungeon.rooms[0].number=arrival.number;
+  arrival.number=1;
   buildAdventure(dungeon);
   for(const room of dungeon.rooms)populateRoom(dungeon,room);
   placeLandmarks(dungeon);
@@ -388,6 +393,7 @@ export function editRoom(model,id,change){
         if([...c.path,...(c.shoulders??[])].some(p=>near.has(key(...p))))throw new Error('That outline touches another passage. Try a smaller size or a different shape.');
         continue;
       }
+      if(c.width)widen(d,c,c.width,owners);
       if(c.roomId)continue;
       c.shoulders=(c.shoulders??[]).filter(p=>!near.has(key(...p)));
       c.doors=[];

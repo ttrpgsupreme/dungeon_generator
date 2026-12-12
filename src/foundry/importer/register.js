@@ -11,7 +11,7 @@ export function registerImporter(packageId){
       content.replaceChildren(panel);
       panel.style.cssText='padding:12px;display:grid;gap:12px;overflow:auto;max-height:76vh';
       panel.innerHTML=`
-        <p>Select the original ZIP from Dungeon Architect’s <strong>Export → Foundry VTT 14</strong> menu. Keep it zipped.</p>
+        <p>Select the original ZIP from Delve Forge’s <strong>Export → Foundry VTT 14</strong> menu. Keep it zipped.</p>
         <input type="file" accept=".zip,application/zip" aria-label="Dungeon ZIP">
         <div data-preview></div>
         <p role="status" style="overflow-wrap:anywhere;margin:0">Each floor creates a new inactive scene. Existing scenes stay unchanged.</p>
@@ -74,7 +74,7 @@ export function registerImporter(packageId){
     // If both packages are installed, the full module provides the UI.
     if(packageId!=='dungeon-architect'&&game.modules.get('dungeon-architect')?.active)return;
     game.settings.registerMenu(packageId,'importZip',{
-      name:'Import dungeon ZIP',label:'Import dungeon ZIP',hint:'Create scenes from a Dungeon Architect Foundry export.',
+      name:'Import dungeon ZIP',label:'Import dungeon ZIP',hint:'Create scenes from a Delve Forge Foundry export.',
       icon:'fa-solid fa-file-zipper',type:ImportWindow,restricted:true
     });
     Hooks.on('getSceneControlButtons',controls=>{

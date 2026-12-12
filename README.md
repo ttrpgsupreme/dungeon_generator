@@ -1,6 +1,6 @@
-# Dungeon Architect
+# Delve Forge
 
-A seeded dungeon generator and Foundry VTT v14 module. Version 0.2.0 implements the first playable foundation of the Dungeon Architect v0.2 design: an independent generation engine, a browser editor, original ink illustrations and a native scene compiler.
+A seeded dungeon generator and Foundry VTT v14 module. Version 0.2.0 implements the first playable foundation of the Delve Forge v0.2 design: an independent generation engine, a browser editor, original ink illustrations and a native scene compiler.
 
 ## Try it locally
 
@@ -10,13 +10,24 @@ Requires Node.js 22 or later. No npm dependencies or build step are required.
 npm start
 ```
 
-Open **http://127.0.0.1:4173**, or double-click **Start-Dungeon-Architect.cmd** on Windows. Keep the terminal open while using the editor. Opening `index.html` directly with `file://` will not load ES modules.
+Open **http://127.0.0.1:4173**, or double-click **Start-Delve-Forge.cmd** on Windows. Keep the terminal open while using the editor. Opening `index.html` directly with `file://` will not load ES modules.
 
-In **Design**, choose the site type, current condition and size. The site sets the room list, architecture and mystery. The condition adds physical traces, sensory details and exploration events. Keep the same seed and site to compare conditions on the same layout. **Generate dungeon** rolls a fresh seed. **Recreate a seed** uses your specified seed. Move **Room shape** fully left for rectangular rooms. Corridor curvature is independent under **Rooms & passages**. Open **Rooms** to search by number or name, or click a chamber to open **Details**. On small screens use **Settings** to open the sidebar. Drag to pan, scroll or use the zoom buttons, and choose **Fit** for the whole floor. The map style selector switches between Black ink and coloured finishes without changing the layout.
+In **Design**, choose the site type, current condition and size. The site sets the room list, architecture and mystery. The condition adds physical traces, sensory details and exploration events. Keep the same seed and site to compare conditions on the same layout. **Generate dungeon** rolls a fresh seed. **Recreate a seed** uses your specified seed. Move **Room shape** fully left for rectangular rooms. Corridor curvature is independent under **Rooms & passages**. Open **Rooms** to search by number or name, or click a chamber to open **Details**. On small screens use **Settings** to open the sidebar. Drag anywhere to pan. Scroll over a point or pinch to zoom. With the map focused, use the arrow keys to pan, **+** and **−** to zoom, and **0** or **Fit** to see the whole floor. Choose **Edit → Rooms** to move rooms. Shift-drag or middle-drag to pan while editing. The map style selector switches between Black ink and coloured finishes without changing the layout.
 
 Open **Icons & doors** to preview eight furnishing sets. Select a set to apply it to all floors, then return to **Map**. **Match set** follows the furnishing style. Pick a specific door to override it. Door artwork leaves passage width, lock state and Foundry collision geometry intact. Only the GM layer shows padlocks and secret-door markers. JSON saves retain both choices.
 
-In **Details**, expand **Edit this room** to change its purpose, outline, width, height or furnishing density. Dimensions are in five-foot tiles. The centre and passage routes stay fixed. A rejected edit leaves the original room intact. Use **Save** to retain overrides in JSON. A seed alone cannot restore individual edits.
+## Editing the map
+
+Choose **Edit**, then pick a tool above the map. The list on the left follows the tool. Selecting a path, item or light from the list zooms to it. On narrow screens use **Browse** and **Inspector** to open the panels. Hold Shift while dragging to pan without changing tools.
+
+- **Rooms** opens the selected room's layout controls. Drag to move a room. Dropping it over another room previews a join and asks before combining them.
+- **Paths** lets you bend a line or drag a lettered endpoint to another wall. Choose a width from 5 to 25 feet in the inspector and change each door independently. Each end supports Normal, Locked, Secret or No door. Auto fits one door per five feet. Choose one for a single wide door, or split the opening into equal doors. The highlighted span snaps to available straight wall and narrows at corners or adjacent doorways. Shared openings use a single set of doors. Bridges stay narrow. Roads across open yards change their painted width.
+- **Items** lets you search by furnishing or room, drag within that room, step one square at a time, rotate or remove. Hold **Ctrl** and scroll over the map to rotate the selected item in 90-degree steps. Right-click the map or press **Esc** to deselect. Disabled directions would block a route, overlap furniture or leave the room.
+- **Lights** lets you adjust a source or add one to an open floor square.
+
+Press Escape during a drag to cancel it. Undo and redo preserve your zoom while editing.
+
+In the room inspector, expand **Edit this room** to change its purpose, outline, width, height or furnishing density. Dimensions are in five-foot tiles. The centre and passage routes stay fixed. A rejected edit leaves the original room intact. Use **Save** to retain overrides in JSON. A seed alone cannot restore individual edits.
 
 Saving room edits protects the room from content regeneration. Undo and redo include generation, edits, locks, water state and exploration turns. A new full layout replaces the previous dungeon, including its locks; undo restores it.
 
@@ -32,7 +43,7 @@ In **Items**, select a furnishing and press **Delete** or **Remove item**. Undo 
 
 ## Import a Foundry ZIP
 
-The packaged Dungeon Architect Importer runs independently of the editor. The full module includes the same importer. Install either package, enable it in your v14 world and use **Import dungeon ZIP** in Token Controls or Module Settings as GM. Select the original ZIP from **Export > Foundry VTT 14**, review the floor counts and click **Create scenes**. The importer uploads each PNG, uses the host's returned path and creates inactive scenes. Private journal pages require the full editor and draft.
+The packaged Delve Forge Importer runs independently of the editor. The full module includes the same importer. Install either package, enable it in your v14 world and use **Import dungeon ZIP** in Token Controls or Module Settings as GM. Select the original ZIP from **Export > Foundry VTT 14**, review the floor counts and click **Create scenes**. The importer uploads each PNG, uses the host's returned path and creates inactive scenes. Private journal pages require the full editor and draft.
 
 For a manual scene export, use **Export > Foundry VTT 14**. Unzip the archive, upload its PNG folder to Foundry User Data and import each JSON into a separate blank scene. On The Forge or another host with different media paths, select the corresponding uploaded PNG in the level background settings. Keep the scene dimensions and grid unchanged. The ZIP has live scene lights and clean backgrounds. Keep the scene files private because they include secret doors. Use the module workflow below to also create a linked GM journal and map notes.
 
@@ -40,8 +51,8 @@ For a manual scene export, use **Export > Foundry VTT 14**. Unzip the archive, u
 
 1. Run `npm run package` to create `dist/dungeon-architect-v0.2.0.zip`.
 2. Extract the `dungeon-architect` folder into your Foundry user data `Data/modules` directory. `module.json` must be directly inside that folder.
-3. Restart Foundry, open a v14 world, and enable **Dungeon Architect** in **Manage Modules**.
-4. As GM, use the dungeon button in Token Controls, or **Configure Settings → Module Settings → Dungeon Architect → Open Dungeon Architect**.
+3. Restart Foundry, open a v14 world, and enable **Delve Forge** in **Manage Modules**.
+4. As GM, use the dungeon button in Token Controls, or **Configure Settings → Module Settings → Delve Forge → Open Delve Forge**.
 5. Generate/open a dungeon, then click **Create scenes**.
 
 The compiler creates one Scene per floor using v14 Level backgrounds, native collision walls, ordinary/locked/secret doors, ambient lights, room Regions and map notes linked to a **private GM journal**. Two stairs connect each neighboring floor pair. Journal pages link to destination rooms and floor scenes. The GM moves tokens between scenes; automatic stair teleportation is not implemented.

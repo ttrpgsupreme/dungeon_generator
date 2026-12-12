@@ -1,0 +1,329 @@
+/* Delve Forge workspace. Breakpoints follow the Foundry window as well as standalone. */
+.da-app {
+ --da-bg:#171819;--da-panel:#212225;--da-raised:#303034;--da-border:#39393d;
+ --da-gold:#dfb778;--da-muted:#aaa9a8;--da-text:#f2eee5;--da-accent:#c19655;
+ --rail:78px;--library:clamp(242px,19vw,310px);--side:clamp(286px,21vw,354px);
+ --df-selected:#392f24;--df-deep:#191a1d;--df-edge:#48433c;
+ container:forge / inline-size;min-height:350px;letter-spacing:.005em;
+}
+.da-standalone{background:#191a1d}
+.da-app .da-header{height:64px;min-height:56px;background:linear-gradient(#212225,#191a1c);border-bottom:1px solid #514431;display:grid;grid-template-columns:1fr auto 1fr;padding:0 16px;gap:10px}
+.da-app .da-brand{font:600 21px Georgia,serif;letter-spacing:.01em;color:#f2d29a}
+.da-app .da-brand img{display:block;width:39px;height:39px;filter:drop-shadow(0 2px 4px #0005)}
+.da-app .da-tabs{height:100%;display:flex;gap:6px}
+.da-app .da-tabs button{height:100%;padding:0 20px;gap:9px;font-size:14px;color:#c4c2be}
+.da-app .da-tabs button svg{display:block}
+.da-app .da-tabs button.active{background:linear-gradient(transparent,#cd954b1e);box-shadow:inset 0 -8px 20px #cd954b08}
+.da-app .da-header-actions{justify-self:end;flex-wrap:nowrap;gap:4px}
+.da-app .da-header-actions button{color:#d9d6cf}
+.da-app .da-divider{background:#454546}
+.da-app button:not(:disabled):hover{border-color:#917449}
+.da-app button.active,.da-app button[aria-pressed=true]:not(.da-tabs button){background:#d8ae6f16;color:var(--da-gold)}
+.da-app .da-primary,.da-app .da-header-actions .da-primary,.da-app .da-export summary{background:linear-gradient(180deg,#edcb91,#d4a25c);border:1px solid #e3ba76;box-shadow:inset 0 1px #fff4,0 1px 4px #0003;color:#251f18}
+.da-app .da-primary:hover,.da-app .da-export summary:hover{background:#f4d39c;color:#201a12}
+.da-app .da-export>div{width:224px;background:#252629;box-shadow:0 10px 28px #0006}
+.da-app .da-export>div button{padding:11px 10px!important}
+.da-app .da-workspace,.da-app.da-collapsed .da-workspace{grid-template-columns:var(--rail) var(--library) minmax(0,1fr) var(--side);grid-template-rows:minmax(0,1fr);position:relative}
+.da-app .da-center{grid-column:3;grid-row:1;isolation:isolate}
+.da-app .da-left,.da-app.da-side-open .da-left{grid-column:4;grid-row:1;position:relative;inset:auto;width:auto;border-left:1px solid var(--df-edge);box-shadow:-4px 0 15px #0002;background:var(--da-panel)}
+.da-app .df-rail{grid-column:1;grid-row:1;display:flex;flex-direction:column;padding:13px 5px;gap:5px;background:#18191b;border-right:1px solid var(--da-border);overflow:auto;scrollbar-width:none;z-index:3}
+.da-app .df-rail button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;gap:6px;font:500 11px/1.2 "Segoe UI",sans-serif;letter-spacing:0;min-height:62px;color:#b4b3af;padding:6px 1px;border:1px solid transparent;border-radius:7px}
+.da-app .df-rail button[data-library=terrain]{font-size:10px}
+.da-app .df-rail svg{width:22px;height:22px}
+.da-app .df-rail hr{border:0;border-top:1px solid #383839;width:70%;margin:9px auto}
+.da-app .df-rail button:is(.active,[aria-pressed=true]){color:var(--da-gold);background:linear-gradient(90deg,#c5975028,#c5975009)}
+.da-app .df-rail button:is(.active,[aria-pressed=true]):before{content:"";position:absolute;width:3px;background:var(--da-gold);left:-5px;inset-block:8px;border-radius:3px}
+.da-app .df-library,.da-app .da-room-index{grid-column:2;grid-row:1;min-width:0;min-height:0;background:var(--da-panel);border-right:1px solid var(--df-edge);box-shadow:4px 0 14px #0002;z-index:2;overflow:auto}
+.da-app .df-library{display:flex;flex-direction:column;overflow:hidden}
+.da-app .df-lib-head{padding:20px 16px 14px;display:flex;justify-content:space-between;align-items:center}
+.da-app .df-lib-head h2,.da-app .df-style h2{font:500 22px/1.3 Georgia,serif;color:#f6ecd9;letter-spacing:.01em}
+.da-app .df-lib-head button,.da-app .df-compact,.da-app .da-switch .da-toggle-side{display:none}
+.da-app :is(.da-left,.df-library,.da-room-index,.da-reading) :is(input:not([type=checkbox],[type=range]),textarea,select){background-color:#191a1c;color:#eeeae2;border-color:#414246;min-height:36px;border-radius:6px;box-shadow:inset 0 1px 3px #0002}
+.da-app :is(.da-left,.df-library,.da-room-index,.da-reading) :is(input,select,textarea):focus-visible{outline:1px solid var(--da-gold);outline-offset:1px}
+.da-app .df-search{margin:0 13px 10px;position:relative}
+.da-app .df-search svg{position:absolute;left:11px;top:10px;color:#a4a19c}
+.da-app .df-search input{padding-left:35px;margin:0}
+.da-app input::placeholder{color:#929194}
+.da-app .df-groups{display:flex;gap:3px;margin:1px 10px 10px;flex-wrap:wrap}
+.da-app .df-groups:empty{display:none}
+.da-app .df-groups button{padding:5px 6px;min-height:26px;font-size:11px;flex:1;line-height:1.15;border:0;color:#bbb8b1}
+.da-app .df-results{overflow:auto;padding:2px 12px 18px;min-height:0}
+.da-app .df-results button{display:flex;align-items:center;text-align:left;border:1px solid #414144;border-radius:8px;background:#292a2d;margin-bottom:8px;width:100%;justify-content:start;gap:11px;white-space:normal;padding:6px;color:#efece5;font-size:13px;line-height:1.3;font-weight:550;transition:background .15s,border-color .15s,transform .15s}
+.da-app .df-results button:hover{background:#343438;transform:translateY(-1px)}
+.da-app .df-results button[aria-pressed=true]{color:#ffe2af;border-color:#ce9f5d;background:linear-gradient(100deg,#382f23,#383128 80%);box-shadow:0 0 0 1px #bd91432b}
+.da-app .df-results small{display:block;margin-top:4px;font-weight:400;color:#b2afaa;font-size:11px}
+.da-app .df-results .df-save-preset{padding:12px;color:var(--da-gold);justify-content:center;border-style:dashed}
+.da-app .df-art{width:32%;aspect-ratio:1.24;position:relative;flex:none;display:grid;place-items:center;background:#1b1c1e;color:#dabc83;overflow:hidden;border-radius:5px}
+.da-app .df-art svg[viewBox="0 0 290 96"]{position:absolute;inset:0;width:100%;height:100%;filter:sepia(.38) saturate(.85)}
+.da-app [data-scene=glacier] svg,.da-app [data-scene=tide] svg,.da-app [data-scene=library] svg{filter:hue-rotate(58deg) saturate(.9)!important}
+.da-app [data-scene=basalt] svg,.da-app [data-scene=dragon] svg,.da-app [data-scene=foundry] svg{filter:sepia(.5) hue-rotate(319deg) saturate(1.9)!important}
+.da-app [data-scene=tower] svg,.da-app [data-scene=spider] svg,.da-app [data-scene=cult] svg{filter:hue-rotate(125deg) saturate(.72)!important}
+.da-app [data-scene=crypt] svg,.da-app [data-scene=catacomb] svg{filter:grayscale(.85)!important}
+.da-app .da-switch{padding:9px 12px;gap:5px;min-height:57px;box-shadow:0 3px 8px #0001}
+.da-app .da-switch button{font-size:13px;padding:8px 5px}
+.da-app .da-switch button.active{background:#dfb77815;color:var(--da-gold)}
+.da-app .da-settings-scroll,.da-app .da-inspector,.da-app .df-style{padding:15px 18px}
+.da-app .df-section-title{font:19px Georgia,serif;margin:0 0 12px;color:#f0e6d5}
+.da-app .df-section-title:not(:first-child){border-top:1px solid var(--da-border);padding-top:15px;margin-top:16px}
+.da-app .da-left label,.da-app .da-left summary{color:#cbc8c3;font:500 12px/1.35 "Segoe UI",sans-serif;margin-bottom:11px}
+.da-app .da-left summary{margin-bottom:0;font-size:13px}
+.da-app .da-config p,.da-app .da-left small{color:#b3b0aa;line-height:1.5}
+.da-app .da-config .da-site-hint{font-size:11px;margin:0 0 14px}
+.da-app .da-trace{background:#191a1c;border-color:#39393d;border-radius:6px;padding:9px}
+.da-app .da-trace canvas{width:40px;height:40px}
+.da-app .da-trace .da-condition-hint{font-size:11.5px;margin:0}
+.da-app .da-generate{padding:12px 16px 16px;box-shadow:0 -6px 14px #0002}
+.da-app .df-seed{display:flex;gap:5px;align-items:center;margin:0 0 10px}
+.da-app .df-seed label{display:flex;align-items:center;gap:9px;margin:0;min-width:0;flex:1}
+.da-app .df-seed input{margin:0;min-width:0;font:13px Consolas,monospace}
+.da-app .df-seed button{width:34px;height:35px;padding:6px;flex:none}
+.da-app .df-seed button svg{width:16px}
+.da-app .df-density{float:right;color:var(--da-gold)}
+.da-app .da-config input[type=range]{accent-color:#d5a861;cursor:pointer}
+.da-app .da-room-index{padding:16px 12px}
+.da-app .da-room-list button{background:#28292b;border-color:var(--da-border);color:var(--da-text)}
+.da-app .da-room-list button.active{background:#392f24;border-color:#af854d}
+.da-app .da-map-heading{padding:18px 20px 0;grid-template-columns:54px minmax(0,1fr) 54px}
+.da-app .da-map-heading h1{font:500 clamp(22px,2vw,32px)/1.12 Georgia,serif;margin:4px 0;letter-spacing:-.02em}
+.da-app .da-compass{width:50px;height:55px}
+.da-app .da-floor-title{font-size:10px;letter-spacing:.12em}
+.da-app .da-validation{font-size:11px}
+.da-app .da-center:not(.da-reading):after{inset:8px;z-index:0}
+.da-app .da-map-caption{justify-content:center;padding:6px 14px 18px;gap:6px}
+.da-app .da-scale{display:none}
+.da-app .da-zoom,.da-app .da-view-tools,.da-app .da-tools{background:#fff9edeb;border:1px solid #8c754b75;box-shadow:0 2px 9px #3f2b161a;border-radius:8px;padding:3px}
+.da-app :is(.da-zoom,.da-view-tools,.da-tools) button:is(.active,[aria-pressed=true],:hover){background:#42372a;color:#ffe1ad}
+.da-app :is(.da-zoom,.da-view-tools,.da-tools) button,.da-app .da-view-tools select{color:#3e342b}
+.da-app .da-tools button svg{display:block}
+.da-app .da-tools{order:-1}
+.da-app .da-status{bottom:152px;background:#242322f5;border:1px solid #a58a56;color:#f4ead7;box-shadow:0 4px 14px #0002}
+.da-app .df-tray{position:relative;z-index:1;background:#1c1d20;color:var(--da-text);border-top:1px solid #49423a;flex:none}
+.da-app .df-tray-title{display:flex;justify-content:space-between;align-items:center;padding:3px 10px;gap:8px}
+.da-app .df-tray-title button{min-height:29px;padding:4px 6px;border:0;font-size:12px}
+.da-app .df-tray-title button[data-add],.da-app .df-tray-title output{color:var(--da-gold)}
+.da-app .df-tray-title button[aria-expanded=false] svg{transform:rotate(-90deg)}
+.da-app .df-strip{display:flex;gap:9px;padding:1px 15px 12px;overflow-x:auto}
+.da-app .df-strip button{padding:3px;flex:0 0 min(16%,110px);min-width:67px;border-radius:6px;background:#2c2d30}
+.da-app .df-strip button[aria-pressed=true]{border-color:var(--da-gold);box-shadow:0 0 0 1px #dfb77845}
+.da-app .df-strip canvas{display:block;border-radius:3px;width:100%;height:auto}
+.da-app[data-work=edit] .df-library,.da-app:not([data-work=generate]) .df-tray,.da-app .da-reading .df-tray,.da-app:not([data-work=edit]) .da-tools{display:none}
+.da-app[data-work=style] .df-library,.da-app:not([data-tab=map]) .df-library,.da-app:not([data-tab=map]) .da-room-index{display:none}
+.da-app:is([data-work=style],:not([data-tab=map])) .da-workspace{grid-template-columns:var(--rail) 0 minmax(0,1fr) var(--side)}
+.da-app.da-collapsed .da-workspace{grid-template-columns:var(--rail) 0 minmax(0,1fr) 0}
+.da-app.da-collapsed :is(.da-left,.df-library,.da-room-index){display:none!important}
+.da-app .df-finishes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:15px 0 22px}
+.da-app .df-finishes button{flex-direction:column;white-space:normal;font-size:12px;line-height:1.3;border:1px solid var(--da-border);padding:6px}
+.da-app .df-finishes button[aria-pressed=true]{border-color:var(--da-gold)}
+.da-app .df-finishes span{display:block;width:100%;height:64px;border-radius:4px;background:var(--sheet) url('../assets/grain.svg');position:relative;overflow:hidden}
+.da-app .df-finishes span:after{content:"";position:absolute;inset:18% 29%;border:3px double var(--border);background:var(--tile);box-shadow:22px 11px 0 -6px var(--tile),22px 11px 0 -4px var(--border);transform:rotate(-12deg)}
+.da-app .df-style>button{width:100%;margin-bottom:8px}
+.da-app .da-asset-grid figcaption,.da-app .da-catalog-tools,.da-app .da-swatches button.active,.da-app .da-extra-panel .da-route-card{background:#302e2a;color:#e5d9c6}
+.da-app .da-extra-panel :is(h2,h3){color:#f2e3c9}
+.da-app .da-extra-panel p{color:#c1bfbb}
+.da-app .da-left .da-key-section,.da-app .da-left .da-mini{border-color:var(--da-border)}
+@media(prefers-reduced-motion:no-preference){
+ .da-app :is(.df-results,.df-style,.da-inspector,.da-extra-panel,.da-room-index,.da-config-wrap,.df-strip):not([hidden]){animation:df-enter .2s ease-out both}
+ @keyframes df-enter{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+@media(max-height:760px){
+ .da-app .df-rail button{min-height:49px;gap:3px}
+ .da-app .df-strip button{max-width:82px}
+ .da-app .da-map-heading{padding-top:12px}
+ .da-app .da-header{height:52px;min-height:52px}
+ .da-app .da-generate{padding:8px 13px}
+}
+@container forge (max-width:1240px){
+ .da-app .da-header{grid-template-columns:auto 1fr auto}
+ .da-app .da-tabs{justify-content:center}
+ .da-app .da-tabs button{padding-inline:12px}
+ .da-app .da-workspace{--rail:70px;--library:222px;--side:278px}
+ .da-app .df-art{width:28%}
+ .da-app .df-groups button{padding:5px 4px}
+ .da-app .df-results button{font-size:12px}
+ .da-app .da-map-caption button svg:not(.da-zoom svg){display:none}
+}
+@container forge (max-width:1080px){
+ .da-app .da-workspace,.da-app:is([data-work=style],:not([data-tab=map])) .da-workspace{grid-template-columns:var(--rail) 0 minmax(0,1fr) var(--side)}
+ .da-app :is(.df-library,.da-room-index){display:none}
+ .da-app.df-browse:not(.da-collapsed) :is(.df-library,.da-room-index:not([hidden])){display:flex;position:absolute;inset:0 auto 0 var(--rail);grid-column:1/-1;width:260px;z-index:4;box-shadow:8px 0 28px #0004;flex-direction:column}
+ .da-app.df-browse[data-work=edit] .df-library{display:none}
+ .da-app .df-lib-head button{display:flex}
+ .da-app .da-header-actions button[data-action=import],.da-app .da-header-actions button[data-action=save]{font-size:0;gap:0}
+ .da-app .da-header-actions button[data-action=import] svg,.da-app .da-header-actions button[data-action=save] svg{display:block}
+ .da-app .da-header-actions button[data-action=compile]{font-size:11px}
+ .da-app .da-brand{font-size:18px}
+ .da-app .da-brand img{width:31px}
+ .da-app .da-tabs button{padding-inline:7px;font-size:12px}
+}
+@container forge (max-width:950px){
+ .da-app .da-workspace,.da-app:is([data-work=style],:not([data-tab=map])) .da-workspace{grid-template-columns:var(--rail) 0 minmax(0,1fr) 0}
+ .da-app .da-left{display:none!important}
+ .da-app.da-side-open .da-left{display:block!important;grid-column:1/-1;position:absolute;inset:0 0 0 auto;width:min(332px,96%);z-index:7;box-shadow:-10px 0 30px #0005}
+ .da-app.da-side-open .da-left:has(.da-config-wrap:not([hidden])){display:flex!important}
+ .da-app .da-switch .da-toggle-side{display:flex;flex:none}
+ .da-app .df-compact{display:flex;justify-content:space-between;position:relative;z-index:2;padding:11px 13px 0}
+ .da-app .df-compact button{padding:3px 7px;font-size:12px;min-height:26px;background:#fff7e1;color:#352818}
+ .da-app .da-header{display:flex;flex-wrap:wrap;min-height:0;height:auto;justify-content:space-between;padding:8px 11px;gap:4px}
+ .da-app .da-tabs{height:36px;order:3;width:100%}
+ .da-app .da-tabs button{flex:1}
+ .da-app .da-map-heading{padding-top:4px}
+ .da-app .da-tabs button svg{display:block}
+ .da-app .da-collapse{display:none}
+ .da-app .da-map-heading>div:first-of-type{grid-column:2}
+}
+@container forge (max-width:650px){
+ .da-app .da-workspace{--rail:0px;padding-bottom:53px}
+ .da-app .df-rail{position:absolute;inset:auto 0 0;flex-direction:row;height:53px;border-top:1px solid var(--da-border);padding:2px 5px;gap:2px}
+ .da-app .df-rail button{min-height:44px;min-width:62px;gap:2px;font-size:10px}
+ .da-app .df-rail button svg{height:17px}
+ .da-app .df-rail hr{display:none}
+ .da-app .df-lib-head{padding-top:12px}
+ .da-app .da-header-actions{gap:1px}
+ .da-app .da-header .da-brand{font-size:16px;gap:4px}
+ .da-app .da-brand img{height:27px;width:27px}
+ .da-app .da-header-actions button:not(.da-primary){padding:4px;min-width:25px}
+ .da-app .da-export{margin-left:3px}
+ .da-app .da-header-actions button[data-action=compile]{position:absolute;top:91px;right:45%;background:#edcb91;z-index:5}
+ .da-app .da-view-tools{max-width:100%;flex-wrap:wrap;justify-content:center}
+ .da-app .da-map-caption{padding-bottom:12px;gap:3px}
+ .da-app .da-map-heading{display:block;padding-inline:12px}
+ .da-app .da-compass{display:none}
+ .da-app .da-validation{font-size:10px}
+ .da-app .da-floor-title{letter-spacing:.04em;font-size:9px}
+ .da-app .df-tray-title button{font-size:11px}
+ .da-app .df-strip button{max-width:74px}
+ .da-app .df-strip{padding-bottom:5px}
+ .da-app .da-status{bottom:105px}
+}
+
+/* Keep the camera independent of overflow and browser scrollbar geometry. */
+.da-app .da-map-viewport{position:relative;overflow:clip;display:block;user-select:none}
+.da-app .da-map-stage{position:absolute;inset:0 auto auto 0;margin:0;transform-origin:0 0}
+.da-app .da-map-viewport.dragging,.da-app .da-map-viewport.dragging .da-map{cursor:grabbing!important}
+.da-app .da-room-tip,.da-app .da-status{pointer-events:none;font-size:13px}
+.da-app{--rail:94px;font-size:14px}
+.da-app .df-rail button,.da-app .df-rail button[data-library=terrain]{font-size:12px;line-height:1.3}
+.da-app .df-rail svg{width:24px;height:24px}
+.da-app .df-results button{font-size:15px;line-height:1.32}
+.da-app .df-results small,.da-app small,.da-app .da-floor-title,.da-app .da-sizes button,.da-app .da-shape>span{font-size:12.5px}
+.da-app .da-left :is(label,summary),.da-app .da-left label.da-check,.da-app .da-switch button,
+.da-app .df-tray-title button,.da-app .da-tools button,.da-app .da-view-tools :is(button,select),
+.da-app .da-key-section p,.da-app .da-inventory p,.da-app .da-room-form button,.da-app .da-remodel-form button,
+.da-app .da-extra-panel :is(p,li),.da-app .da-inspector>button:last-of-type{font-size:14px}
+.da-app .da-left :is(input:not([type=checkbox],[type=range]),textarea,select),.da-app .df-search input,.da-app .da-room-index .da-search{font-size:14px;min-height:39px}
+.da-app .da-left .da-config p,.da-app .da-config .da-trace p,.da-app .da-validation,
+.da-app .da-room-tools,.da-app .da-asset-grid figcaption,.da-app .df-finishes button,.da-app .da-edit-bar :is(button,select){font-size:13px}
+.da-app .df-section-title{font-size:21px}
+.da-app .da-generate .da-primary{font-size:16px;height:46px}
+.da-app .df-seed button{width:38px;height:38px}
+.da-app .df-groups{gap:2px;margin-inline:9px}
+.da-app .df-groups button{font-size:12px;min-height:31px;padding:5px}
+.da-app .da-tools,.da-app .da-view-tools{max-width:100%;flex-wrap:wrap;justify-content:center}
+.da-app .da-map-caption :is(button,select){min-height:35px}
+.da-app .da-zoom button:not([data-action=move]){width:37px;font-size:23px}
+.da-app .da-zoom button svg{width:20px;height:20px}
+.da-app .da-percent{font-size:14px;width:53px}
+.da-app .da-map-caption button{touch-action:manipulation}
+@container forge (max-width:1240px){
+ .da-app .da-workspace{--rail:86px}
+ .da-app .df-results button{font-size:14px;gap:8px}
+ .da-app .df-groups button{padding-inline:4px}
+ .da-app .da-view-tools :is(select,button),.da-app .da-tools button{font-size:13px;padding-inline:7px}
+ .da-app .da-floor-title{font-size:11.5px}
+}
+@container forge (max-width:650px){
+ .da-app .da-workspace{--rail:0px;padding-bottom:60px}
+ .da-app .df-rail{height:60px}
+ .da-app .df-rail button{min-width:70px;min-height:52px;padding-inline:5px}
+ .da-app .df-rail svg{width:20px;height:20px}
+ .da-app .df-compact button,.da-app .da-tabs button,.da-app .df-tray-title button{font-size:13px;min-height:32px}
+ .da-app .da-floor-title,.da-app .da-validation{font-size:11.5px}
+ .da-app .da-map-caption :is(button,select){min-height:32px}
+ .da-app .da-map-caption{padding-inline:6px}
+ .da-app .da-view-tools :is(select,button),.da-app .da-tools button{padding-inline:5px}
+ .da-app .da-left input:not([type=checkbox],[type=range]),.da-app .df-search input,.da-app .da-left textarea{font-size:16px}
+}
+
+/* Map tools stay in place while the selection and inspector change. */
+.da-app:not([data-work=edit]) .df-tool-help,
+.da-app .da-room-index:has(.df-objects:not([hidden]))>:not(.df-objects),
+.da-app[data-work=edit] .da-switch [data-side],
+.da-app[data-tool=move] .da-mini{display:none}
+.da-app[data-work=edit] .da-switch{justify-content:space-between;align-items:center;padding:10px 18px;min-height:48px}
+.da-app[data-work=edit] .da-switch:before{content:"Inspector";font:600 15px "Segoe UI",sans-serif;color:var(--da-gold)}
+.da-app .df-map-overlay>.da-tools{flex:none;align-self:center;margin:10px 8px 3px;max-width:calc(100% - 16px);gap:3px;padding:4px;background:#1e1e20bf;border-color:#66583f;box-shadow:0 3px 8px #2f1f1333}
+.da-app .df-map-overlay>.da-tools button{color:#eee6da;padding:8px 11px;min-height:36px;font-size:14px}
+.da-app .df-map-overlay>.da-tools button:hover{background:#403d37}
+.da-app .df-map-overlay>.da-tools button.active{background:var(--da-gold);color:#241b10}
+.da-app .df-tool-help{font:500 13px/1.4 "Segoe UI",sans-serif;text-align:center;padding:4px 12px 7px;color:#443423}
+.da-app .da-night .df-tool-help{color:#ffe3af}
+.da-app .da-room-tip{margin-left:0}
+.da-app .da-left .da-edit-bar{display:flex;align-items:stretch;justify-content:start;flex-direction:column;gap:12px;background:none;box-shadow:none;border:none;padding:18px;margin:0;color:#eee6da;font:14px/1.5 "Segoe UI",sans-serif;overflow-wrap:anywhere}
+.da-app :is(.da-edit-bar,.df-join) h2{margin:0;font:normal 24px/1.17 Georgia,serif;color:#f7e8cd}
+.da-app .da-edit-bar h3{margin:4px 0 0;border-top:1px solid var(--da-border);padding-top:16px;font-size:15px}
+.da-app :is(.da-edit-bar,.df-join) p{margin:0;line-height:1.55;color:#c7c3bb}
+.da-app .da-left .da-edit-bar label{display:grid;gap:6px;margin:0}
+.da-app .da-left .da-edit-bar :is(select,button,input){width:100%;max-width:none;min-width:0;min-height:38px;font-size:14px}
+.da-app .da-left .da-edit-bar button{justify-content:center;background:#353638;border:1px solid #49494a;color:#f4eade;padding:6px}
+.da-app .da-left .da-edit-bar button:hover:enabled{border-color:var(--da-gold);background:#464037}
+.da-app .da-left .da-edit-bar :is([data-rotate],[data-add-light]){color:var(--da-gold)}
+.da-app .da-left .da-edit-bar button[data-remove-item]{background:#382927;color:#f3b1a3;border-color:#65423c}
+.da-app .da-edit-bar :disabled{opacity:.48}
+.da-app .df-selection,.da-app .df-step{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.da-app .df-step{grid-template-columns:repeat(3,minmax(0,1fr))}
+.da-app .df-step button:first-child{grid-area:1/2}
+.da-app .df-step button:nth-child(2){grid-area:2/1}
+.da-app .df-step button:nth-child(3){grid-area:2/3}
+.da-app .df-step button:last-child{grid-area:3/2}
+.da-app .df-objects>input{width:100%;padding:8px 10px;font-size:14px;position:sticky;top:0;z-index:1}
+.da-app .df-objects .da-eyebrow{padding:16px 6px 10px}
+.da-app .df-object-list button{display:block;white-space:normal;text-align:left;width:100%;padding:10px 12px;color:#eee9e0;border:1px solid transparent;background:none;font-size:14px;overflow-wrap:anywhere}
+.da-app .df-object-list button:hover{background:#ffffff09}
+.da-app .df-object-list small{display:block;margin-top:4px;color:#bbb7b0;font-weight:400}
+.da-app .df-object-list button[aria-current]{background:#dfb77814;border-color:#dfb77866;color:var(--da-gold)}
+.da-app .df-join{background:#242527;border:1px solid #8c7553;border-radius:10px;padding:24px;width:min(400px,90%);box-shadow:0 18px 65px #0006}
+.da-app .df-join::backdrop{background:#15131191}
+.da-app .df-join p{margin:14px 0 22px}
+.da-app .df-join>div{display:flex;justify-content:flex-end;gap:10px}
+.da-app.da-busy :is(.da-edit-bar,.df-object-list){pointer-events:none}
+@container forge (max-width:1080px){
+ .da-app[data-work=edit] .df-compact{display:flex;justify-content:space-between;padding:8px 14px 0}
+ .da-app[data-work=edit] .df-compact button{background:#fff7e1;color:#352818;min-height:32px}
+}
+@container forge (max-width:820px){
+ .da-app .df-map-overlay>.da-tools button{padding:7px;font-size:13px}
+ .da-app .df-map-overlay>.da-tools button svg{display:none}
+ .da-app[data-work=edit] .da-validation,.da-app[data-work=edit] .da-floor-title{display:none}
+}
+@container forge (max-width:450px){
+ .da-app .df-map-overlay>.da-tools{gap:1px}
+ .da-app .df-map-overlay>.da-tools button{padding-inline:5px}
+ .da-app[data-work=edit] .da-map-heading{display:none}
+}
+
+/* Let the drawing pass beneath the title and tools. Only controls intercept the pointer. */
+.da-app .df-map-overlay{position:absolute;inset:0 0 auto;z-index:2;display:flex;flex-direction:column;pointer-events:none;user-select:none}
+.da-app .df-map-overlay button{pointer-events:auto}
+.da-app .df-map-overlay .da-map-heading{background:none;padding-top:12px;text-shadow:0 0 2px var(--paper),0 0 5px var(--paper),0 0 10px var(--paper)}
+.da-app .df-map-overlay .da-map-heading>div:first-of-type{justify-self:center;max-width:100%;padding:3px 15px;border-radius:10px;background:color-mix(in srgb,var(--paper) 52%,transparent)}
+.da-app .df-map-overlay .da-tools{margin-top:5px;backdrop-filter:blur(2px)}
+.da-app .df-map-overlay .df-tool-help{align-self:center;border-radius:6px;padding:3px 9px;margin:0 12px 5px;background:color-mix(in srgb,var(--paper) 66%,transparent);text-shadow:0 0 3px var(--paper)}
+.da-app .df-map-overlay :is(.da-map-heading,.df-tool-help){transition:opacity .16s}
+.da-app .da-map-panel:has(.dragging,.da-carrying) .df-map-overlay :is(.da-map-heading,.df-tool-help){opacity:.24}
+.da-app[data-work=edit][data-tab=map] .da-workspace{--rail:0px;padding-bottom:0}
+.da-app[data-work=edit][data-tab=map] .df-rail{display:none}
+.da-app[data-work=edit] .da-left:has(.da-edit-bar:not([hidden])) .da-switch:before{content:"Selection"}
+.da-app .da-left:has(.da-edit-bar:not([hidden])) .da-switch{display:none}
+@container forge (max-width:950px){
+ .da-app .da-left:has(.da-edit-bar:not([hidden])) .da-switch{display:flex}
+}
+
+
+.da-app .df-widths{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.da-app .da-left .da-edit-bar .df-widths button[aria-pressed=true]{background:var(--da-gold);color:#271f17;border-color:var(--da-gold)}
+
+
+.da-app .df-door-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(106px,.85fr);gap:9px;align-items:end}
+.da-app .da-left .da-edit-bar .df-door-row label{min-width:0}
+.da-app .da-left .da-edit-bar .df-door-row select{padding-inline:6px}
+

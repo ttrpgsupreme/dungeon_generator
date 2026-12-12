@@ -66,7 +66,7 @@ export async function createFoundryDungeon(model,services=foundryServices()) {
   const created=[],uploads=[],scenes=[],runId=services.randomID();
   try{
     const lighting=dungeon.levels.map(l=>keyLighting(dungeon,l.index));
-    const pages=dungeon.rooms.map(r=>({name:`${String(r.number).padStart(2,'0')}. ${r.name}`,type:'text',text:{format:1,content:roomJournalHTML(dungeon,r,{},lighting[r.level])},flags:{[MODULE_ID]:{roomId:r.id}}}));
+    const pages=dungeon.rooms.slice().sort((a,b)=>a.number-b.number).map(r=>({name:`${String(r.number).padStart(2,'0')}. ${r.name}`,type:'text',text:{format:1,content:roomJournalHTML(dungeon,r,{},lighting[r.level])},flags:{[MODULE_ID]:{roomId:r.id}}}));
     pages.unshift({name:'00. Dungeon overview',type:'text',text:{format:1,content:`<h1>${h(dungeon.name)}</h1><p>Seed ${h(dungeon.seed)}. ${dungeon.rooms.length} rooms on ${dungeon.levels.length} floors.</p><h2>History</h2>${dungeon.history.map(e=>`<p><strong>${h(e.era)}:</strong> ${h(e.event)}</p>`).join('')}<h2>Surface entrances</h2>${dungeon.entrances.map(e=>`<p>${h(e.name)}: room ${dungeon.rooms.find(r=>r.id===e.roomId)?.number}.</p>`).join('')}<p>Stairs use linked room keys. The GM moves tokens between the separate floor scenes.</p>`}});
     const journal=await services.JournalEntry.create({name:dungeon.name,ownership:{default:0},pages,flags:{[MODULE_ID]:{model:dungeon}}});created.push(journal);
     const pageByRoom=new Map([...journal.pages].map(p=>[p.getFlag(MODULE_ID,'roomId'),p]));

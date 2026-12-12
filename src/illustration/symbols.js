@@ -178,8 +178,33 @@ export function symbol(ctx,type,set,p,variant=0){
 }
 
 // The threshold stays centred on the native wall, regardless of artwork.
-export function threshold(ctx,style,p){
+export function threshold(ctx,style,p,length=1){
   ctx.save();ctx.scale(1/32,1/32);
+  if(length>1){
+    const half=16*length,w=half-3;
+    ctx.fillStyle=p.floor;ctx.fillRect(-half,-8,2*half,16);
+    ctx.fillStyle=ctx.strokeStyle=p.ink;
+    for(const x of [-half,w])ctx.fillRect(x,-10,3,20);
+    if(style==='plan'){
+      ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-w,0);ctx.lineTo(-w,-2*w);ctx.stroke();
+      ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(-w,0,2*w,-Math.PI/2,0);ctx.stroke();
+    }else{
+      ctx.lineWidth=2.5;ctx.strokeRect(-w,-6,w*2,12);
+      if(style==='oak'||style==='iron'){
+        const step=style==='iron'?12:5;
+        for(let x=0;x<w-2;x+=step){
+          ctx.fillRect(x,-5,style==='iron'?3:1,10);
+          if(x)ctx.fillRect(-x,-5,style==='iron'?3:1,10);
+        }
+      }
+      if(style==='twin')for(const x of [-3,1])ctx.fillRect(x,-5,2,10);
+      if(style==='rune'){
+        ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(0,-6);ctx.lineTo(6,0);ctx.lineTo(0,6);ctx.closePath();ctx.stroke();
+      }
+      for(const x of [-w,w-8])ctx.fillRect(x,-1.5,8,3);
+    }
+    ctx.restore();return;
+  }
   ctx.fillStyle=p.floor;ctx.fillRect(-16,-7,32,14);
   ctx.strokeStyle=p.ink;ctx.fillStyle=p.ink;
   for(const x of [-16,13])ctx.fillRect(x,-9,3,18);

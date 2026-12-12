@@ -1,3 +1,4 @@
+import {widen} from './passage-width.js';
 import {nearRift,spanRoute} from './rift.js';
 import {clone,key,neighbors,unkey} from './random.js';
 import {route,doorAt,openYard} from './geometry.js';
@@ -137,15 +138,16 @@ function reconnect(d,room){
     try{c.path=route(center(a),end,width,height,blocked,existing);}
     catch{throw new Error('No clear route to the remaining rooms. Leave a wider gap.');}
     for(const p of c.path)if(!owners.has(at(p)))existing.add(at(p));
+    widen(d,c,c.width??1,owners);
     if(!b)continue;
-    c.shoulders=[];c.doors=[];
+    c.doors=[];
     for(let i=1;i<c.path.length;i++){
       const p=c.path[i-1],q=c.path[i];
       if(owners.get(at(p))!==owners.get(at(q)))c.doors.push(doorAt(p,q));
     }
     if(c.doors.length>10)throw new Error('The new passage crosses too many walls. Try a smaller move.');
     if(enclosure&&c.outdoor===false&&c.path.filter(p=>!owners.has(at(p))).length>7){
-      c.outdoor=true;c.benefit='A path through the yard joins the buildings.';
+      c.outdoor=true;c.shoulders=[];c.benefit='A path through the yard joins the buildings.';
     }
   }
 }

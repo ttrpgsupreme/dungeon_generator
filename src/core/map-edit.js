@@ -1,7 +1,8 @@
+import {widen} from './passage-width.js';
 import {spanRoute} from './rift.js';
 import {updateFloodRooms} from './generator.js';
 import {clone,key,neighbors} from './random.js';
-import {route,doorAt,mouthsOf,openYard,wallSegments,edgeKey} from './geometry.js';
+import {doorways,route,doorAt,mouthsOf,openYard,wallSegments,edgeKey} from './geometry.js';
 import {validateDungeon,reachable} from './validation.js';
 import {refit} from './relocate.js';
 
@@ -36,8 +37,28 @@ export function layout(d,level){
 
 export function doorTypes(d,level){
   return new Map(wallSegments(d,level).filter(s=>s.door).map(s=>[
-    edgeKey(s.a,s.b),s.door===2?'secret':s.locked?'locked':'normal'
+    s.thresholdEdge??edgeKey(s.a,s.b),s.door===2?'secret':s.locked?'locked':'normal'
   ]));
+}
+
+export function setDoorCount(model,id,side,count){
+  const d=clone(model),c=find(d,id);
+  if(!c)throw new Error('Select a passage.');
+  const {paths}=layout(d,c.level);
+  const end=paths.find(p=>p.c===c).ends.find(m=>m.side===side);
+  const span=end&&doorways(d,c.level).get(end.edge);
+  if(!span)throw new Error('Choose a building wall.');
+  if(count!==null&&(!Number.isInteger(count)||count<1||count>span.slots.length))
+    throw new Error('There is not enough straight wall for that many doors.');
+  for(const {c:link,ends} of paths)for(const m of ends)if(m.edge===end.edge){
+    if(count===null){
+      if(link.doorCounts){
+        delete link.doorCounts[m.side];
+        if(!Object.keys(link.doorCounts).length)delete link.doorCounts;
+      }
+    }else (link.doorCounts??={})[m.side]=count;
+  }
+  return checked(d);
 }
 
 export function setDoor(model,id,side,choice){
@@ -104,7 +125,7 @@ export function freeTiles(d,id,index){
 
 export function placeItem(d,id,index,x,y,turn=false){
   const r=d.rooms.find(r=>r.id===id),a={...r.assets[index]};
-  if(turn)a.rotation=(a.rotation+90)%360;
+  if(turn)a.rotation=(a.rotation+(turn===-1?270:90))%360;
   const wide=a.span===2,horizontal=!!a.vertical!==(a.rotation%180===0);
   const snap=(v,even)=>even?Math.round(v):Math.floor(v)+.5;
   a.x=snap(x,wide&&horizontal);a.y=snap(y,wide&&!horizontal);
@@ -204,6 +225,19 @@ export function planPath(d,graph,id,change){
   return {a,b,path,middle};
 }
 
+export function setPathWidth(model,id,width){
+  const d=clone(model),c=find(d,id);
+  if(!c)throw new Error('Select a path on this floor.');
+  widen(d,c,width);
+  if(width>1&&(!d.levels[c.level].enclosure||c.outdoor===false)&&!c.shoulders.length)
+    {
+      const spans=doorways(d,c.level),owners=layout(d,c.level).owners;
+      if(!mouthsOf(c,owners).some(m=>spans.get(m.edge)?.slots.length>1))
+        throw new Error('No space to widen this passage. Move its bend or separate the rooms.');
+    }
+  return checked(d);
+}
+
 export function editPath(model,id,change){
   const d=clone(model),c=find(d,id),graph=layout(d,c.level);
   const {a,b,path,middle}=planPath(d,graph,id,change);
@@ -223,6 +257,7 @@ export function editPath(model,id,change){
       c.outdoor=true;c.benefit='A path through the yard joins the buildings.';
     }
   }
+  widen(d,c,c.width??1,graph.owners);
   for(const r of graph.rooms)if(r.id===a.id||r.id===b?.id)refit(d,r);
   return checked(d);
 }

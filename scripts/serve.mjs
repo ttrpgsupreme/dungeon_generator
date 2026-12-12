@@ -13,5 +13,5 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(200,{'Content-Type':mime[path.extname(target)]??'application/octet-stream','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});res.end(await readFile(target));
   }catch{res.writeHead(404);res.end('Not found');}
 });
-server.listen(Number(process.env.PORT)||4173,'127.0.0.1',()=>console.log(`Dungeon Architect: http://127.0.0.1:${server.address().port}`));
+server.listen(Number(process.env.PORT)||4173,'127.0.0.1',()=>console.log(`Delve Forge: http://127.0.0.1:${server.address().port}`));
 server.on('error',error=>{console.error(error.message);process.exitCode=1;});

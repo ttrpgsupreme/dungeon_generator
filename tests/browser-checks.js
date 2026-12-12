@@ -14,18 +14,30 @@ const click=async selector=>{fixture.querySelector(selector).click();await settl
 try{
   const editor=await mountEditor(fixture,{initialModel:generateDungeon(),storageKey:'dungeon-architect:browser-tests'});await settled();
   assert(fixture.querySelectorAll('.da-room-list button').length===20,'Editor creates 20 room entries.');
+  const firstKey=()=>editor.model.rooms.find(r=>r.number===1);
+  assert(fixture.querySelector('.da-room-list button').dataset.room===firstKey().id&&firstKey().id===editor.model.entrances[0].roomId,'The key starts at the western entrance.');
   const canvas=fixture.querySelector('.da-map'),viewport=fixture.querySelector('.da-map-viewport');
   assert(canvas.width>1000 && canvas.getBoundingClientRect().width<=viewport.clientWidth,'Initial map fits the viewport after illustrations finish loading.');
   const initialWidth=canvas.getBoundingClientRect().width;
   await click('[data-action="zoom-in"]');
   assert(canvas.getBoundingClientRect().width>initialWidth,'Zoom survives scrollbar changes.');
   await click('[data-action="fit"]');
+  const beforePan=canvas.getBoundingClientRect();
+  const px=beforePan.left+beforePan.width*.4,py=beforePan.top+beforePan.height*.5;
+  for(const [type,dx] of [['pointerdown',0],['pointermove',32],['pointerup',32]])
+    viewport.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:21,clientX:px+dx,clientY:py}));
+  const panned=canvas.getBoundingClientRect();
+  assert(Math.abs(panned.left-beforePan.left-32)<1,'Dragging a fitted map pans it.');
+  viewport.dispatchEvent(new WheelEvent('wheel',{clientX:px,clientY:py,deltaY:-100,cancelable:true}));
+  const zoomed=canvas.getBoundingClientRect();
+  assert(zoomed.width>panned.width&&Math.abs((px-panned.left)*zoomed.width/panned.width+zoomed.left-px)<1,'Wheel zoom stays under the pointer.');
+  await click('[data-action="fit"]');
   await click('[data-side="rooms"]');
   const search=fixture.querySelector('.da-search');
   search.value='03';search.dispatchEvent(new Event('input'));
   assert(fixture.querySelectorAll('.da-room-list button:not([hidden])').length===1,'Room search filters by number.');
   await click('.da-room-list button:not([hidden])');
-  assert(!fixture.querySelector('.da-inspector').hidden&&fixture.querySelector('[name="name"]').value===editor.model.rooms[2].name,'Selecting a result opens the right key.');
+  assert(!fixture.querySelector('.da-inspector').hidden&&fixture.querySelector('[name="name"]').value===editor.model.rooms.find(r=>r.number===3).name,'Selecting a result opens the right key.');
   await click('[data-side="rooms"]');
   search.value='';search.dispatchEvent(new Event('input'));
   await click('.da-room-list button');
@@ -57,9 +69,9 @@ try{
   assert(stops.length>=2&&stops.length===fixture.querySelectorAll('.da-topology g.on-route').length&&stops[stops.length-1].dataset.room===destination.value,'Route highlights follow the chosen destination.');
   await click('[data-tab="map"]');
   fixture.querySelector('.da-room-form [name="name"]').value='Browser edited room';fixture.querySelector('.da-room-form').requestSubmit();await settled();
-  assert(editor.model.rooms[0].name==='Browser edited room'&&editor.model.rooms[0].locked,'Saving a room edits its model and locks it.');
-  await click('[data-action="undo"]');assert(editor.model.rooms[0].name!=='Browser edited room','Undo restores the original room.');
-  await click('[data-action="redo"]');assert(editor.model.rooms[0].name==='Browser edited room','Redo restores the saved edit.');
+  assert(firstKey().name==='Browser edited room'&&firstKey().locked,'Saving a room edits its model and locks it.');
+  await click('[data-action="undo"]');assert(firstKey().name!=='Browser edited room','Undo restores the original room.');
+  await click('[data-action="redo"]');assert(firstKey().name==='Browser edited room','Redo restores the saved edit.');
   fixture.querySelector('.da-config [name="rooms"]').value='15';fixture.querySelector('.da-config [name="levels"]').value='3';fixture.querySelector('.da-config [name="theme"]').value='cavern';fixture.querySelector('.da-config').requestSubmit();await settled();
   assert(editor.model.rooms.length===15&&editor.model.levels.length===3,'Generation creates the requested three-floor cavern.');
   fixture.querySelector('.da-floor-select').value='2';fixture.querySelector('.da-floor-select').dispatchEvent(new Event('change',{bubbles:true}));await settled();
@@ -123,7 +135,21 @@ try{
       surface.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:9,clientX:rect.left+(x+2)*unit,clientY:rect.top+(y+2)*unit}));
     await settled();
   };
+  await click('button[data-work="edit"]');
   await click('[data-action="paths"]');
+  assert(fixture.querySelector('.da-inspector').hidden&&fixture.querySelector('.df-object-list button'),'Paths replaces room details with a passage index.');
+  await click('.df-object-list button');
+  assert(fixture.querySelector('[data-end=a]'),'Choosing a path exposes its door controls.');
+  await click('[data-action="fit"]');
+  const countPicker=()=>fixture.querySelector('[data-door-count=a]');
+  assert(countPicker().options.length===4,'The 15 ft road defaults to three doors.');
+  countPicker().value='2';countPicker().dispatchEvent(new Event('change',{bubbles:true}));await settled();
+  assert(fort.model.connections[0].doorCounts.a===2&&countPicker().value==='2','An end can be limited to two doors.');
+  await click('[data-action="undo"]');
+  await click('.df-object-list button');
+  await click('[data-width="4"]');
+  assert(fort.model.connections[0].width===4&&fixture.querySelector('[data-width="4"]').getAttribute('aria-pressed')==='true','Inspector changes road width to 20 feet.');
+  await click('[data-action="undo"]');
   await dragMap([17,25.5],[8,22.5]);
   assert(fort.model.connections[0].doors[0].a.join()==='8,22','Dragging an endpoint changes the actual wall cut.');
   const chooseDoor=async value=>{
@@ -139,6 +165,27 @@ try{
   assert(fort.model.connections[0].path.some(p=>p.join()==='18,22'),'Dragging a path line moves its bend.');
   await click('[data-action="undo"]');
   await click('[data-action="items"]');
+  const filter=fixture.querySelector('.df-objects input');
+  filter.value='Room 1 ';filter.dispatchEvent(new Event('input'));
+  await click('.df-object-list button');
+  assert(fixture.querySelectorAll('.df-step button').length===4&&fixture.querySelector('[data-rotate]'),'Items expose precise movement and rotation.');
+  await click('[data-action="fit"]');
+  const asset=originalPlan.rooms[0].assets.findIndex(a=>a.span!==2);
+  const chooseAsset=()=>click('.df-object-list [data-entry="'+asset+'"]');
+  await chooseAsset();
+  const sizeBefore=map.getBoundingClientRect().width;
+  for(const deltaY of [-100,100]){
+    surface.dispatchEvent(new WheelEvent('wheel',{ctrlKey:true,deltaY,cancelable:true,bubbles:true}));await settled();
+    const start=originalPlan.rooms[0].assets[asset].rotation;
+    assert(fort.model.rooms[0].assets[asset].rotation===(start+(deltaY<0?90:0))%360&&sizeBefore===map.getBoundingClientRect().width,'Ctrl-scroll rotates the selected item without zooming.');
+  }
+  surface.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
+  assert(!fixture.querySelector('[data-rotate]'),'Right-click deselects the item.');
+  await chooseAsset();
+  surface.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  assert(!fixture.querySelector('[data-rotate]'),'Escape deselects the item.');
+  await click('[data-action="undo"]');await click('[data-action="undo"]');
+  await click('[data-action="fit"]');
   await dragMap([26.5,13],[26.5,11]);
   assert(fort.model.rooms[0].assets[0].y===11,'A two-square locker moves without moving its room.');
   const furnished=fort.model;
@@ -149,6 +196,7 @@ try{
   await click('[data-action="undo"]');
   await click('[data-action="move"]');
   assert(JSON.stringify(fort.model)===JSON.stringify(originalPlan),'Undo restores the complete pre-edit map.');
+  await click('.da-room-list [data-room="'+originalPlan.rooms[0].id+'"]');
   const unlit=map.toDataURL();
   await click('[data-action="lights"]');
   assert(unlit!==map.toDataURL()&&fixture.querySelector('.da-edit-layer circle'),'Light preview changes the actual map.');
@@ -184,7 +232,9 @@ try{
   pointer('pointerdown',apt.cx);pointer('pointermove',vault.cx-6);
   assert(fixture.querySelectorAll('.da-ghost path').length===4,'Dragging over a room previews the union.');
   pointer('pointerup',vault.cx-6);await settled();
-  assert(fort.model.rooms.length===11&&fort.model.rooms[0].shape==='joined','Dropping combines two rooms.');
+  assert(fixture.querySelector('.df-join').open&&fort.model.rooms.length===12,'Overlapping rooms asks before combining them.');
+  await click('[data-join]');
+  assert(fort.model.rooms.length===11&&fort.model.rooms[0].shape==='joined','Confirming combines two rooms.');
   await click('[data-action="undo"]');
   assert(JSON.stringify(fort.model)===JSON.stringify(old),'Undo restores both rooms and all connections.');
   await click('[data-action="redo"]');
