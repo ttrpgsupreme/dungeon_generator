@@ -49,6 +49,10 @@ try{
   await click('[data-tab="assets"]');assert(fixture.querySelectorAll('.da-asset-grid figure').length>=65,'The extended symbol catalogue is available.');
   assert(fixture.querySelectorAll('[data-look="iconSet"]').length===8,'Eight furnishing sets available.');
   assert(fixture.querySelectorAll('[data-look="doorStyle"]').length===7,'Six door styles and automatic matching available.');
+  const finishes=[...fixture.querySelectorAll('[data-look="wallStyle"] canvas')];
+  assert(new Set(finishes.map(c=>c.toDataURL())).size===12,'Twelve distinct wall samples are available.');
+  await click('[data-look="wallStyle"][data-choice="knot"]');
+  assert(editor.model.settings.wallStyle==='knot'&&JSON.stringify(editor.model.rooms)===originalRooms,'Changing walls preserves rooms.');
   for(const choice of fixture.querySelectorAll('[data-look="iconSet"]')){
     await click('[data-choice="'+choice.dataset.choice+'"]');
     assert(editor.model.settings.iconSet===choice.dataset.choice&&JSON.stringify(editor.model.rooms)===originalRooms,'Switching to '+choice.dataset.choice+' preserves all rooms.');
@@ -83,6 +87,16 @@ try{
   await renderMap(player,editor.model,0,{cell:12,gm:false});assert(labels.length===0,'Player rendering contains no room numbers or secret-door letters.');
   let fingerprints=[];for(let i=0;i<2;i++){await renderMap(player,editor.model,0,{cell:12,gm:false});fingerprints.push(player.toDataURL());}
   assert(fingerprints[0]===fingerprints[1],'Player map pixels are deterministic.');
+  const crowded=generateDungeon({seed:'crowd',theme:'monastery',condition:'garrison',rooms:6});
+  const crowdedHall=crowded.rooms.filter(r=>r.level===0).sort((a,b)=>b.cells.length-a.cells.length)[0];
+  const bench={type:'bench',x:crowdedHall.cx+1,y:crowdedHall.cy+.5,scale:.59,rotation:90,vertical:true,span:2};
+  crowdedHall.assets=[bench];
+  const underBench=[];
+  for(const grid of [false,true]){
+    await renderMap(player,crowded,0,{cell:24,gm:false,grid});
+    underBench.push(ctx.getImageData((bench.x+2)*24-4,(bench.y+2)*24-8,8,16).data);
+  }
+  assert(underBench[0].every((n,i)=>n===underBench[1][i]),'Grid lines cannot show through a rotated two-tile item.');
   await renderMap(player,editor.model,0,{cell:12,gm:true});assert(labels.length>0,'GM rendering includes the private room-key layer.');
   // Compare illustration alone on the exact same geometry and furniture.
   const sample=generateDungeon({seed:'Wash',theme:'tower',rooms:5});
@@ -200,6 +214,10 @@ try{
   const unlit=map.toDataURL();
   await click('[data-action="lights"]');
   assert(unlit!==map.toDataURL()&&fixture.querySelector('.da-edit-layer circle'),'Light preview changes the actual map.');
+  const dark=fixture.querySelector('[aria-label="Scene darkness"]'),litPreview=map.toDataURL();
+  dark.value='32';dark.dispatchEvent(new Event('input',{bubbles:true}));
+  dark.dispatchEvent(new Event('change',{bubbles:true}));await settled();
+  assert(fort.model.levels[0].darknessLevel===.32&&map.toDataURL()!==litPreview,'Scene darkness updates the lit floor.');
   await click('[data-add-light]');
   await dragMap([26.5,11.5],[26.5,11.5]);
   assert(fort.model.lightEdits?.length===1,'A torch can be placed from the map.');
@@ -217,6 +235,7 @@ try{
     cursor=start+size;
   }
   const sceneJSON=JSON.parse(decoder.decode(entries.get('floor-1.json')));
+  assert(sceneJSON.environment.darknessLevel===.32,'Foundry ZIP preserves the selected scene darkness.');
   assert(sceneJSON.lights.length&&sceneJSON.walls.length&&sceneJSON.regions.length===12&&entries.get(sceneJSON.levels[0].background.src)[0]===137,'Foundry ZIP contains scene geometry, lights and a matching PNG.');
   const parsed=await readBundle(bundle.blob);
   const [created]=await importFloors(parsed,{

@@ -7,14 +7,14 @@ const groups={
   Sanctums:'monastery temple cult crypt catacomb library tower alchemy',
   Holds:'castle fortress watch prison palace',
   Wilds:'caves cavern glacier basalt tide',
-  Dens:'spider dragon troll hideout',
+  Dens:'spider dragon troll wolf kobold basilisk ghoul hideout',
   Trades:'mine foundry sewer brewery inn'
 };
 const environments={
   'Above ground':'monastery palace temple tower castle inn watch library',
   Underground:'crypt catacomb cult prison fortress mine sewer hideout',
   Caverns:'caves cavern glacier basalt tide',
-  Lairs:'spider troll dragon',
+  Lairs:'spider troll dragon wolf kobold basilisk ghoul',
   Workshops:'alchemy brewery foundry'
 };
 const paths={

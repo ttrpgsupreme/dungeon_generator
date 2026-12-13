@@ -1,6 +1,6 @@
 import {editIndex,editEntries} from './edit-index.js';
 import {itemName} from '../content/item-names.js';
-import {changeLight,lightsFor,presets} from '../core/lighting.js';
+import {changeLight,lightsFor,presets,darknessFor} from '../core/lighting.js';
 import {floorSet,doorways} from '../core/geometry.js';
 import {layout,editPath,setPathWidth,setDoorCount,planPath,setDoor,doorTypes,removeItem,moveItem,placeItem,footprint,freeTiles} from '../core/map-edit.js';
 import {openYard} from '../core/geometry.js';
@@ -140,6 +140,23 @@ export function mapTools(root,{read,floor,save,status,focus}){
       row.append(zoom,reset);zoom.onclick=()=>focus(entry.bounds);reset.onclick=clear;
     }
     if(mode==='lights'){
+      const label=add('label',''),slider=document.createElement('input');
+      slider.type='range';slider.min='0';slider.max='100';slider.step='1';
+      slider.value=Math.round(darknessFor(model.levels[level])*100);
+      slider.setAttribute('aria-label','Scene darkness');
+      slider.style.cssText='width:100%;accent-color:#d6ad66;cursor:pointer';
+      const title=document.createElement('span');
+      label.style.display='block';label.append(title,slider);
+      slider.oninput=()=>title.textContent='Scene darkness · '+slider.value+'%';
+      slider.oninput();
+      slider.onchange=()=>{
+        const value=slider.valueAsNumber/100;
+        save(()=>{
+          const next=structuredClone(model);
+          next.levels[level].darknessLevel=value;
+          return model=next;
+        },'Scene darkness updated for this floor.');
+      };
       const light=lights.find(l=>l.id===selectedLight);
       const place=add('button',adding?'Cancel placement':'+ Add light');
       place.dataset.addLight='true';

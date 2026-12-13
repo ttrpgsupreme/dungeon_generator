@@ -90,12 +90,13 @@ export const forms={
   tower:[['Cross towers','cross'],['Satellite ring','ring'],['Paired spires','twin']],
   caves:[['Stream branches','branch'],['Fracture network','fracture'],['Braided passages','braid']],
   cavern:[['Flooded shelves','terrace'],['Root colonies','cluster'],['Old quarry beds','fracture']],
-  castle:[['Ridge keep','ridge'],['Gate bailey','bailey'],['Twin wards','wards']],
+  castle:[['Ridge keep','ridge'],['Gate bailey','bailey'],['Twin wards','wards'],['Great keep','keep'],['Concentric castle','concentric']],
   watch:[['Road station','ridge'],['Muster green','bailey'],['Patrol compounds','wards']]
 };
 
 export function formFor(settings,level){
-  const choices=forms[settings.theme];
+  const explicitKeep=settings.theme==='castle'&&!level&&settings.keepShape&&settings.keepShape!=='auto'&&(!settings.planForm||settings.planForm==='auto');
+  const choices=explicitKeep?forms.castle.filter(([,style])=>style==='keep'||style==='concentric'):forms[settings.theme];
   const [name,style,changes=[]]=choices.find(([name])=>name===settings.planForm)??rng(settings.seed+'/form/'+settings.theme+'/'+level).pick(choices);
   return {name,style,changes};
 }

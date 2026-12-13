@@ -55,7 +55,8 @@ const paving={granite:'granite slabs',flags:'flagstones',boards:'timber boards',
 const walls={cyclopean:'massive granite blocks',ashlar:'cut stone',brick:'brickwork',timber:'post and beam',rubble:'rubble masonry',rock:'raw rock'};
 export function architecture(theme){
   const [plan,floor,wall,alignment,spread,bends,bias]=specifications[theme];
-  return {plan,floor,wall,alignment,spread,bends,bias,description:plans[theme]+' · '+paving[floor]+' · '+walls[wall]};
+  const finish={wolf:'raw rock or rubble',kobold:'timber, brick or rock',basilisk:'granite, rubble or rock',ghoul:'brick, rubble or cut stone',dragon:'rock, granite blocks or cut stone',troll:'rock, timber or granite blocks',spider:'rock, brickwork or cut stone'}[theme]??walls[wall];
+  return {plan,floor,wall,alignment,spread,bends,bias,description:plans[theme]+' · '+paving[floor]+' · '+finish};
 }
 
 // Reserve an approach and major axes. Later rooms still compete for free
@@ -83,9 +84,25 @@ export function framework(plan,theme,count,random,style){
   }else if(plan==='bailey'){
     add(null,0,0,7,random.pick([7,9]),0);
     add(0,1,0,wide,13,2,'court');
-    add(1,1,0,deep,11,1);
+    const block=style==='keep'||style==='concentric';
+    add(1,1,0,deep,11,1,block?'keep':undefined);
     const tower=random.pick([7,9]);
     anchors[0].w=tower;
+    if(block){
+      // Two ranges with a three-square cross gallery. Small sites spend
+      // their last rooms on the keep before adding flanking towers.
+      const wingHeight=random.pick([7,9]);
+      if(count>=7)for(const side of [wing,-wing])add(0,0,side,tower,tower,side===wing?3:4,'tower');
+      const second=anchors.length;
+      add(2,1,0,style==='keep'?wide:9,11,count>=7?5:3,'keep');
+      add(2,0,wing,deep,wingHeight,count>=7?6:4,'keep');
+      add(second,0,wing,anchors[second].w,wingHeight,undefined,'keep');
+      if(style==='concentric'||random()<.55){
+        add(2,0,-wing,deep,wingHeight,undefined,'keep');
+        add(second,0,-wing,anchors[second].w,wingHeight,undefined,'keep');
+      }
+      return anchors;
+    }
     for(const side of [wing,-wing])add(0,0,side,tower,tower,side===wing?3:4,'tower');
     // A rear residential range, a transverse hall, or a compact keep.
     // Leave an open side to the bailey on the longer plans.
@@ -105,11 +122,11 @@ export function framework(plan,theme,count,random,style){
       for(const side of [wing,-wing])add(2,0,side,tower,tower);
     }
   }else if(wilderness[theme]){
-    const den=['troll','dragon','spider'].includes(theme);
+    const den=['troll','dragon','spider','wolf','kobold','basilisk','ghoul'].includes(theme);
     const linear=['branch','fracture'].includes(style);
     const split=style==='braid';
     const size=theme==='dragon'?15:theme==='spider'?13:wide;
-    const mouth={glacier:[5,11],basalt:[13,7],tide:[11,9],dragon:[9,9],troll:[7,7],spider:[7,5]};
+    const mouth={wolf:[7,5],kobold:[5,7],basilisk:[11,7],ghoul:[7,7],glacier:[5,11],basalt:[13,7],tide:[11,9],dragon:[9,9],troll:[7,7],spider:[7,5]};
     add(null,0,0,...mouth[theme],0);
     // Small maps still have a landmark. On larger maps approach it through
     // a worked passage, and shelter the resting chamber behind it.

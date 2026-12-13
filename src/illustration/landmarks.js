@@ -1,3 +1,6 @@
+import {riverCourse} from './river.js';
+import {haulageLine,railSamples} from '../core/railway.js';
+import {symbol,setFor} from './symbols.js';
 import {rng,key} from '../core/random.js';
 
 const pigments={
@@ -170,7 +173,7 @@ export function drawLandmark(ctx,d,r,p,mono){
         dot(...polar(t,.86),.028,ink);
       });
       disk(0,0,.23,paper);disk(0,0,.12,ink);
-      if(k==='turntable')for(const s of [-.17,.17]){
+      if(k==='turntable'&&d.settings.theme!=='mine')for(const s of [-.17,.17]){
         line([[-long,s],[long,s]],ink,.09);line([[-long,s],[long,s]],paper,.03);
       }
       break;
@@ -281,23 +284,24 @@ export function drawLandmark(ctx,d,r,p,mono){
 
 // Use actual corridor centre lines for the working routes, never a straight
 // line between room centres. Concealed passages keep their ordinary finish.
-export function drawWorks(ctx,d,level,p,mono){
+export function drawWorks(ctx,d,level,p,mono,floor,lights=[]){
   const theme=d.settings.theme;
   const rail=theme==='mine',water=theme==='sewer';
   if(!level.rift&&!rail&&!water)return;
   const rooms=new Map(d.rooms.filter(r=>r.level===level.index).map(r=>[r.id,r]));
   const occupied=new Set([...rooms.values()].flatMap(r=>r.cells.map(q=>key(...q))));
   const seen=new Set();
+  const river=level.rift?.river?riverCourse(d,level):null;
   ctx.save();ctx.globalAlpha=.76;
   for(const link of [...d.connections,...d.entrances]){
     if(!link.path||link.level!==level.index||link.kind==='secret')continue;
     const uses=[link.a,link.b,link.roomId].map(id=>rooms.get(id)?.purpose??'');
-    const service=rail?/Extraction|Sorting|Haulage|Smelter|Ore Vault|Shift Office/:/Outfall|Sluice|Tank|Basin|Filter|Storm Drain/;
-    const working=(rail||water)&&uses.every(name=>!name||service.test(name));
+    const working=water&&uses.every(name=>!name||/Outfall|Sluice|Tank|Basin|Filter|Storm Drain/.test(name));
     for(let j=1;j<link.path.length-1;j++){
       const q=link.path[j],id=key(...q);
       if(occupied.has(id))continue;
-      const bridge=level.rift&&Math.abs(q[level.rift.axis]-level.rift.at)<=4;
+      const bridge=river?Math.abs(q[river.axis]+.5-river.center(q[1-river.axis]+.5))<=river.radius(q[1-river.axis]+.5)+1.2:
+        level.rift&&Math.abs(q[level.rift.axis]-level.rift.at)<=4;
       if(!bridge&&!working)continue;
       const a=link.path[j-1],b=link.path[j+1];
       const dx=q[0]-a[0],dy=q[1]-a[1],ex=b[0]-q[0],ey=b[1]-q[1];
@@ -305,22 +309,46 @@ export function drawWorks(ctx,d,level,p,mono){
       const path=v=>[point(-.5,v),point(0,v),[q[0]+.5+ex*.5-v*ey,q[1]+.5+ey*.5+v*ex]];
       if(bridge&&!seen.has(id)){
         seen.add(id);
-        const wood=rail||theme==='hideout',root=theme==='cavern';
+        const wood=river||rail||theme==='hideout',root=theme==='cavern';
         if(wood||root||water||theme==='fortress'){
           for(const t of [-.32,0,.32]){
-            const ends=[point(t,-.41),point(t,.41)];
+            const half=river&&level.enclosure?Math.max(.72,(link.width??1)/2):.41;
+            const ends=[point(t,-half),point(t,half)];
             stroke(ctx,ends,p.ink,.31);stroke(ctx,ends,mono?p.faint:wood?'#b98b5c':root?'#79875b':p.faint,.26);
           }
         }
         if(root)for(const s of [-1,1])stroke(ctx,[point(-.5,.15*s),point(0,.29*s),point(.5,.15*s)],p.ink,.061);
       }
-      if(!working||water&&bridge)continue;
-      if(rail){
-        for(const t of [-.28,.28])stroke(ctx,[point(t,-.34),point(t,.34)],mono?p.ink:'#845632',.115);
-        for(const side of [-.195,.195])stroke(ctx,path(side),p.ink,.069);
-      }else{
+      if(working&&!bridge){
         stroke(ctx,path(0),p.ink,.49);stroke(ctx,path(0),mono?p.faint:'#719485',.38);
         stroke(ctx,[point(-.28,-.05),point(.04,.02)],p.floor,.04);
+      }
+    }
+  }
+  if(rail){
+    const samples=railSamples(haulageLine(d,level.index),d.entrances.find(e=>e.level===level.index),floor);
+    if(samples.length>1){
+      const offset=({x,y,angle},s)=>[x-Math.sin(angle)*s,y+Math.cos(angle)*s];
+      ctx.globalAlpha=.94;
+      for(let i=2;i<samples.length;i+=5){
+        const s=samples[i];
+        stroke(ctx,[offset(s,-.47),offset(s,.47)],mono?p.ink:'#805738',.13);
+      }
+      for(const side of [-.26,.26]){
+        const line=samples.map(s=>offset(s,side));
+        stroke(ctx,line,p.ink,.105);stroke(ctx,line,mono?p.floor:'#c3b9a4',.034);
+      }
+      let last=-100;
+      for(let i=20;i<samples.length-15;i+=5){
+        const {x,y,angle}=samples[i];
+        if(i-last<135||lights.some(l=>l.fixture.symbol&&Math.hypot(l.x-x,l.y-y)<1.28)||occupied.has(key(Math.floor(x),Math.floor(y)))||
+          level.rift&&Math.abs([x,y][level.rift.axis]-level.rift.at)<5||
+          samples.slice(i-12,i+13).some(s=>s.angle!==angle||occupied.has(key(Math.floor(s.x),Math.floor(s.y)))))continue;
+        ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(1.45,1.12);
+        // Keep the sleepers and rails behind the cart even with translucent ink.
+        ctx.globalAlpha=1;
+        symbol(ctx,'orecart',setFor(d.settings),p);ctx.restore();
+        last=i;
       }
     }
   }

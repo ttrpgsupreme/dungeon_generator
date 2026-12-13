@@ -35,6 +35,10 @@ Saving room edits protects the room from content regeneration. Undo and redo inc
 
 ## Doors, lighting and Foundry exports
 
+Choose **Walls** in the Style panel to change the finish across floors. **Match location** restores the generated material. The symbol catalogue shows all twelve finishes side by side. The castle's outer defences have a separate setting.
+
+In **Lights**, adjust **Scene darkness** separately for each floor. The slider runs from daylight at 0% to full darkness at 100%. The default is 78%. The preview and Foundry export use the same setting.
+
 With **GM key** enabled, open **Paths** and select a doorway dot. Set A and B separately to Normal, Secret, Locked or No door. Shared cuts update together. A yard has no wall to attach a door to. An intentional lock or secret on a required route can leave players dependent on finding it.
 
 Choose **Lights** to inspect the automatic sources. Select one to change its preset, colour or bright and dim radii in feet. Drag a source to move it. Choose **Add light** and click a walkable square to add a torch. **Glow** previews lighting and includes it in PNGs. Room details and GM journals count square centres in bright, dim and dark areas with doors closed. The preview approximates light coverage without simulating token vision.
@@ -71,11 +75,16 @@ Background images use the configured v14 `FilePicker.implementation.uploadPersis
 
 - Deterministic string seeds with independent geometry, content, adventure and illustration streams.
 - 5–150 rooms, 1–3 floors, 1–3 surface entrances, three exploration complexity settings.
-- 27 site types with 81 layout families, 24 current conditions, four map finishes and eight icon sets.
+- 31 site types with 95 layout families, 24 current conditions, four map finishes and eight icon sets.
+- Monster dens include dire wolves, kobolds, basilisks, ghouls, spiders, trolls and dragons. Floor and wall materials vary by seed and floor. Dragon lairs have one Hoard Vault on the final floor, as far as possible from the nearest entrance along public routes.
+- Mines generate three-square haulage passages with narrow trestles at crossings. Each floor traces a continuous rail line from the entrance or stair landing through public routes. Carts park on straight stretches.
+- In **Great keep** and **Concentric castle**, choose a rectangular, round or octagonal keep. Each chamber remains editable. The inner curtain of a concentric castle follows the selected outline.
 - [100 new map symbols](docs/Field-Guide.png) bring the catalogue to 170. Search by name or select **On this map** to see the items placed across all floors.
 - [Cave and den studies](docs/Cave-Terrain.png) show the six new sites. Choose **Natural formations** or **Monster dens** in the site category picker. Choose **All sites** to browse the full list.
 
-[Underground crossings](docs/Crossings.png) vary by site. Limestone caves, fungal caverns, mines, dwarven holds, sewers, smugglers’ hideouts, glacier caves, lava tubes and tidal grottoes each have a one-in-three chance per floor to split across a major channel when space permits. The seed determines the split. Bridges follow the actual passage routes. Local terrain such as melt pools and obsidian shelves can appear on either type of floor. Local patches are illustrated terrain. The GM decides their movement costs and effects.
+On eligible surface maps, **Winding river** can vary with the seed, run along the approach, or pass through the site. **Through the site** reserves two banks before placing the buildings and routing bridges. Cave rivers use the same bank and bridge planning. The generator can fall back to a riverside approach if there is no space to split the map.
+
+[Underground crossings](docs/Crossings.png) vary by site. Other features such as crevasses, lava channels, ravines and inlets have their own generation rules. Bridges follow passage routes. The GM decides the movement costs and effects of illustrated terrain.
 
 See [workshops and underground chambers](docs/Workshop-Features.png) and [halls, courts and dens](docs/Hall-Features.png) for the 69 room features. The generator chooses one per eligible floor, sometimes two on floors with ten or more rooms. Open Details for the matching interaction. Choose Antique parchment to see the coloured artwork.
 - Connected rectangular, octagonal, rounded and asymmetric cavern rooms; A* corridors; public spanning routes; loops, secret doors, locked connections and shortcuts.

@@ -43,6 +43,62 @@ export const wilderness={
       ['Crab Shelf','shells kelp'],['Tangled Mooring','rope anchor'],['Reef Garden','coral tidepool'],['Sunken Cargo','crate planks']
     ]
   },
+  wolf:{
+    name:'Dire wolf den',titles:'Greyfang Hollow|The Winter Pack',
+    forms:['Hunting run','Pack hollows','Crossing scent trails'],
+    hint:'Packed trails lead to sheltered beds, a bone hollow and a hidden nursery',
+    floor:'earth',spread:5,resource:'the silver collar',teams:'Greyfang Pack|Winter Trappers',
+    truth:'The pack guards the children who fled the trapping camp.',
+    clues:'A small boot lies among the pelts.|Tiny footsteps follow a wolf trail.|A trapper recognises a lost mitten.',
+    rooms:[
+      ['Scent Ridge','talons rock'],['Pack Hearth','pelt straw ribs'],['Rutted Run','bones talons'],
+      ['Bone Midden','ribs tusk skull'],['Pup Hollow','straw pelt'],['Watering Hole','reeds rock'],
+      ['Winter Bed','pelt straw'],['Split Ledge','root rock'],['Kill Cache','offal ribs'],['Lookout Rock','talons rock'],
+      ['Old Earth','root bones'],['Sunning Shelf','pelt rock'],['Gnawing Pit','tusk bones'],['Matted Hollow','straw root']
+    ]
+  },
+  kobold:{
+    name:'Kobold burrow',titles:'The Brass Warren|Clatterdeep',
+    forms:['Ore run','Workshop hive','Escape loops'],
+    hint:'Timber shoring and salvaged plank floors link cramped workshops and bypass tunnels',
+    floor:'boards',spread:5,resource:'the clockwork seal',teams:'Brassclaw Tinkers|Ore Brokers',
+    truth:'The alarm network was built to signal a revolt against the overseer.',
+    clues:'The bells share a hidden pull cord.|A brass seal fits the master winch.|The shift ledger lists a secret muster.',
+    rooms:[
+      ['Bell Gate','bell shields'],['Gear Hall','winch ingots'],['Cart Run','orecart rock'],
+      ['Scrap Workshop','workbench mallet'],['Hatchery','straw basket'],['Lamp Store','lantern crate'],
+      ['Bracing Station','planks rope'],['Tool Niche','mallet crate'],['Smelting Pit','forge coals'],['Ore Lockup','ingots chest'],
+      ['Coin Counter','ledger coins'],['Bunk Nook','bedroll straw'],['Fungus Beds','caps basket'],['Escape Shaft','rope winch']
+    ]
+  },
+  basilisk:{
+    name:'Basilisk grotto',titles:'The Still Gallery|Calcite Maw',
+    forms:['Blind approach','Petrified gardens','Mirror passages'],
+    hint:'Fractured slate and fallen masonry surround a gallery of petrified intruders',
+    floor:'slate',spread:8,resource:'the polished shield',teams:'Stone Cutters|Mirror Wardens',
+    truth:'The statues guard the only spring that can reverse the petrification.',
+    clues:'A stone hand is turning pink.|A shield reflects a hidden pool.|A merchant offers silver for a flask of spring water.',
+    rooms:[
+      ['Shattered Portal','rock shields'],['Stone Menagerie','statue skull'],['Scale Trail','scales rock'],
+      ['Calcite Spring','crystal reeds'],['Basking Slab','scales talons'],['Blind Corner','statue rock'],
+      ['Petrified Camp','statue bedroll'],['Slough Pit','scales bones'],['Cracked Plinth','statue geode'],['Mirror Cache','shields chest'],
+      ['Chalk Gallery','stalagmite rock'],['Feeding Shelf','bones tusk'],['Stone Nursery','scales straw'],['Mineral Well','geode crystal']
+    ]
+  },
+  ghoul:{
+    name:'Ghoul warren',titles:'The Hollow Parish|Carrion Court',
+    forms:['Grave breach','Sepulchral cells','Ossuary maze'],
+    hint:'Broken brick vaults and worn flagstones give way to fresh grave tunnels',
+    floor:'flags',spread:6,resource:'the burial register',teams:'Pale Choir|Grave Robbers',
+    truth:'The choir returns a stolen name for each body left untouched.',
+    clues:'Fresh ink crosses out an epitaph.|A skull hums a forgotten hymn.|A sexton remembers two burials under one name.',
+    rooms:[
+      ['Grave Breach','skull root'],['Carrion Court','effigy ribs skull'],['Processional Crawl','bones candles'],
+      ['Ossuary','skull bones'],['Burial Niche','urn wreath'],['Feeding Trench','offal ribs'],['Defiled Shrine','shrine skull'],
+      ['Shroud Store','pelt basket'],['Marrow Pit','ribs bones'],['Grave Goods','urn coins'],['Lost Names','ledger candles'],
+      ['Mourning Bench','bench wreath'],['Bone Choir','skull urn'],['Root Cellar','root bones']
+    ]
+  },
   dragon:{
     name:'Dragon lair',titles:'The Gilded Maw|Smokepeak',
     forms:['Throat and vault','High roost','Split hoard'],
@@ -87,6 +143,6 @@ export const wilderness={
   }
 };
 export const wildSites=Object.entries(wilderness).map(([id,s])=>[
-  id,s.name,['dragon','spider','troll'].includes(id)?'Monster dens':'Natural formations','wild',
+  id,s.name,['dragon','spider','troll','wolf','kobold','basilisk','ghoul'].includes(id)?'Monster dens':'Natural formations','wild',
   s.titles,s.resource,s.teams,s.truth,s.clues,s.rooms.map(([label])=>label+':Stone Garden').join('|')
 ]);

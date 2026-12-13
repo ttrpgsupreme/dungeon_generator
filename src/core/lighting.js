@@ -1,8 +1,13 @@
+import {lightSites} from './light-sites.js';
 import {key,clone} from './random.js';
 import {floorSet,wallSegments} from './geometry.js';
 
 // A single source of truth for the map, key and exported ambient lights.
 // Coordinates are in map squares. Foundry radii are in feet.
+export function darknessFor(level){
+  return Number.isFinite(level.darknessLevel)?Math.max(0,Math.min(1,level.darknessLevel)):.78;
+}
+
 export const presets={
   torch:{name:'Torch',color:'#ffae53',bright:10,dim:25},
   candle:{name:'Candles',color:'#ffd694',bright:5,dim:15},
@@ -10,49 +15,19 @@ export const presets={
   lantern:{name:'Lantern',color:'#ffe1a1',bright:15,dim:30},
   arcane:{name:'Arcane',color:'#b18aff',bright:10,dim:30},
   frost:{name:'Cold glow',color:'#7ddcff',bright:10,dim:25},
+  ghost:{name:'Ghost light',color:'#90e6e3',bright:5,dim:20},
+  wisp:{name:'Magic wisp',color:'#bd9cff',bright:5,dim:25},
   spores:{name:'Foxfire',color:'#7df5ba',bright:5,dim:25}
 };
 
-function roomLight(d,r){
-  const fixtures={caldera:'hearth',fumarole:'hearth',lavaropes:'hearth',stewpot:'hearth',iceflower:'frost',spores:'spores',scrying:'arcane',firepit:'hearth',forge:'hearth',hearth:'hearth',brazier:'hearth',candles:'candle',lantern:'lantern',crystal:'frost',torch:'torch'};
-  const site=r.assets.find(a=>Object.hasOwn(fixtures,a.type));
-  const type=site?fixtures[site.type]:({haunted:'frost',ritual:'arcane',ice:'frost',overgrown:'spores',blighted:'spores',quartz:'arcane',cultists:'candle'})[d.settings.condition]||
-    (r.zone==='worship'?'candle':r.shape==='cave'?'frost':'torch');
-  const dist=([x,y])=>Math.hypot(x-r.cx,y-r.cy);
-  const target=Math.min(2,Math.floor(Math.min(r.w,r.h)/3));
-  const score=p=>Math.abs(dist(p)-target)+Math.abs(p[0]-r.cx)*.1;
-  const [x,y]=r.cells.reduce((best,p)=>score(p)<score(best)?p:best);
-  return {id:'room:'+r.id,level:r.level,x:site?.x??x+.5,y:site?.y??y+.5,type,...presets[type]};
-}
-
-export function lightsFor(d,level){
+export function lightsFor(d,level,walls=wallSegments(d,level),floor=floorSet(d,level)){
   const rooms=d.rooms.filter(r=>r.level===level);
   const cells=new Map(rooms.flatMap(r=>r.cells.map(p=>[key(...p),r.id])));
-  const sources=rooms.map(r=>roomLight(d,r)),at=p=>cells.get(key(Math.floor(p.x),Math.floor(p.y)));
-  for(const [i,r] of rooms.entries()){
-    const first=sources[i];
-    if(r.cells.length<45||!r.cells.some(([x,y])=>Math.hypot(x+.5-first.x,y+.5-first.y)>first.dim/5+1))continue;
-    const candidates=r.cells.filter(([x,y])=>Math.hypot(x+.5-first.x,y+.5-first.y)>=4);
-    if(!candidates.length)continue;
-    const score=([x,y])=>Math.abs(Math.hypot(x+.5-first.x,y+.5-first.y)-6)+.58*Math.hypot(x-r.cx,y-r.cy);
-    const [x,y]=candidates.reduce((a,b)=>score(b)<score(a)?b:a);
-    const type=['candle','hearth'].includes(first.type)?'torch':first.type;
-    sources.push({id:'extra:'+r.id,level,x:x+.5,y:y+.5,type,...presets[type]});
-  }
-  for(const c of [...d.connections,...d.entrances]){
-    if(c.level!==level||!c.path||c.kind==='secret')continue;
-    const run=c.path.filter(p=>!cells.has(key(...p)));
-    const n=Math.ceil(run.length/8);
-    for(let i=0;i<n;i++){
-      const [u,v]=run[Math.floor((i+.5)*run.length/n)],x=u+.5,y=v+.5;
-      if(sources.some(p=>!at(p)&&Math.hypot(x-p.x,y-p.y)<3))continue;
-      const type=c.outdoor?'lantern':'torch';
-      sources.push({id:'path:'+c.id+':'+i,level,x,y,type,...presets[type]});
-    }
-  }
+  const at=p=>cells.get(key(Math.floor(p.x),Math.floor(p.y)));
+  const {sites,fixture}=lightSites(d,level,rooms,cells,floor,walls,presets);
   const edits=(d.lightEdits??[]).filter(l=>l.level===level);
   const edited=new Map(edits.map(l=>[l.id,l]));
-  const floor=edits.length?floorSet(d,level):null;
+
   const result=[];
   function append(base){
     const edit=edited.get(base.id);
@@ -64,10 +39,16 @@ export function lightsFor(d,level){
       light.x=r.cx+edit.dx;light.y=r.cy+edit.dy;
     }
     if(edit&&!floor.has(key(Math.floor(light.x),Math.floor(light.y))))return;
-    result.push({...light,roomId:at(light)});
+    result.push({...light,roomId:at(light),fixture:fixture(light)});
   }
-  for(const l of sources)append(l);
-  for(const l of edits)if(l.id.startsWith('custom:'))append(l);
+  for(const l of sites)append({...l,level,...presets[l.type]});
+  // A saved light survives a change in automatic coverage or spacing.
+  const generated=new Set(sites.map(l=>l.id));
+  for(const l of edits)if(!generated.has(l.id)&&!l.removed){
+    if(l.id.startsWith('path:')&&![...d.connections,...d.entrances].some(c=>l.id.startsWith('path:'+c.id+':')))continue;
+    if(l.id.startsWith('extra:')&&!rooms.some(r=>l.id==='extra:'+r.id))continue;
+    append({...presets[l.type],...l});
+  }
   return result;
 }
 
@@ -96,7 +77,8 @@ export function changeLight(model,level,id,values){
 export function visibility(light,walls){
   const {x,y}=light,r=light.dim/5,edges=[];
   const angles=Array.from({length:72},(_,i)=>i*Math.PI/36-Math.PI);
-  for(const {a:[u,v],b:[s,t]} of walls){
+  for(const {a:[u,v],b:[s,t],window:glass} of walls){
+    if(glass)continue;
     if(Math.min(u,s)>x+r||Math.max(u,s)<x-r||Math.min(v,t)>y+r||Math.max(v,t)<y-r)continue;
     edges.push([u-x,v-y,s-u,t-v]);
     for(const angle of [Math.atan2(v-y,u-x),Math.atan2(t-y,s-x)])
@@ -127,7 +109,7 @@ function contains(points,x,y){
 // Count square centres using the same occlusion polygon as the preview.
 // Include light spilling in from outside the room through open thresholds.
 export function keyLighting(d,level){
-  const lights=lightsFor(d,level),walls=wallSegments(d,level),coverage=new Map();
+  const walls=wallSegments(d,level),lights=lightsFor(d,level,walls),coverage=new Map();
   for(const l of lights){
     const radius=l.dim/5,points=visibility(l,walls);
     for(let x=Math.floor(l.x-radius);x<=l.x+radius;x++)

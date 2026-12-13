@@ -93,6 +93,18 @@ export const landmarks={
   spider:[
     ['Hanging Larder','bundles','Silk suspension lines','Test the slackest line','A tiny vibration answers from a wrapped bundle.'],
     ['Brood Cradle','caps','Silk cradles','Inspect the fibres','Fine anchor threads carry every movement towards the main web.']],
+  wolf:[
+    ['Pack Hearth','wallow','Hollow of pressed hides','Lift the hides','A child has drawn a wolf family into the packed clay.'],
+    ['Pup Hollow','wallow','Matted sleeping hollow','Part the straw','The bedding hides a little silver collar.']],
+  kobold:[
+    ['Gear Hall','turntable','Ratchet platform','Turn the crank','A concealed bell rings in the workshop.'],
+    ['Scrap Workshop','forgeSeal','Brass stamp','Press the seal','Its teeth match the pattern on the muster slips.']],
+  basilisk:[
+    ['Stone Menagerie','columns','Petrified procession','Compare the statues','Each stone figure shields its eyes from the same ledge.'],
+    ['Calcite Spring','fountain','Calcite basin','Dip a stone finger','A nail turns pink beneath the water.']],
+  ghoul:[
+    ['Carrion Court','tombs','Opened tombs','Inspect the lids','The inscriptions have been scraped away from inside.'],
+    ['Ossuary','tablets','Names on slate','Read the names aloud','A second voice answers beneath the floor.']],
   troll:[
     ['Feasting Cave','hearth','Blackened cook pit','Inspect the drippings','An intact silver buckle lies just beyond the hot coals.'],
     ['Hide Bed','wallow','Reed-lined sleeping pit','Lift the dry reeds','A shallow depression holds a carefully hidden purse.']]

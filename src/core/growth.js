@@ -5,6 +5,11 @@ import {rng} from './random.js';
 
 // Each new space grows off a live wall. The parent links are the actual
 // critical routes, so a branch survives even when it curls back near its root.
+export function keepOutline(settings){
+  if(settings.keepShape&&settings.keepShape!=='auto')return settings.keepShape;
+  return settings.roundness===0?'square':rng(settings.seed+'/keep-outline').pick(['round','square','octagon']);
+}
+
 export function growFloor(settings,theme,index,count){
   const building=sitePlan(settings,index,count);
   if(building)return building;
@@ -17,6 +22,16 @@ export function growFloor(settings,theme,index,count){
   const {alignment,spread,plan}=architecture(settings.theme);
   const surface=!index&&['bailey','stockade'].includes(plan);
   const frame=framework(index&&['bailey','stockade'].includes(plan)?'compact':plan,settings.theme,count,rng(settings.seed+'/frame/'+index),style);
+  if(surface&&keepOutline(settings)!=='square'){
+    const chambers=frame.slice(0,count).filter(a=>a.kind==='keep');
+    // Two columns should span the same distance as two or three rows.
+    const full=chambers.length>=5;
+    for(const a of chambers){
+      const firstColumn=a.parent===1||(a.parent===2&&a.dy!==0);
+      a.w=full?(firstColumn?13:15):9;
+      if(a.dy)a.h=7;
+    }
+  }
   for(let i=0;i<count;i++){
 
     const landmark=!i||i%7===4||random()<.12;
@@ -37,6 +52,9 @@ export function growFloor(settings,theme,index,count){
     if(anchor)({w,h}=anchor);
     if(settings.space==='tight'){w=Math.max(5,w-2);h=Math.max(5,h-2);}
     if(settings.space==='open'){w=Math.min(15,w+2);h=Math.min(13,h+2);}
+    if(settings.theme==='dragon'&&index===settings.levels-1&&anchor?.role!==0){
+      w=Math.max(9,w);h=Math.max(9,h);
+    }
     if(random()<.5&&!anchor)[w,h]=[h,w];
     if(w*h>200)h=13;
     let best={cx:0,cy:0,score:Infinity};
@@ -48,6 +66,8 @@ export function growFloor(settings,theme,index,count){
       const {parent,dx,dy}=branch;
       const preferred=anchor&&parent===rooms[anchor.parent]&&dx===anchor.dx&&dy===anchor.dy;
       let gap=preferred&&!theme.natural?3:random.int(3,spread);
+      const ward=surface&&style==='concentric';
+      if(ward&&(parent.structure==='keep')!==(anchor?.kind==='keep'))gap=10;
       let shift=(preferred&&!theme.natural)||random()<alignment?0:random.int(-8,8);
       if(theme.natural){
         if(style==='fracture'){shift=0;gap=Math.min(6,gap);}
@@ -58,7 +78,8 @@ export function growFloor(settings,theme,index,count){
       const cx=parent.cx+dx*((parent.w+w)/2+gap)+(dx?0:shift);
       const cy=parent.cy+dy*((parent.h+h)/2+gap)+(dy?0:shift);
       // Reserve the surface approach inside the 300-cell scene limit.
-      if(Math.abs(cx)+(w-1)/2>139||Math.abs(cy)+(h-1)/2>139)continue;
+      const limit=surface&&['keep','concentric'].includes(style)?134:139;
+      if(Math.abs(cx)+(w-1)/2>limit||Math.abs(cy)+(h-1)/2>limit)continue;
       if(surface&&entrance&&cx-w/2<entrance.cx-entrance.w/2-1)continue;
       if(theme.natural&&!index&&count<60&&cx-w/2< -12)continue;
       if(entrance&&cx<entrance.cx&&Math.abs(cy-entrance.cy)<h/2+2)continue;
@@ -74,7 +95,10 @@ export function growFloor(settings,theme,index,count){
       if(style==='fracture')score+=Math.abs(cy)*.72;
       if(style==='cluster')score+=Math.hypot(cx,cy)*.4-12*Number(parent===rooms.at(-1));
       if(score>=best.score)continue;
-      if(rooms.some(r=>Math.abs(cx-r.cx)<(w+r.w)/2+3&&Math.abs(cy-r.cy)<(h+r.h)/2+3))continue;
+      if(rooms.some(r=>{
+        const clearance=ward&&(r.structure==='keep')!==(anchor?.kind==='keep')?10:3;
+        return Math.abs(cx-r.cx)<(w+r.w)/2+clearance&&Math.abs(cy-r.cy)<(h+r.h)/2+clearance;
+      }))continue;
       best={cx,cy,score,branch};
     }
     if(i&&!best.branch)throw new Error('Floor exceeded scene bounds');
@@ -100,7 +124,7 @@ const excavated=new Set(['Extraction Face','Cargo Cavern','Underground Pool','Cr
 
 // Rank candidates together. This keeps a small tower from accidentally
 // getting twelve identical rotundas and a prison from getting circular cells.
-export function shapeFloor(rooms,theme,settings,level){
+export function shapeFloor(rooms,theme,settings,level,keepShape){
   const t=settings.roundness/100;
   const {bias}=architecture(settings.theme);
   const ranked=rooms.map(room=>{
@@ -129,9 +153,29 @@ export function shapeFloor(rooms,theme,settings,level){
         else if(random()<.56)shape='recessed';
       }
     }
+    if(room.structure==='keep')shape='rectangle';
     carve(room,random,shape,settings.roundness);
     if(shape==='round')room.shape='vaulted';
     room.cells=room.cells.map(([x,y])=>[room.cx+x,room.cy+y]);
+  }
+  if(keepShape==='round'||keepShape==='octagon'){
+    const chambers=rooms.filter(r=>r.structure==='keep');
+    const bounds=axis=>{
+      const values=chambers.flatMap(r=>r.cells.map(p=>p[axis]));
+      const lo=Math.min(...values),hi=Math.max(...values);
+      return [(lo+hi)/2,(hi-lo+1)/2];
+    };
+    const [x,rx]=bounds(0),[y,ry]=bounds(1);
+    // Carve one envelope across all chambers before doors are routed.
+    // Internal partitions and the gallery remain independent editable rooms.
+    for(const r of chambers){
+      r.cells=r.cells.filter(([u,v])=>{
+        const a=Math.abs(u-x)/rx,b=Math.abs(v-y)/ry;
+        return keepShape==='round'?a*a+b*b<=1:a+b<=1.42;
+      });
+      if(r.cells.length<r.w*r.h)r.shape='vaulted';
+      r.corner=keepShape==='round'?95:65;
+    }
   }
 }
 

@@ -1,3 +1,4 @@
+import {riverSite,surfaceRiver} from '../core/rift.js';
 import {mapCamera} from './camera.js';
 import {mark,rail,library,variations} from './forge.js';
 import {itemName} from '../content/item-names.js';
@@ -15,7 +16,9 @@ import {clone,escapeHTML as h} from '../core/random.js';
 import {validateDungeon,importDungeon} from '../core/validation.js';
 import {THEMES,CONDITIONS,PALETTES,ASSET_IDS} from '../content/themes.js';
 import {drawKeyLayer,roomKeys} from '../illustration/room-keys.js';
-import {renderMap,roomAt,canvasBlob} from '../illustration/renderer.js';
+import {WALLS,finishFor} from '../illustration/walls.js';
+import {wallMaterial} from '../core/site-details.js';
+import {renderMap,roomAt,canvasBlob,wallSample} from '../illustration/renderer.js';
 import {roomJournalHTML} from '../foundry/compiler.js';
 
 const glyph=path=>`<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
@@ -78,6 +81,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
         <label>Location${grouped('theme',THEMES,s.theme)}</label>
         <label>Layout<select name="planForm"></select></label>
         <p class="da-site-hint"></p>
+        <label class="da-keep-shape">Keep shape${select('keepShape',{auto:'Vary with seed',square:'Rectangular',round:'Round',octagon:'Octagonal'},s.keepShape??'auto')}</label>
         <label>Current condition${grouped('condition',CONDITIONS,s.condition)}</label>
         <div class="da-trace"><canvas width="112" height="112" aria-hidden="true"></canvas><p class="da-condition-hint"></p></div>
         <button type="button" data-action="condition" hidden>Apply condition to this map</button>
@@ -87,6 +91,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
         <label>Floors${select('levels',{'1':'1','2':'2','3':'3'},String(s.levels))}</label></div>
         <p class="da-size-hint"></p>
         <label class="da-defences">Outer wall${select('defences',{auto:'Match site',curtain:'Stone curtain & round towers',palisade:'Palisade & timber platforms'},s.defences??'auto')}</label>
+        <label class="da-river">Winding river${select('river',{auto:'Vary with seed',on:'Always · vary course',outside:'Along the approach',through:'Through the site',off:'Never'},s.river??'auto')}</label>
         <label>Route layout${select('complexity',{simple:'Branching paths',branching:'Connected loops',labyrinth:'Labyrinth'},s.complexity)}</label>
         <label class="da-shape">Room shape <output></output><input type="range" name="roundness" min="0" max="100" step="5" value="${s.roundness??50}"><span>Square corners <span>Rounded</span></span></label>
         <details><summary>Rooms & passages</summary>
@@ -123,10 +128,22 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     }
     const wall=fortification(f.elements.theme.value,f.elements.defences.value);
     f.querySelector('.da-defences').hidden=!wall;
+    f.querySelector('.da-river').hidden=!riverSite(f.elements.theme.value);
+    const river=f.elements.river;
+    const surface=surfaceRiver(f.elements.theme.value);
+    for(const op of river.options)if(['outside','through'].includes(op.value))op.hidden=!surface;
+    if(!surface&&['outside','through'].includes(river.value))river.value='on';
+    river.querySelector('[value=on]').textContent=surface?'Always · vary course':'Always';
     const siteHint=architecture(f.elements.theme.value).description;
     f.querySelector('.da-site-hint').textContent=wall
       ?(wall==='curtain'?'Stone curtain':'Timber palisade')+(f.elements.theme.value==='castle'?' around a bailey and keep.':' around detached buildings.')
       :siteHint;
+    const plan=f.elements.planForm.value==='auto'&&f.elements.theme.value===d().settings.theme?d().levels[0].planForm:f.elements.planForm.value;
+    f.querySelector('.da-keep-shape').hidden=f.elements.theme.value!=='castle'||!['auto','Great keep','Concentric castle'].includes(f.elements.planForm.value);
+    if(f.elements.theme.value==='castle'){
+      if(plan==='Great keep')f.querySelector('.da-site-hint').textContent='A stone keep with individually editable chambers around a shared gallery.';
+      if(plan==='Concentric castle')f.querySelector('.da-site-hint').textContent='A second curtain guards the keep. Gates follow the roads through both wards.';
+    }
     if(f.elements.planForm.value==='auto'&&f.elements.theme.value===d().settings.theme&&d().levels[level]?.planForm){
       f.querySelector('.da-site-hint').textContent+=' · Current layout: '+d().levels[level].planForm;
     }
@@ -179,6 +196,8 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
       <div class="df-style" hidden><h2>Map finish</h2><div class="df-finishes">${Object.entries(PALETTES).map(([id,p])=>`<button data-finish="${id}" style="--sheet:${p.paper};--border:${p.ink};--tile:${p.floor}"><span></span>${p.name}</button>`).join('')}</div>
       <h3>Illustration</h3>
       <label>Symbol set${select('symbols',SETS,setFor(d().settings))}</label>
+      <label>Walls${select('walls',WALLS,finishFor(d().settings))}</label>
+      <canvas class="df-wall-sample" aria-label="Wall sample" width="540" height="88" style="display:block;width:100%;border-radius:4px;margin:0 0 12px"></canvas>
       <label>Doors${select('doors',{match:'Match set',...DOORS},d().settings.doorStyle??'match')}</label>
       <button data-tab="assets">${icon.assets} Symbol catalogue</button>
       <button data-action="artwork">Re-ink details</button></div></aside>
@@ -245,6 +264,10 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     }
     for(const b of preview.querySelectorAll('[data-finish]'))b.setAttribute('aria-pressed',String(b.dataset.finish===d().settings.palette));
     preview.querySelector('[name=symbols]').value=setFor(d().settings);
+    const wall=finishFor(d().settings);
+    preview.querySelector('[name=walls]').value=wall;
+    const matched=wallMaterial(d(),level,architecture(d().settings.theme).wall);
+    wallSample(preview.querySelector('.df-wall-sample').getContext('2d'),wall==='match'?matched:wall,PALETTES[d().settings.palette]);
     preview.querySelector('[name=doors]').value=d().settings.doorStyle??'match';
     root.dataset.tab=tab;
     refine.lastChild.textContent=root.dataset.work==='edit'?' Inspector':root.dataset.work==='style'?' Finish':' Refine';
@@ -469,8 +492,9 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
       const catalogue=[...ASSET_IDS,...Object.keys(details)].sort((a,b)=>itemName(a).localeCompare(itemName(b)));
       const choices=(catalog,field,active)=>Object.entries(catalog).map(([id,label])=>
         `<button data-look="${field}" data-choice="${id}" aria-pressed="${id===active}" class="${id===active?'active':''}"><canvas width="320" height="104"></canvas><span>${label}</span></button>`).join('');
-      panel.innerHTML=`<div class="da-panel-heading"><h2>Symbols & doors</h2><p>Choose a set to apply it to every floor. Room positions and contents stay in place.</p></div>
+      panel.innerHTML=`<div class="da-panel-heading"><h2>Symbols, walls & doors</h2><p>Choose a set to apply it to every floor. Room positions and contents stay in place.</p></div>
         <div class="da-swatches">${choices(SETS,'iconSet',set)}</div>
+        <h3>Walls</h3><div class="da-swatches">${choices(WALLS,'wallStyle',finishFor(settings))}</div>
         <h3>Doors</h3><div class="da-swatches da-doors">${choices({match:'Match set',...DOORS},'doorStyle',Object.hasOwn(DOORS,settings.doorStyle)?settings.doorStyle:'match')}</div>
         <p>GM key only &nbsp; &middot; &nbsp; S marks a secret door. A padlock marks a locked door.</p>
         <h3>${SETS[set]} &middot; Symbol catalogue</h3>
@@ -486,7 +510,9 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
         ctx.fillStyle=p.floor;ctx.fillRect(0,0,c.width,c.height);
         if(!b){ctx.translate(80,80);ctx.scale(108,108);symbol(ctx,c.dataset.symbol,set,p);continue;}
         const id=b.dataset.choice;
-        if(b.dataset.look==='doorStyle'){
+        if(b.dataset.look==='wallStyle'){
+          wallSample(ctx,id==='match'?wallMaterial(model,level,architecture(settings.theme).wall):id,p);
+        }else if(b.dataset.look==='doorStyle'){
           const chosen=id==='match'?doorFor({...settings,doorStyle:'match'}):id;
           ctx.translate(160,chosen==='plan'?76:52);ctx.scale(82,82);
           ctx.fillStyle=p.ink;ctx.fillRect(-1.1,-.065,2.2,.13);threshold(ctx,chosen,p);
@@ -628,7 +654,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     if(look&&!busy){
       const {look:field,choice}=look.dataset;
       const panel=root.querySelector('.da-extra-panel'),top=panel.scrollTop;
-      task('Applying symbols',async()=>{
+      task('Updating illustration',async()=>{
         history.commit(m=>{m.settings[field]=choice;});
         await refresh();panel.scrollTop=top;
         setStatus('Symbols applied to all floors. Open Map to see the result.');
@@ -688,7 +714,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
   });
   listen(root,'change',event=>{
     if(event.target.closest('.df-style')&&!busy){
-      const field=event.target.name==='symbols'?'iconSet':'doorStyle';
+      const field=event.target.name==='symbols'?'iconSet':event.target.name==='walls'?'wallStyle':'doorStyle';
       const value=event.target.value;
       task('Updating illustration',async()=>{history.commit(m=>{m.settings[field]=value;});await refresh();});return;
     }
@@ -714,7 +740,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
   listen(root,'submit',event=>{
     event.preventDefault();if(busy)return;
     if(event.target.matches('.da-config'))task('Designing the dungeon…',async()=>{
-      const form=new FormData(event.target),input=Object.fromEntries(form);input.palette=d().settings.palette;input.iconSet=setFor(d().settings);input.doorStyle=d().settings.doorStyle??'match';input.secrets=form.has('secrets');input.locks=form.has('locks');input.clues=form.has('clues');input.factions=form.has('factions');
+      const form=new FormData(event.target),input=Object.fromEntries(form);input.palette=d().settings.palette;input.iconSet=setFor(d().settings);input.wallStyle=finishFor(d().settings);input.doorStyle=d().settings.doorStyle??'match';input.secrets=form.has('secrets');input.locks=form.has('locks');input.clues=form.has('clues');input.factions=form.has('factions');
       const next=generateDungeon(input);tray.fresh();
       tab='map';search.value='';root.classList.remove('da-side-open');
       history.commit(()=>{history.model=next;});selected=inKeyOrder(next)[0].id;level=0;

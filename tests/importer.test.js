@@ -27,6 +27,13 @@ async function decode(blob){
   return {width:h.getUint32(16),height:h.getUint32(20),close(){}};
 }
 
+test('each imported scene keeps its own darkness, including daylight',async()=>{
+  const files=archive((s,i)=>{s.environment.darknessLevel=i?.94:0;});
+  const floors=await readBundle(files,decode);
+  assert.deepEqual(floors.map(f=>f.data.environment.darknessLevel),[0,.94]);
+  await assert.rejects(readBundle(archive(s=>{s.environment.darknessLevel=2;}),decode));
+});
+
 test('item removal is atomic, survives JSON and keeps nearby items',()=>{
   const r=d.rooms.find(r=>r.assets.length>1),before=structuredClone(r.assets);
   const edited=importDungeon(JSON.stringify(removeItem(d,r.id,1)));

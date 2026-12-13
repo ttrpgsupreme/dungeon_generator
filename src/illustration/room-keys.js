@@ -13,18 +13,39 @@ export function roomKeys(dungeon,level){
     const clear=[-.65,0,.65].every(dx=>[-.65,0,.65].every(dy=>
       cells.has(key(Math.floor(midX+dx),Math.floor(midY+dy)))));
     if(clear&&!stairs.has(room.id)){x=midX;y=midY;}
-    // The stair glyph occupies the centre square. Keep the key on clear floor.
-    if(stairs.has(room.id)){
-      const clearance=([dx,dy])=>{
-        const u=x+dx,v=y+dy;
-        if(!cells.has(key(Math.floor(u),Math.floor(v))))return -10;
-        return Math.min(2,...room.assets.map(a=>Math.hypot(a.x-u,a.y-v)));
-      };
-      const offsets=[[0,-1.75],[1.75,0],[0,1.75],[-1.75,0],[1.3,-1.3],[-1.3,-1.3],[1.3,1.3],[-1.3,1.3]];
-      const [dx,dy]=offsets.sort((a,b)=>clearance(b)-clearance(a))[0];
-      x+=dx;y+=dy;
+    // Score against the entire badge, including the second tile of
+    // long props. Keep a stair key away from the threshold and its lock.
+    const stair=stairs.has(room.id);
+    const blocked=[];
+    for(const a of room.assets??[]){
+      const wide=!!a.vertical!==(a.rotation%180===0);
+      for(const t of a.span===2?[-.5,.5]:[0])
+        blocked.push([a.x+(wide?t:0),a.y+(wide?0:t),.46]);
     }
-    return {room,x,y};
+    for(const c of [...dungeon.connections,...(dungeon.entrances??[])]){
+      if(![c.a,c.b,c.roomId].includes(room.id))continue;
+      for(const door of c.doors??[])blocked.push([(door.a[0]+door.b[0])/2,(door.a[1]+door.b[1])/2,.47]);
+    }
+    if(stair)blocked.push([x,y,.91]);
+    const space=(u,v)=>{
+      let radius=1.8;
+      for(const [a,b,r] of blocked)radius=Math.min(radius,Math.hypot(u-a,v-b)-r);
+      for(let i=Math.floor(u)-2;i<=Math.floor(u)+2;i++)for(let j=Math.floor(v)-2;j<=Math.floor(v)+2;j++){
+        if(!cells.has(key(i,j)))radius=Math.min(radius,Math.hypot(Math.max(0,Math.abs(u-i-.5)-.5),Math.max(0,Math.abs(v-j-.5)-.5))-.17);
+      }
+      return radius;
+    };
+    if(stair){
+      let best=-Infinity,location;
+      for(const [i,j] of room.cells){
+        const u=i+.5,v=j+.5;
+        const score=Math.min(1.1,space(u,v))-.095*Math.hypot(x-u,y-v);
+        if(score>best){location=[u,v];best=score;}
+      }
+      [x,y]=location;
+    }
+    const limit=Math.max(.48,space(x,y));
+    return {room,x,y,limit};
   });
 }
 
@@ -75,7 +96,7 @@ export function drawKeyLayer(canvas,keys,view,inset,palette,selected){
   for(const key of keys){
     const {room}=key;
     const x=view.left+(key.x+2)*view.scale,y=inset+view.top+(key.y+2)*view.scale;
-    const r=Math.min(view.scale*1.8,Math.max(room.number>99?13:10.5,view.scale*.72));
+    const r=Math.min(view.scale*key.limit,Math.max(room.number>99?13:10.5,view.scale*.72));
     if(x+r<0||x-r>w||y+r<0||y-r>h)continue;
     drawRoomKey(ctx,room,x,y,r,palette,room.id===selected);
   }

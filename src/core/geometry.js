@@ -1,4 +1,6 @@
+import {collapsedTunnels,placeWindows} from './site-details.js';
 import {nearRift} from './rift.js';
+import {keepPlan} from './keep.js';
 import {ramparts,groundCells} from './ramparts.js';
 import {THEMES as SITE_TYPES} from '../content/themes.js';
 import {key, unkey, neighbors} from './random.js';
@@ -90,7 +92,7 @@ function smoothCaveFloor(cells,{width,height}){
   }
 }
 
-export function floorSet(dungeon, level, openings=doorways(dungeon,level)) {
+export function floorSet(dungeon, level, openings=doorways(dungeon,level),falls=null) {
   const cells = new Set();
   const site=dungeon.levels[level];
   if(site.enclosure)return groundCells(ramparts(dungeon,level).ring,site);
@@ -100,6 +102,9 @@ export function floorSet(dungeon, level, openings=doorways(dungeon,level)) {
   for(const group of openings.values())if(group.covered)
     for(const slot of group.slots.slice(1))cells.add(key(...slot.outside));
   if(SITE_TYPES[dungeon.settings.theme].natural)smoothCaveFloor(cells,site);
+  const debris=collapsedTunnels(dungeon,level,cells);
+  if(debris.length&&SITE_TYPES[dungeon.settings.theme].natural)smoothCaveFloor(cells,site);
+  if(falls)falls.push(...debris);
   return cells;
 }
 
@@ -259,25 +264,29 @@ function compound(dungeon,level,spans){
   const {width,height}=dungeon.levels[level];
   const buildings=dungeon.rooms.filter(r=>r.level===level&&!openYard(r));
   const inside=new Set(buildings.flatMap(r=>r.cells.map(p=>key(...p))));
+  const plan=keepPlan(dungeon,level);
+  const {gallery=[],ward=[]}=plan;
+  const shellFloor=new Set([...inside,...gallery.map(p=>key(...p))]);
   const passages=[];
   for(const c of [...dungeon.connections,...dungeon.entrances]){
     if(c.level!==level||!c.path)continue;
     const doors=[];
     for(let i=1;i<c.path.length;i++){
       const p=c.path[i-1],q=c.path[i];
-      if(inside.has(key(...p))!==inside.has(key(...q)))doors.push(doorAt(p,q));
+      if(inside.has(key(...p))!==inside.has(key(...q))||shellFloor.has(key(...p))!==shellFloor.has(key(...q)))doors.push(doorAt(p,q));
     }
     const covered=c.outdoor===false&&[c.a,c.b].every(id=>buildings.some(r=>r.id===id));
     passages.push({id:c.id,level,kind:c.kind,doors,shoulders:c.shoulders,path:covered?c.path:undefined});
   }
+  if(gallery.length)passages.push({level,path:gallery,doors:[]});
   const shell=traceContours({...dungeon,rooms:buildings,entrances:[],connections:passages,
     levels:dungeon.levels.map(l=>({...l,enclosure:null}))},level,spans);
   const cuts=new Set(shell.walls.filter(s=>s.door).map(s=>edgeKey(s.a,s.b)));
   const {flags}=overrides(dungeon,level,spans);
   const facades=shell.walls.filter(s=>s.door?flags.get(edgeKey(s.a,s.b))!==false:!cuts.has(edgeKey(s.a,s.b)))
     .map(s=>s.door?overrideDoor(s,flags.get(edgeKey(s.a,s.b))):s);
-  const {ring,walls,towers}=ramparts(dungeon,level);
-  return {rings:[ring],buildings:shell.rings,towers,walls:[...walls,...facades]};
+  const {ring,walls,towers}=ramparts(dungeon,level,plan);
+  return {rings:[ring],buildings:shell.rings,towers,gallery,walls:[...walls,...facades,...ward]};
 }
 
 // Trace closed rings including holes. Preserve the jambs and open entrances
@@ -287,6 +296,7 @@ function compound(dungeon,level,spans){
 export function contours(dungeon,level){
   const spans=doorways(dungeon,level);
   const result=traceContours(dungeon,level,spans);
+  placeWindows(dungeon,level,result);
   const groups=[...spans.values()].filter(g=>g.count<g.slots.length);
   if(!groups.length)return result;
   const doors=new Map(result.walls.filter(w=>w.door&&!w.perimeter).map(w=>[edgeKey(w.a,w.b),w]));
@@ -304,7 +314,7 @@ export function contours(dungeon,level){
 
 function traceContours(dungeon,level,spans){
   if(dungeon.levels[level].enclosure)return compound(dungeon,level,spans);
-  const floor=floorSet(dungeon,level,spans);
+  const falls=[],floor=floorSet(dungeon,level,spans,falls);
   const raw=gridSegments(dungeon,level,floor,spans),doors=raw.filter(s=>s.door);
   const mouths=dungeon.entrances.filter(e=>e.level===level).map(e=>({a:e.opening[0],b:e.opening[1],open:true}));
   // Close incidental contact between a wide corridor and a room. Keep
@@ -397,7 +407,7 @@ function traceContours(dungeon,level,spans){
       if(!mouths.some(m=>edgeKey(m.a,m.b)===edgeKey(a,b)))walls.push({a,b,door:0});
     }
   }
-  return {rings,walls:walls.concat(jambs,thresholds)};
+  return {rings,falls,walls:walls.concat(jambs,thresholds)};
 }
 
 export function wallSegments(dungeon,level){

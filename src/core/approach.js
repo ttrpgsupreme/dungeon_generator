@@ -10,6 +10,7 @@ const grounds={
   mine:['rail','Ore tramway'],foundry:['rail','Freight tramway'],
   brewery:['goods','Delivery yard'],inn:['goods','Coach yard'],
   glacier:['scree','Frozen moraine'],basalt:['scree','Cinder slope'],tide:['water','Surf channel'],
+  wolf:['scree','Scent trail'],kobold:['rail','Salvage tramway'],basilisk:['scree','Statue-lined ledge'],ghoul:['graves','Disturbed graves'],
   dragon:['scree','Scorched ledge'],spider:['scree','Silk-lined trail'],troll:['scree','Trampled trail'],
   caves:['scree','Limestone trail'],cavern:['scree','Spore-covered trail'],
   hideout:['scree','Hidden trail'],cult:['scree','Overgrown trail'],

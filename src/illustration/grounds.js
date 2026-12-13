@@ -103,7 +103,7 @@ export function drawGrounds(ctx,d,level,p){
         }
       }
     }
-    if(kind==='rail')for(const side of [-1,1])line(path.map(([u,v])=>[u,v+side*.43]),.09,.92);
+    if(kind==='rail')for(const side of [-1,1])line(path.map(([u,v])=>[u,v+side*(d.settings.theme==='mine' ? .26 : .43)]),.09,.92);
     if(kind==='terrace'){
       for(const r of [2.11,1.85,1.61])circle(2.26,0,r,p.floor);
       for(let i=0;i<18;i++){

@@ -1,9 +1,14 @@
+import {detailedWall,finishFor} from './walls.js';
+import {drawRiver} from './river.js';
 import {roomKeys,drawRoomKey} from './room-keys.js';
 import {drawLandmark,drawWorks} from './landmarks.js';
-import {biome,drawBanks,drawChannel,caveFloor} from './biomes.js';
+import {wallMaterial,floorMaterial} from '../core/site-details.js';
+import {drawWindow,drawRockfalls} from './site-details.js';
+import {dragonTreasure,biome,drawBanks,drawChannel,caveFloor} from './biomes.js';
 import {trackKind} from '../core/traces.js';
 import {drawGrounds} from './grounds.js';
-import {illuminate} from './light.js';
+import {lightsFor} from '../core/lighting.js';
+import {drawFixtures,illuminate} from './light.js';
 import {conditionField,wearRoom,wearRoutes} from './condition.js';
 import {architecture} from '../content/architecture.js';
 import {THEMES as SITE_TYPES} from '../content/themes.js';
@@ -54,7 +59,7 @@ function inkWall(ctx,s,random,palette,material,style) {
     threshold(ctx,style,palette,length);
     ctx.restore();return;
   }
-  if(length<.22)return;
+  if(length<.22||detailedWall(ctx,s,material,palette,random))return;
   const pitch={cyclopean:1.5,brick:.36,ashlar:.76,timber:2,rock:.69,rubble:.44}[material];
   const n=Math.max(1,Math.ceil(length/pitch));
   for(let i=0;i<n;i++){
@@ -89,6 +94,16 @@ function inkWall(ctx,s,random,palette,material,style) {
   }
 }
 
+export function wallSample(ctx,material,p){
+  const {width,height}=ctx.canvas;
+  ctx.save();ctx.fillStyle=p.floor;ctx.fillRect(0,0,width,height);
+  ctx.translate(14,height/2);ctx.scale(68,68);
+  const s={a:[0,0],b:[(width-28)/68,0]};
+  line(ctx,[s.a,s.b],material==='cyclopean'?.46:.29,p.ink);
+  inkWall(ctx,s,rng('wall-sample'),p,material,'plan');
+  ctx.restore();
+}
+
 function stairs(ctx,room,palette) {
   ctx.save();ctx.translate(room.cx+.5,room.cy+.5);
   ctx.fillStyle=palette.floor;ctx.fillRect(-.68,-.68,1.36,1.34);
@@ -101,7 +116,7 @@ export function levelDimensions(level,cell=50){return {width:(level.width+4)*cel
 // Place garden rows and trampled practice circles only on unused ground.
 // The clearance includes hidden approaches so dressing never gives one away.
 // The circuit is clockwise. Local negative Y always points out of the yard.
-function fortifications(ctx,segments,towers,stone,p){
+function fortifications(ctx,segments,towers,stone,p,walk){
   ctx.save();
   const wall=segments.filter(s=>!s.door);
   const frame=({a,b},draw)=>{
@@ -115,6 +130,42 @@ function fortifications(ctx,segments,towers,stone,p){
     ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);
     ctx.strokeStyle=p.ink;ctx.lineWidth=weight;ctx.strokeRect(x,y,w,h);
   };
+  if(walk){
+    // Lay a two-square paved walk on the courtyard side of the collision line.
+    const circuit=new Path2D();
+    circuit.moveTo(...segments[0].a);
+    for(const s of segments)circuit.lineTo(...s.b);
+    circuit.closePath();
+    ctx.save();ctx.clip(circuit);ctx.lineJoin='round';
+    for(const [width,color] of [[5.55,p.ink],[5.34,p.faint],[5.02,p.floor]]){
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(circuit);
+    }
+    const flights=[];
+    for(const s of wall)frame(s,len=>{
+      const n=Math.max(1,Math.round(len/1.32));
+      ctx.save();ctx.globalAlpha=.38;
+      for(let i=0;i<n;i++){
+        const t=len*(i+.5)/n;
+        stroke([[t,.58],[t,1.54]],.037);
+        stroke([[t+.5,1.54],[t+.5,2.52]],.037);
+      }
+      stroke([[0,1.54],[len,1.54]],.042);
+      ctx.restore();
+      const x=(s.a[0]+s.b[0])/2,y=(s.a[1]+s.b[1])/2;
+      if(len<(s.ward?4.6:10)||flights.some(([u,v])=>Math.hypot(u-x,v-y)<25))return;
+      flights.push([x,y]);
+      // Broad stair parallel to the wall with a narrow stringer on either side.
+      ctx.translate(len/2,2.48);
+      box(-2,0,4,1.36,p.floor,.095);
+      for(let i=0;i<10;i++){
+        const x=-1.92+i*.37;
+        stroke([[x,.04],[x,1.32]],.038+.008*i);
+      }
+      box(-2,-.06,3.1,.14,p.paper,.055);
+      box(-2,1.3,4,.14,p.paper,.055);
+    });
+    ctx.restore();
+  }
   // Continuous underlying strokes keep diagonal joints closed.
   for(const [width,color] of [[stone?1.67:.9,p.ink],[stone?1.28:.63,p.faint],[stone?.99:.44,p.floor]]){
     for(const s of wall)line(ctx,[s.a,s.b],width,color);
@@ -154,7 +205,7 @@ function fortifications(ctx,segments,towers,stone,p){
   }
   for(const gate of segments.filter(s=>s.door))frame(gate,length=>{
     const main=length>2,r=main?1.33:.76;
-    if(main){
+    if(main&&!gate.ward){
       box(-.14,-3.8,length+.28,4,p.paper,.13);
       for(let y=-3.49;y<0;y+=.38)stroke([[-.11,y],[length+.11,y]]);
       for(const x of [.11,length-.11])stroke([[x,-3.76],[x,.16]],.14);
@@ -194,7 +245,7 @@ function landscape(ctx,dungeon,index,palette,random,floor){
   let count=0;
   for(let i=0;i<120&&count<Math.min(7,Math.ceil(width*height/1300));i++){
     const x=4+Math.floor(random()*(width-8)),y=4+Math.floor(random()*(height-8));
-    let clear=true;
+    let clear=!dungeon.levels[index].rift?.river||Math.abs([x,y][dungeon.levels[index].rift.axis]-dungeon.levels[index].rift.at)>10;
     for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(busy.has(key(x+a,y+b))||!floor.has(key(x+a,y+b)))clear=false;
     if(!clear)continue;
     buffer(x,y,5);
@@ -282,6 +333,56 @@ export function fitCaveProps(room,clearance){
   return props;
 }
 
+// Measure spacing from the occupied ends of a long symbol, not just
+// its centre. Leave placement, hit testing and saved coordinates intact.
+export function fitInteriorProps(room,clearance){
+  const ends=room.assets.map(a=>{
+    const wide=!!a.vertical!==(a.rotation%180===0);
+    return (a.span===2?[-.5,0,.5]:[0]).map(t=>[a.x+(wide?t:0),a.y+(wide?0:t)]);
+  });
+  return room.assets.map((a,i)=>{
+    let scale=a.scale;
+    for(const [x,y] of ends[i]){
+      const edge=clearance(x,y);
+      scale=Math.min(scale,(edge-.14)/.84);
+      for(const [j,points] of ends.entries())if(j!==i){
+        for(const [u,v] of points)scale=Math.min(scale,(Math.hypot(u-x,v-y)-.06)/1.74);
+      }
+    }
+    return {...a,scale:Math.max(Math.min(.26,a.scale),scale)};
+  });
+}
+
+// Transparent icons need a clean patch of floor behind their linework.
+// Keep overlapping cutouts in separate clips so even-odd filling can't
+// punch a hole back through the shared part of two silhouettes.
+export function detailMasks(props,lights,stairs){
+  const layers=[];
+  function reserve(x,y,w,h){
+    let group=layers.find(g=>g.every(b=>Math.abs(b.x-x)>=w+b.w||Math.abs(b.y-y)>=h+b.h));
+    if(!group)layers.push(group=[]);
+    group.push({x,y,w,h});
+  }
+  for(const items of props.values())for(const a of items){
+    const wide=!!a.vertical!==((a.rotation??0)%180===0);
+    const radius=a.scale*.84+.035;
+    const extra=a.span===2?a.scale*.69:0;
+    reserve(a.x,a.y,radius+(wide?extra:0),radius+(wide?0:extra));
+  }
+  for(const l of lights)if(l.fixture.symbol)reserve(l.x,l.y,.36,.36);
+  for(const r of stairs)reserve(r.cx+.5,r.cy+.5,.71,.71);
+  return layers;
+}
+
+function protectObjects(ctx,masks,level){
+  for(const layer of masks){
+    const path=new Path2D();
+    path.rect(-2,-2,level.width+4,level.height+4);
+    for(const {x,y,w,h} of layer)path.roundRect(x-w,y-h,2*w,2*h,Math.min(w,h)*.64);
+    ctx.clip(path,'evenodd');
+  }
+}
+
 export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   const set=setFor(dungeon.settings),style=doorFor(dungeon.settings);
   if(set==='original')await preloadAssets();
@@ -300,7 +401,7 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   ctx.fillStyle=palette.ink;ctx.globalAlpha=.13;
   for(let i=0;i<level.width*level.height*3;i++)ctx.fillRect(paperNoise()*level.width,paperNoise()*level.height,.02+paperNoise()*.06,.02);
   }
-  const {rings,walls,buildings,towers}=contours(dungeon,levelIndex);
+  const {rings,walls,buildings,towers,gallery=[],falls=[]}=contours(dungeon,levelIndex);
   const ground=new Path2D();
   for(const ring of rings){
     ground.moveTo(...ring[0]);
@@ -315,8 +416,10 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   const tones=biome(dungeon.settings.theme,mono);
   const rock=tones?{...palette,paper:tones[2],ink:tones[3]}:palette;
   ctx.globalAlpha=1;
-  drawBanks(ctx,walls,tones,rng(dungeon.seed+'/banks/'+levelIndex),dungeon.settings.theme,level);
-  drawChannel(ctx,dungeon,level,tones);
+  const finish=finishFor(dungeon.settings);
+  if(['match','rock','rubble','basalt'].includes(finish))drawBanks(ctx,walls,tones,rng(dungeon.seed+'/banks/'+levelIndex),dungeon.settings.theme,level);
+  if(level.riverBank||level.rift?.river)drawRiver(ctx,dungeon,level,palette,mono);
+  else drawChannel(ctx,dungeon,level,tones);
   ctx.fillStyle=tones?.[0]??palette.floor;ctx.fill(ground,"evenodd");
 
   ctx.save();ctx.clip(ground,"evenodd");
@@ -374,8 +477,23 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   ctx.globalAlpha=1;
   const natural=SITE_TYPES[dungeon.settings.theme].natural;
   const building=architecture(dungeon.settings.theme);
+  building.floor=floorMaterial(dungeon,levelIndex,building.floor);
+  building.wall=finish==='match'?wallMaterial(dungeon,levelIndex,building.wall):finish;
+  const rooms=dungeon.rooms.filter(r=>r.level===levelIndex);
+  const stairRooms=new Set(dungeon.connections.filter(c=>c.kind==='stairs').flatMap(c=>[c.a,c.b]));
+  const field=conditionField(dungeon,levelIndex);
+  const clearance=wallClearance(walls);
+  const props=new Map(rooms.map(room=>[room.id,natural?fitCaveProps(room,clearance):fitInteriorProps(room,clearance)]));
+  const lights=lightsFor(dungeon,levelIndex,walls,floor);
+  const masks=detailMasks(props,lights,rooms.filter(r=>stairRooms.has(r.id)));
+  const outsideTracks=trackKind(dungeon.settings);
+  ctx.restore();
+  ctx.save();
+  protectObjects(ctx,masks,level);
+  ctx.save();ctx.clip(ground,'evenodd');
   const surface=rng(dungeon.seed+'/paving/'+levelIndex);
   const paving=buildings?new Set(dungeon.rooms.filter(r=>r.level===levelIndex&&!openYard(r)).flatMap(r=>r.cells.map(p=>key(...p)))):floor;
+  for(const p of gallery)paving.add(key(...p));
   ctx.save();
   ctx.strokeStyle=palette.ink;ctx.fillStyle=palette.ink;ctx.lineWidth=.027;
   ctx.globalAlpha=.19;
@@ -408,23 +526,33 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
     }
   }
   ctx.restore();
-  drawWorks(ctx,dungeon,level,palette,mono);
-  const stairRooms=new Set(dungeon.connections.filter(c=>c.kind==='stairs').flatMap(c=>[c.a,c.b]));
-  const field=conditionField(dungeon,levelIndex);
-  const clearance=wallClearance(walls);
-  // Footprints continue beyond the door onto the uncovered approach.
-  const outsideTracks=trackKind(dungeon.settings);
+
+  if(buildings&&level.rift?.river)drawRiver(ctx,dungeon,level,palette,mono);
+  if(options.grid){
+    ctx.save();ctx.globalAlpha=.2;
+    for(const id of floor){const [x,y]=unkey(id);ctx.strokeStyle=palette.faint;ctx.lineWidth=.01;ctx.strokeRect(x,y,1,1);}ctx.restore();
+  }
+  // The uncovered approach extends beyond the ground clip.
   if(outsideTracks)ctx.restore();
-  wearRoutes(ctx,dungeon,levelIndex,field,palette,mono,clearance);
+  const freeFloor=(x,y)=>{
+    for(const layer of masks)for(const b of layer){
+      if(Math.abs(x-b.x)<b.w+.22&&Math.abs(y-b.y)<b.h+.22)return 0;
+    }
+    return clearance(x,y);
+  };
+  wearRoutes(ctx,dungeon,levelIndex,field,palette,mono,freeFloor);
   if(outsideTracks){ctx.save();ctx.clip(ground,'evenodd');}
+  drawRockfalls(ctx,dungeon,falls,rock,mono);
+  if(dungeon.settings.theme!=='mine')drawWorks(ctx,dungeon,level,palette,mono);
   const wet=dungeon.environment?.state==='high'?new Set(dungeon.environment.affectedRoomIds):new Set();
-  for(const room of dungeon.rooms.filter(r=>r.level===levelIndex)){
+  for(const room of rooms){
     ctx.save();
-    if(room.shape==='joined'){
+    if(room.shape==='joined'||room.structure==='keep'){
       const clip=new Path2D();
       for(const [x,y] of room.cells)clip.rect(x,y,1,1);
       ctx.clip(clip);
     }
+    wearRoom(ctx,dungeon,room,palette,mono,field.get(room.id));
     const condition=dungeon.settings.condition;
     // Keep the main floor design readable. Never stack two rugs or diagrams.
     const landmark=room.extraFeatures?.some(f=>f.motif);
@@ -433,12 +561,22 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
       !(condition==='maintained'&&['authority','worship','defense','knowledge'].includes(room.zone)&&Math.min(room.w,room.h)>=7)){
       inlay(ctx,room,palette,dungeon.settings.theme,detail,condition!=='maintained');
     }
-    if(landmark)drawLandmark(ctx,dungeon,room,palette,mono);
+    if(landmark){
+      drawLandmark(ctx,dungeon,room,palette,mono);
+      if(dungeon.settings.theme==='dragon'&&/Hoard|Coin|Tribute|Ransom|Trophy/.test(room.purpose))
+        dragonTreasure(ctx,dungeon,room,mono);
+    }
     else caveFloor(ctx,dungeon,room,tones);
     if(wet.has(room.id)||(SITE_TYPES[dungeon.settings.theme].rooms[room.templateIndex]?.[3]??room.purpose)==='Underground Pool')pool(ctx,room,rng(dungeon.seed+'/pool/'+room.id),mono,condition);
-    wearRoom(ctx,dungeon,room,palette,mono,field.get(room.id));
     ctx.restore();
-    for(const asset of natural?fitCaveProps(room,clearance):room.assets){
+  }
+  if(dungeon.settings.theme==='mine')drawWorks(ctx,dungeon,level,palette,mono,floor,lights);
+  ctx.restore(); // ground
+  ctx.restore(); // detail masks
+  ctx.save();ctx.clip(ground,'evenodd');
+  // Finish every floor layer before placing any furniture or stair markers.
+  for(const room of rooms){
+    for(const asset of props.get(room.id)){
       if(set!=='original'||!ASSET_IDS.includes(asset.type)){
         ctx.save();ctx.translate(asset.x,asset.y);ctx.rotate(asset.rotation*Math.PI/180);
         const size=asset.scale*1.66;
@@ -451,27 +589,31 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
       ctx.save();ctx.translate(asset.x,asset.y);ctx.rotate(asset.rotation*Math.PI/180);const size=asset.scale*1.6;ctx.globalAlpha=.12;ctx.fillStyle=palette.ink;ctx.beginPath();ctx.ellipse(.07,.09,size*.44,size*.34,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
       if(asset.span===2)ctx.scale(asset.vertical?1:1.7,asset.vertical?1.7:1);
       const sprite=mono?inkAsset(image):image;
-      ctx.drawImage(sprite,-size/2,-size/2,size,size);
-      ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.68;
       ctx.drawImage(sprite,-size/2,-size/2,size,size);ctx.restore();
     }
     if(stairRooms.has(room.id))stairs(ctx,room,palette);
   }
   ctx.restore();
-  if(buildings)fortifications(ctx,walls.filter(s=>s.perimeter),towers,level.enclosure==='curtain',palette);
+  if(buildings){
+    const stone=level.enclosure==='curtain';
+    fortifications(ctx,walls.filter(s=>s.perimeter),towers,stone,palette,stone);
+    const ward=walls.filter(s=>s.ward);
+    if(ward.length)fortifications(ctx,ward,[],true,palette,true);
+  }
   // Ink the continuous backing first. Otherwise the round cap of
   // each new segment paints a black disc over the previous stone.
-  const faces=walls.filter(s=>!s.perimeter);
+  const faces=walls.filter(s=>!s.perimeter&&!s.ward);
   for(const s of faces)if(s.door!==1)line(ctx,[s.a,s.b],building.wall==='cyclopean'?.46:natural?.32:.29,rock.ink);
-  for(const s of faces)if(!s.door)inkWall(ctx,s,random,rock,building.wall,style);
+  for(const s of faces)if(!s.door&&!s.window)inkWall(ctx,s,random,rock,building.wall,style);
   for(const s of faces)if(s.door)inkWall(ctx,s,random,palette,building.wall,style);
-  if(options.grid){
-    ctx.save();ctx.globalAlpha=.2;
-    for(const id of floor){const [x,y]=unkey(id);ctx.strokeStyle=palette.faint;ctx.lineWidth=.01;ctx.strokeRect(x,y,1,1);}ctx.restore();
-  }
+  for(const s of faces)if(s.window)drawWindow(ctx,s,palette,mono);
+
+
+
+  drawFixtures(ctx,lights,palette,mono);
   if(options.lit){
     ctx.save();ctx.clip(ground,'evenodd');
-    illuminate(ctx,dungeon,levelIndex,walls,gm);
+    illuminate(ctx,dungeon,levelIndex,walls,gm,lights);
     ctx.restore();
   }
   if(gm){
@@ -493,8 +635,8 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
       const selected=room.id===options.selected;
       if(selected){ctx.fillStyle=palette.accent;ctx.globalAlpha=.09;for(const [x,y]of room.cells)ctx.fillRect(x,y,1,1);ctx.globalAlpha=1;}
     }
-    if(!options.separateKeys)for(const {room,x,y} of roomKeys(dungeon,levelIndex)){
-      drawRoomKey(ctx,room,x,y,room.number>99?.88:.73,palette,room.id===options.selected);
+    if(!options.separateKeys)for(const {room,x,y,limit} of roomKeys(dungeon,levelIndex)){
+      drawRoomKey(ctx,room,x,y,Math.min(limit,room.number>99?.88:.73),palette,room.id===options.selected);
     }
   }
   ctx.restore();return dimensions;

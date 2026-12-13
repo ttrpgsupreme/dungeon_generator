@@ -1,3 +1,4 @@
+import {keepPlan} from './keep.js';
 import {rng,key} from './random.js';
 
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -19,18 +20,20 @@ function hull(points){
   return chain(points).concat(chain(points.reverse()));
 }
 
-export function ramparts(d,level){
+export function ramparts(d,level,plan=keepPlan(d,level)){
   const {width,height,enclosure}=d.levels[level],stone=enclosure==='curtain';
   const rand=rng(d.seed+'/ramparts/'+level);
   const gates=d.entrances.filter(e=>e.level===level).map(e=>e.opening);
   // Older plans place gates right on the scene boundary.
   const inset=gates.some(g=>g.some(([x,y])=>!x||!y||x===width))?0:3;
+  const {corners:wardCorners=[]}=plan;
   const points=[];
   function pin(x,y){
-    points.push([Math.max(inset,Math.min(width-inset,x)),Math.max(inset,Math.min(height-inset,y))]);
+    points.push([Math.max(inset+(d.levels[level].riverBank??0),Math.min(width-inset,x)),Math.max(inset,Math.min(height-inset,y))]);
   }
+  for(const [x,y] of wardCorners)for(const dx of [-5,5])for(const dy of [-5,5])pin(x+dx,y+dy);
   for(const room of d.rooms.filter(r=>r.level===level)){
-    const pad=rand.int(3,5),bevel=rand.int(2,pad+1);
+    const pad=rand.int(stone?4:3,5),bevel=rand.int(2,pad+1);
     if(room.shape==='joined'){
       for(const [x,y] of room.cells)for(const dx of [-1,1])for(const dy of [-1,1]){
         pin(x+.5+dx*(pad+.5),y+.5+dy*(pad+.5-bevel));

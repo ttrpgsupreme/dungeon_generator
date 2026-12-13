@@ -2,6 +2,10 @@ import {rng,key} from '../core/random.js';
 
 // Ground, shadow, wall facets, cut edge, open channel, glints.
 const colours={
+  wolf:['#ded0ab','#795c41','#a28d70','#433b2b','#856846','#fff1c0'],
+  kobold:['#e6c299','#844521','#b2784b','#482c1e','#a86130','#ffe3ae'],
+  basilisk:['#d4ddd0','#536b60','#899f92','#2d433e','#386764','#f0ffe1'],
+  ghoul:['#d6cfbb','#766773','#998489','#403138','#676250','#d8eacb'],
   glacier:['#e2f3f4','#4c8299','#a8d6df','#244b62','#10394f','#faffff'],
   basalt:['#d0b7a1','#463b49','#736373','#2d2530','#ce4321','#ffe093'],
   tide:['#ece0bf','#527776','#8ab8ab','#284c4e','#26797c','#f4fff3'],
@@ -129,7 +133,7 @@ export function drawBanks(ctx,walls,p,rand,theme,level){
   if(!p)return;
   ctx.save();
   for(const {a,b,door} of walls){
-    if(door||level.rift&&Math.abs(a[level.rift.axis]-level.rift.at-.5)<3.8)continue;
+    if(door||level.rift&&Math.abs(a[level.rift.axis]-level.rift.at-.5)<(level.rift.river?8:3.8))continue;
     const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
     if(!len)continue;
     const n=Math.ceil(len/1.15);
@@ -179,11 +183,76 @@ function shoreline(d,r,x,y,w,h,rand){
   return {edge,u,v};
 }
 
+// Layer individual coin banks over the tribute steps, leaving small gaps
+// between the heaps. Use the same engraved silhouettes for the ink finish.
+export function dragonTreasure(ctx,d,r,mono){
+  const rand=rng(d.seed+'/treasure/'+r.id),vault=/Hoard Vault/.test(r.purpose);
+  const [ink,shadow,bronze,gold,shine,silver]=mono?
+    ['#211f1e','#64615c','#aaa8a3','#e3e2de','#fffefa','#f5f5f3']:
+    ['#4a2b13','#86411d','#c68024','#edb637','#fff2a3','#e1dfcf'];
+  // The renderer already clips to the rounded floor contour.
+  ctx.save();
+  const cx=r.cx+.5,cy=r.cy+.5,angle=rand()*Math.PI*2;
+  const piles=vault?7:2;
+  const ring=(x,y,rx,ry,fill,line=.032)=>{
+    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+    ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=line;ctx.strokeStyle=ink;ctx.stroke();
+  };
+  const coin=(x,y,k=1)=>{
+    const size=k*(.094+.058*rand());
+    ring(x,y,size,size*.8,rand.pick([gold,bronze,gold,shine,silver]),.02);
+    ctx.fillStyle=shine;ctx.fillRect(x-size*.65,y-size*.49,size*.68,.03);
+  };
+  const banks=Array.from({length:piles},(_,i)=>{
+    const a=angle+i*2*Math.PI/piles,k=.185+rand()*.064;
+    return {x:cx+Math.cos(a)*r.w*k,y:cy+Math.sin(a)*r.h*k,
+      w:r.w*(vault ? .155+rand()*.094 : .15),h:r.h*(vault ? .15+rand()*.107 : .16)};
+  }).sort((a,b)=>a.y-b.y);
+  for(const {x,y,w,h} of banks){
+    for(let i=0;i<w*h*6;i++){
+      const a=rand()*6.283,k=1+rand()*.54;
+      coin(x+w*k*Math.cos(a),y+h*k*Math.sin(a),.8);
+    }
+    const rim=oval(x,y,w,h,rand,24);
+    for(const [k,dy,color] of [[1,.12,shadow],[.98,0,bronze],[.85,-.06,gold],[.58,-.15,shine]]){
+      mark(ctx,rim.map(([u,v])=>[x+(u-x)*k,y+(v-y)*k+dy]),color,ink,.025);
+    }
+    for(let i=0;i<w*h*41;i++){
+      const a=rand()*6.283,k=Math.sqrt(rand());
+      coin(x+w*k*Math.cos(a),y+h*k*Math.sin(a));
+    }
+    // Stacks, bars and cut stones break the outlines of the coin banks.
+    for(let i=0;i<(vault?10:3);i++){
+      const x1=x+w*(rand()-.5)*1.55,y1=y+h*(rand()-.5)*1.5;
+      ctx.save();ctx.translate(x1,y1);ctx.rotate(rand()*.9-.45);
+      if(i%4===0){
+        for(let j=0;j<3;j++){
+          ctx.translate(.03,.16);
+          mark(ctx,[[-.32,.06],[-.26,-.085],[.28,-.085],[.34,.06],[.3,.115],[-.29,.115]],gold,ink,.036);
+          mark(ctx,[[-.26,-.05],[.25,-.05],[.29,.04],[-.27,.04]],shine,bronze,.025);
+        }
+      }else if(i%4===1){
+        const n=rand.int(3,8);
+        for(let j=0;j<n;j++)ring(0,-j*.069,.21,.126,j===n-1?shine:gold,.032);
+      }else{
+        const gem=mono?silver:rand.pick(['#277e78','#ab3547','#427aab','#824578']);
+        const pts=[[-.24,0],[-.11,-.2],[.16,-.16],[.23,.08],[.02,.25],[-.15,.17]];
+        mark(ctx,pts,gem,ink,.044);
+        mark(ctx,[pts[0],pts[1],[.04,-.045],pts[2]],'#fffdf0',ink,.024);
+        mark(ctx,[pts[4],[.04,-.045],pts[3]],null,ink,.028);
+      }
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
 export function caveFloor(ctx,d,r,p){
   if(!p)return;
   const theme=d.settings.theme,rand=rng(d.seed+'/strata/'+r.id);
   const name=r.purpose,cx=r.cx+.5,cy=r.cy+.5;
   const w=r.w*.43,h=r.h*.43,mono=p===gray;
+  if(theme==='dragon'&&/Hoard|Coin|Tribute|Ransom|Trophy/.test(name))return dragonTreasure(ctx,d,r,mono);
   ctx.save();
   const clip=new Path2D();
   for(const [x,y] of r.cells)clip.rect(x,y,1,1);
@@ -243,11 +312,6 @@ export function caveFloor(ctx,d,r,p){
         }
         mark(ctx,[...web,web[0]],null,ink,size);
       }
-    }
-  }else if(theme==='dragon'&&/Hoard|Coin|Tribute|Ransom|Trophy/.test(name)){
-    for(let i=0;i<r.w*r.h*1.5;i++){
-      const a=rand()*Math.PI*2,k=rand()**.7;
-      mark(ctx,oval(x+Math.cos(a)*w*k,y+Math.sin(a)*h*k,.16,.12,rand,7),rand.pick([p[4],p[5],p[2]]),p[3],.026);
     }
   }else if(theme==='troll'||theme==='cavern'||theme==='dragon'){
     ctx.globalAlpha=.29;

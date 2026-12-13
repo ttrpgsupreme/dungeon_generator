@@ -49,16 +49,18 @@ function documents(scene,index){
   const layer={levels:[levelId]};
   // Only rebuild data the exporter actually emits. Exclude arbitrary flags,
   // external media, scripts, tokens, ownership and region behaviors.
+  const darknessLevel=scene.environment?.darknessLevel??.78;
+  check(Number.isFinite(darknessLevel)&&darknessLevel>=0&&darknessLevel<=1);
   const data={
     name:label(scene.name),width,height,padding:0,active:false,navigation:false,
     grid:{type:1,size:50,distance:5,units:'ft',alpha:0},tokenVision:true,fog:{mode:1},
-    environment:{darknessLevel:.78,globalLight:{enabled:false}},
+    environment:{darknessLevel,globalLight:{enabled:false}},
     levels:[{_id:levelId,name:label(levels[0].name),elevation:{bottom:0,top:20}}],
     initialLevel:levelId,initial:{x:width/2,y:height/2,scale:.5}
   };
   const Wall=walls.map(w=>{
     check(Array.isArray(w.c)&&w.c.length===4&&w.c.every(valid)&&[0,1,2].includes(w.door)&&[0,2].includes(w.ds));
-    return {c:w.c,move:20,sight:20,light:20,sound:20,door:w.door,ds:w.ds,dir:0,...layer};
+    return {c:w.c,move:20,sight:w.sight===0?0:20,light:w.light===0?0:20,sound:20,door:w.door,ds:w.ds,dir:0,...layer};
   });
   const AmbientLight=lights.map(({x,y,config:c,name})=>{
     check(valid(x,0)&&valid(y,1)&&Number.isFinite(c?.bright)&&Number.isFinite(c.dim)&&

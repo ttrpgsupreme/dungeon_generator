@@ -1,4 +1,4 @@
-import {lightsFor,lightSummary,keyLighting,presets} from '../core/lighting.js';
+import {darknessFor,lightsFor,lightSummary,keyLighting,presets} from '../core/lighting.js';
 import {wallSegments} from '../core/geometry.js';
 import {escapeHTML as h,clone,key} from '../core/random.js';
 import {validateDungeon} from '../core/validation.js';
@@ -38,7 +38,7 @@ export function roomOutline(room,cell=50) {
 export function compileLevelData(dungeon,index,backgroundPath,{cell=50,levelId='ArchitectLevel01'}={}) {
   const level=dungeon.levels[index],{width,height}=levelDimensions(level,cell);
   const pixel=p=>p.map(v=>Math.round((v+2)*cell));
-  const walls=wallSegments(dungeon,index).map(s=>({c:[...pixel(s.a),...pixel(s.b)],move:20,sight:20,light:20,sound:20,door:s.door,ds:s.locked?2:0,dir:0,levels:[levelId]}));
+  const walls=wallSegments(dungeon,index).map(s=>({c:[...pixel(s.a),...pixel(s.b)],move:20,sight:s.window?0:20,light:s.window?0:20,sound:20,door:s.door,ds:s.locked?2:0,dir:0,levels:[levelId]}));
   const lights=lightsFor(dungeon,index).map(l=>{
     const [x,y]=pixel([l.x,l.y]);
     const flicker=['torch','hearth','candle'].includes(l.type);
@@ -48,7 +48,7 @@ export function compileLevelData(dungeon,index,backgroundPath,{cell=50,levelId='
   });
   // Regions intentionally contain no GM text or hidden encounter data.
   const regions=dungeon.rooms.filter(r=>r.level===index).map(r=>({name:`Area ${r.number}`,color:'#887c62',visibility:0,shapes:[{type:'polygon',points:roomOutline(r,cell),hole:false}],flags:{[MODULE_ID]:{roomId:r.id}}}));
-  const scene={name:`${dungeon.name} — ${level.name}`,width,height,padding:0,grid:{type:1,size:cell,distance:5,units:'ft',alpha:0},tokenVision:true,fog:{mode:1},environment:{darknessLevel:.78,globalLight:{enabled:false}},navigation:false,ownership:{default:2},levels:[{_id:levelId,name:level.name,elevation:{bottom:0,top:20},background:{src:backgroundPath}}],initialLevel:levelId,initial:{x:width/2,y:height/2,scale:.5},flags:{[MODULE_ID]:{generatorVersion:dungeon.generatorVersion,levelIndex:index}}};
+  const scene={name:`${dungeon.name} — ${level.name}`,width,height,padding:0,grid:{type:1,size:cell,distance:5,units:'ft',alpha:0},tokenVision:true,fog:{mode:1},environment:{darknessLevel:darknessFor(level),globalLight:{enabled:false}},navigation:false,ownership:{default:2},levels:[{_id:levelId,name:level.name,elevation:{bottom:0,top:20},background:{src:backgroundPath}}],initialLevel:levelId,initial:{x:width/2,y:height/2,scale:.5},flags:{[MODULE_ID]:{generatorVersion:dungeon.generatorVersion,levelIndex:index}}};
   return {scene,walls,lights,regions};
 }
 

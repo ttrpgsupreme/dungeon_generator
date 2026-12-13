@@ -1,6 +1,6 @@
 import {widen} from './passage-width.js';
 import {placeLandmarks} from '../content/landmarks.js';
-import {splitBanks,spanRoute,nearRift} from './rift.js';
+import {riverMode,splitBanks,spanRoute,nearRift} from './rift.js';
 import {forms,formFor} from '../content/forms.js';
 import {approachPlan} from './approach.js';
 import {architecture} from '../content/architecture.js';
@@ -9,7 +9,7 @@ import {furnishRoom} from './furnish.js';
 import {evidence,describeRoom} from '../content/keys.js';
 import {rng,key,neighbors,clone} from './random.js';
 import {THEMES,CONDITIONS,PALETTES} from '../content/themes.js';
-import {growFloor,carve,shapeFloor} from './growth.js';
+import {growFloor,carve,shapeFloor,keepOutline} from './growth.js';
 import {route,doorAt} from './geometry.js';
 import {validateDungeon} from './validation.js';
 
@@ -26,6 +26,8 @@ export function normalizeSettings(input={}) {
   if (!Object.hasOwn(CONDITIONS,s.condition)) s.condition='abandoned';
   if (!PALETTES[s.palette]) s.palette='parchment';
   if (!['simple','branching','labyrinth'].includes(s.complexity)) s.complexity='labyrinth';
+  if(!['auto','square','round','octagon'].includes(s.keepShape))s.keepShape='auto';
+  if(!['auto','on','off','through','outside'].includes(s.river))s.river='auto';
   if(!['auto','curtain','palisade'].includes(s.defences))s.defences='auto';
   s.roundness=bounded(s.roundness,0,100,50);
   if(!['tight','varied','open'].includes(s.space))s.space='varied';
@@ -59,9 +61,13 @@ export function fortification(site,choice){
 function buildLevel(dungeon,index,count,offset) {
   const random=rng(`${dungeon.seed}/geometry/${index}`),theme=THEMES[dungeon.settings.theme];
   const {rooms,edges:selected,dense}=growFloor(dungeon.settings,theme,index,count);
-  const margin=index?4:['castle','watch'].includes(dungeon.settings.theme)?8:10;
+  const margin=index?4:rooms.some(r=>r.structure==='keep')?15:['castle','watch'].includes(dungeon.settings.theme)?8:10;
   const rift=splitBanks(dungeon.settings,index,rooms,selected,margin);
-  const left=Math.min(...rooms.map(r=>r.cx-(r.w-1)/2))-margin;
+  const west=Math.min(...rooms.map(r=>r.cx-(r.w-1)/2))-margin;
+  const extent=Math.max(...rooms.map(r=>r.cx+(r.w+1)/2))+margin-west;
+  const water=riverMode(dungeon.settings,index);
+  const riverBank=!rift&&water&&extent<=280?20:0;
+  const left=west-riverBank;
   const top=Math.min(...rooms.map(r=>r.cy-(r.h-1)/2))-margin;
   rooms.sort((a,b)=>a.cy-b.cy||a.cx-b.cx);
   rooms.forEach((r,i)=>{
@@ -69,7 +75,10 @@ function buildLevel(dungeon,index,count,offset) {
     r.cx-=left;r.cy-=top;r.x=r.cx-(r.w-1)/2;r.y=r.cy-(r.h-1)/2;
   });
   const width=Math.max(...rooms.map(r=>r.x+r.w))+margin,height=Math.max(...rooms.map(r=>r.y+r.h))+margin;
-  dungeon.levels.push({...(rift?{rift}:{}),planForm:formFor(dungeon.settings,index).name,...(dense?{compact:true}:{}),id:'level-'+index,index,name:['Upper','Lower','Deep'][index]+(theme.natural?' Hollows':' Halls'),width,height});
+  dungeon.levels.push({...(riverBank?{riverBank}:{}),...(rift?{rift}:{}),planForm:formFor(dungeon.settings,index).name,...(dense?{compact:true}:{}),id:'level-'+index,index,name:['Upper','Lower','Deep'][index]+(theme.natural?' Hollows':' Halls'),width,height});
+  if(rooms.some(r=>r.structure==='keep')){
+    dungeon.levels[index].keepShape=keepOutline(dungeon.settings);
+  }
   const {theme:site,defences}=dungeon.settings;
   const enclosure=index===0&&fortification(site,defences);
   if(enclosure)Object.assign(dungeon.levels[index],{enclosure,name:site==='castle'?'Castle grounds':'Outpost grounds'});
@@ -143,7 +152,7 @@ function routeLevel(dungeon,level){
   const {index,width,height,enclosure}=level;
   const theme=THEMES[dungeon.settings.theme],style=architecture(dungeon.settings.theme);
   const rooms=dungeon.rooms.filter(r=>r.level===index);
-  shapeFloor(rooms,theme,dungeon.settings,index);
+  shapeFloor(rooms,theme,dungeon.settings,index,level.keepShape);
   const owners=new Map(),halos=new Map();
   for(const room of rooms)for(const p of room.cells){owners.set(key(...p),room.id);for(const q of [p,...neighbors(...p)]){const id=key(...q);if(!halos.has(id))halos.set(id,new Set());halos.get(id).add(room.id);}}
   const existing=new Set();
@@ -175,7 +184,8 @@ function routeLevel(dungeon,level){
       (roll<.22?1:roll<.6?2:roll<.92?3:4):
       c.required?(roll<.48?1:roll<.84?2:3):(roll<.8?1:2);
     Object.assign(c,{path,doors});
-    widen(dungeon,c,breadth,owners);
+    const haulage=dungeon.settings.theme==='mine'&&c.kind!=='secret';
+    widen(dungeon,c,haulage?3:breadth,owners);
     for(const p of path)if(!owners.has(key(...p)))existing.add(key(...p));
   }
   if(enclosure==='curtain'){
@@ -184,6 +194,13 @@ function routeLevel(dungeon,level){
     const rear=rooms.find(r=>r.plannedRole===1);
     for(const c of routes){
       const parent=rooms.find(r=>r.id===c.a),child=rooms.find(r=>r.id===c.b);
+      if(parent.structure==='keep'||child.structure==='keep'){
+        if(parent.structure===child.structure&&c.path.filter(p=>!owners.has(key(...p))).length<=7){
+          c.outdoor=false;
+          c.benefit='A stone gallery links the keep chambers.';
+        }
+        continue;
+      }
       const inKeep=rear&&parent.cx>=rear.cx&&child.cx>=rear.cx;
       const sameAxis=parent.cx===child.cx||parent.cy===child.cy;
       if(!c.required||!sameAxis||(!inKeep&&parent.plannedRole!==0)||child.structure==='court')continue;
@@ -205,7 +222,7 @@ function routeLevel(dungeon,level){
     const built=[...rooms.flatMap(r=>r.cells),...routes.flatMap(c=>[...c.path,...c.shoulders])];
     for(let i=0;i<dungeon.settings.entrances;i++){
       const room=byId.get(dungeon.entrances[i].roomId);
-      let inset=3;
+      let inset=3+(i===0?(level.riverBank??0):0);
       if(!enclosure){
         inset=i===2?room.cy:i===0?room.cx:width-1-room.cx;
         for(const [x,y] of built){
@@ -223,7 +240,7 @@ function routeLevel(dungeon,level){
       const opening=i===2?[[end[0],inset],[end[0]+1,inset]]:[[x,end[1]-extra],[x,end[1]+1+extra]];
       Object.assign(dungeon.entrances[i],{id:`entrance-${i}`,roomId:room.id,level:index,path,opening,name:(enclosure?['Main gate','Postern','Side gate']:theme.natural?['Cave mouth','Side fissure','Upper sinkhole']:['Main entrance','Service entrance','Side entrance'])[i]});
       const entry=dungeon.entrances[i];
-      widen(dungeon,entry,i===0?(enclosure?3:2):1,owners);
+      widen(dungeon,entry,dungeon.settings.theme==='mine'?3:i===0?(enclosure?3:2):1,owners);
       if(!enclosure)entry.name+=' — '+approachPlan(dungeon,entry).name;
     }
   }
@@ -274,6 +291,35 @@ function siteName(site,names,random){
   return random.pick(forms[site]).replace('#',root+suffix);
 }
 
+// Measure the quickest public approach from any entrance. Passage costs
+// use routed squares, so a winding tunnel counts more than a short door.
+function placeHoard(d){
+  const templates=THEMES.dragon.rooms;
+  const vault=templates.findIndex(([name])=>name==='Hoard Vault');
+  const landing=templates.findIndex(([name])=>name==='Sleeping Ledge');
+  const cost=new Map(d.rooms.map(r=>[r.id,Infinity]));
+  const pending=new Set(cost.keys());
+  for(const e of d.entrances)cost.set(e.roomId,0);
+  while(pending.size){
+    let id;
+    for(const next of pending)if(!id||cost.get(next)<cost.get(id))id=next;
+    pending.delete(id);
+    for(const c of d.connections){
+      if(c.kind==='locked'||c.kind==='secret'||(c.a!==id&&c.b!==id))continue;
+      const to=c.a===id?c.b:c.a;
+      const distance=cost.get(id)+(c.kind==='stairs'?1:c.path.length-1);
+      if(distance<cost.get(to))cost.set(to,distance);
+    }
+  }
+  const last=d.levels.length-1;
+  for(const r of d.rooms)if(r.level!==last&&r.templateIndex===vault)r.templateIndex=landing;
+  const rooms=d.rooms.filter(r=>r.level===last);
+  const old=rooms.find(r=>r.templateIndex===vault);
+  const far=rooms.sort((a,b)=>cost.get(b.id)-cost.get(a.id)||b.cells.length-a.cells.length)[0];
+  old.templateIndex=far.templateIndex;
+  far.templateIndex=vault;
+}
+
 export function generateDungeon(input={}) {
   const settings=normalizeSettings(input),random=rng(`${settings.seed}/identity`),theme=THEMES[settings.theme];
   const dungeon={schemaVersion:1,generatorVersion:VERSION,id:`dungeon-${settings.seed.replace(/[^a-z0-9_-]/gi,'-')}`,seed:settings.seed,name:siteName(settings.theme,theme.names,random),settings,levels:[],rooms:[],connections:[],entrances:[],illustrationRevision:0};
@@ -294,6 +340,7 @@ export function generateDungeon(input={}) {
   }
   assignPurposes(dungeon);
   for(const level of dungeon.levels)routeLevel(dungeon,level);
+  if(settings.theme==='dragon')placeHoard(dungeon);
   // Assign the first key by the actual opening, after all routes are
   // carved. Do not change IDs, seeded layout order or graph references.
   const west=dungeon.entrances.reduce((a,b)=>b.opening[0][0]<a.opening[0][0]?b:a);
