@@ -1,7 +1,7 @@
 import {key,neighbors,rng} from './random.js';
 import {nearRift} from './rift.js';
 
-const exterior=new Set(['monastery','temple','palace','tower','library','alchemy','brewery','foundry','prison','castle','watch']);
+export const exterior=new Set(['settlement','monastery','temple','palace','tower','library','alchemy','brewery','foundry','prison','castle','watch']);
 const underground=new Set(['fortress','crypt','catacomb','cult','sewer','mine','hideout','inn','cavern','caves','basalt','tide','glacier','dragon','spider','troll','wolf','kobold','basilisk','ghoul']);
 const denWalls={
   wolf:['rock','rubble'],
@@ -31,7 +31,7 @@ export function wallMaterial(d,index,fallback){
 // A branch must touch the live network at just one square, away from doors.
 export function collapsedTunnels(d,index,floor){
   const level=d.levels[index],falls=[];
-  if(level.enclosure||(!index&&!underground.has(d.settings.theme)))return falls;
+  if(level.drum||level.enclosure||(!index&&!underground.has(d.settings.theme)))return falls;
   const rand=rng(d.seed+'/rockfall/'+index);
   if(rand()>.54)return falls;
   const rooms=new Set(d.rooms.filter(r=>r.level===index).flatMap(r=>r.cells.map(p=>key(...p))));
@@ -67,7 +67,7 @@ export function collapsedTunnels(d,index,floor){
 // blocks movement. Internal partitions, ramparts and passages stay solid.
 export function placeWindows(d,index,geometry){
   const theme=d.settings.theme;
-  if(index||!exterior.has(theme))return;
+  if((index&&!d.levels[index].storey&&!d.levels[index].drum)||!exterior.has(theme))return;
   const random=rng(d.seed+'/fenestration');
   if(random()>.82)return;
   const rooms=new Map();

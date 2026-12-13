@@ -197,6 +197,8 @@ export function mapTools(root,{read,floor,save,status,focus}){
     if(mode==='paths'){
       const p=current();
       if(!p){add('p','Choose a passage on the map or in the list. Drag its line to bend it, or move an endpoint to another wall.');return;}
+      const remove=add('button',p.c.roomId?'Delete entrance':'Delete path');
+      remove.className='df-delete';remove.dataset.action='delete-path';
       add('h3','Path width');
       const widths=add('div','');
       widths.className='df-widths';
@@ -406,5 +408,5 @@ export function mapTools(root,{read,floor,save,status,focus}){
       },mode==='lights'?'Light placed.':mode==='items'?'Item moved.':'Path updated.');
     }
   }
-  return {get mode(){return mode;},get hasItem(){return mode==='items'&&!!item;},rotateSelected,clear,set(value){indexPanel.reset();mode=value;adding=false;selectedLight=null;item=null;active=null;sync();},sync,paint,start,preview,finish,removeSelected};
+  return {get mode(){return mode;},get pathId(){return mode==='paths'?active:null;},get hasItem(){return mode==='items'&&!!item;},rotateSelected,clear,set(value){indexPanel.reset();mode=value;adding=false;selectedLight=null;item=null;active=null;sync();},sync,paint,start,preview,finish,removeSelected};
 }

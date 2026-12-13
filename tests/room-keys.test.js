@@ -22,7 +22,7 @@ test('room one belongs to the westernmost opening and key numbers stay unique ac
       for(const {room,x,y} of roomKeys(d,0)){
         assert.ok(room.cells.some(([u,v])=>u===Math.floor(x)&&v===Math.floor(y)));
         if(room.shape==='rectangle'&&!d.connections.some(c=>c.kind==='stairs'&&[c.a,c.b].includes(room.id)))
-          assert.deepEqual([x,y],[room.cx+.5,room.cy+.5]);
+          assert.deepEqual([x,y],[room.x+room.w/2,room.y+room.h/2]);
       }
     }
   }

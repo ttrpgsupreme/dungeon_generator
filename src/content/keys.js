@@ -61,6 +61,7 @@ function position(room,a){
   if(Math.max(Math.abs(dx),Math.abs(dy))<1.5)return 'near the centre';
   return 'on the '+(Math.abs(dx)>Math.abs(dy)?dx>0?'east':'west':dy>0?'south':'north')+' side';
 }
+import {describeWonder} from './spire.js';
 export function describeRoom(d,room,random){
   const condition=CONDITIONS[d.settings.condition];
   const routes=d.connections.filter(c=>c.required&&c.kind!=='stairs'&&(c.a===room.id||c.b===room.id));
@@ -91,4 +92,5 @@ export function describeRoom(d,room,random){
   if(d.environment.controlRoomId===room.id){
     room.feature={name:'Sluice wheel',action:'Turn the bronze wheel',effect:'Reverse the water level in rooms '+d.environment.affectedRoomIds.map(id=>d.rooms.find(r=>r.id===id).number).join(', ')+'.'};
   }
+  if(d.settings.theme==='tower')describeWonder(room);
 }

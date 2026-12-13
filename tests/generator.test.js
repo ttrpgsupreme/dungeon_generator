@@ -361,7 +361,7 @@ test('moving and joining rooms reroutes doors, preserves keys and round trips',(
 });
 
 test('joins remap stairs, clues, water, factions and the entrance on a two-floor map',()=>{
-  const d=generateDungeon({seed:'Hearth',theme:'tower',levels:2,rooms:16});
+  const d=generateDungeon({seed:'Hearth',theme:'monastery',levels:2,rooms:16});
   const a=d.rooms[1],b=d.rooms[0];
   d.clues[0].roomId=a.id;d.clues[1].roomId=b.id;d.clues[2].roomId=d.rooms[2].id;
   d.environment.controlRoomId=a.id;

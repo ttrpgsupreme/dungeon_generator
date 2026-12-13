@@ -1,3 +1,4 @@
+import {tree,meadow} from './woodland.js';
 import {rng} from '../core/random.js';
 import {approachPlan} from '../core/approach.js';
 import {symbol,setFor} from './symbols.js';
@@ -9,12 +10,13 @@ export function drawGrounds(ctx,d,level,p){
   const set=setFor(d.settings);
   for(const e of d.entrances){
     if(e.level!==level)continue;
-    const {kind,x,y,dx,dy,depth,path,main}=approachPlan(d,e);
+    const {kind,x,y,dx,dy,depth,path,main,grassy}=approachPlan(d,e);
     if(depth<2)continue; // Old maps with a mouth on the edge of the sheet.
     const random=rng(d.seed+'/grounds/'+e.id);
     ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
     ctx.lineJoin='round';ctx.lineCap='round';
-    const ink=p.ink;
+    const ink=p.ink,mono=d.settings.palette==='ink';
+    if(grassy)meadow(ctx,depth,p,mono,rng(d.seed+'/meadow/'+e.id));
     function draw(shape,width=.05,opacity=.75,fill){
       ctx.globalAlpha=opacity;
       if(fill){ctx.fillStyle=fill;ctx.fill(shape);}
@@ -51,7 +53,7 @@ export function drawGrounds(ctx,d,level,p){
     }
     // Group vegetation along the margins of the longer approaches. Keep
     // the cartway and the paved forecourt clear even on a short approach.
-    if(depth>=8&&kind!=='rail'&&kind!=='water'){
+    if(!grassy&&depth>=8&&kind!=='rail'&&kind!=='water'){
       for(const side of [-1,1]){
         const base=6.7+random()*(depth-7.6);
         const v=side*(3.4+random()*1.7);
@@ -115,7 +117,12 @@ export function drawGrounds(ctx,d,level,p){
     }
     for(const side of [-1,1]){
       ctx.save();ctx.scale(1,side);
-      if(kind==='garden'){
+      if(grassy){
+        const u=depth*(.55+random()*.21);
+        tree(ctx,u,4.46,1.24+random()*.36,p,mono,random);
+        bush(u-1.62,3.47,.53);
+        for(let i=0;i<3;i++)item('rock',.58+random()*.84,2.3+i*1.21,.7+random()*.39);
+      }else if(kind==='garden'){
         for(const u of [.55,3.22]){
           box(u,1.5,2.21,3.35);box(u+.13,1.63,1.95,3.09,p.paper);
           for(let i=0;i<2;i++)for(let j=0;j<3;j++)bush(u+.65+i*.93,2.14+j*1.02,.36+random()*.14);

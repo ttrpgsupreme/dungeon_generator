@@ -66,7 +66,8 @@ function fuse(d,source,target,cells,dx,dy){
   const replace=id=>id===source.id?target.id:id;
   const remap=ids=>[...new Set(ids.map(replace))];
   d.rooms=d.rooms.filter(r=>r!==source);
-  d.settings.rooms=d.rooms.length;
+  d.settings.rooms=d.rooms.filter(r=>!d.levels[r.level].storey).length;
+  for(const r of d.rooms)if(r.above===source.id)r.above=target.id;
   for(const e of d.entrances)e.roomId=replace(e.roomId);
   for(const f of d.factions)f.territory=remap(f.territory);
   d.environment.controlRoomId=replace(d.environment.controlRoomId);
@@ -114,7 +115,7 @@ function fuse(d,source,target,cells,dx,dy){
 
 // Keep unaffected paths exactly as drawn. Rebuild incident connections and
 // passages swallowed by the move, with the original entrance mouths pinned.
-function reconnect(d,room){
+export function reconnect(d,room,only=null){
   const {width,height,enclosure}=d.levels[room.level];
   const rooms=d.rooms.filter(r=>r.level===room.level),byId=new Map(rooms.map(r=>[r.id,r]));
   const owners=new Map(),near=new Set(),existing=new Set(),pending=[];
@@ -124,7 +125,7 @@ function reconnect(d,room){
   }
   for(const c of [...d.connections,...d.entrances]){
     if(!c.path||c.level!==room.level)continue;
-    if([c.a,c.b,c.roomId].includes(room.id)||[...c.path,...(c.shoulders??[])].some(p=>near.has(at(p))))pending.push(c);
+    if(only?only.has(c):[c.a,c.b,c.roomId].includes(room.id)||[...c.path,...(c.shoulders??[])].some(p=>near.has(at(p))))pending.push(c);
     else for(const p of c.path)if(!owners.has(at(p)))existing.add(at(p));
   }
   for(const c of pending){

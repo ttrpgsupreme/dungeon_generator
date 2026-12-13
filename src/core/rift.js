@@ -1,6 +1,6 @@
 import {rng,key} from './random.js';
 
-const exteriors=new Set(['castle','watch','monastery','temple','palace','tower','library','alchemy','brewery','foundry','prison']);
+const exteriors=new Set(['settlement','castle','watch','monastery','temple','palace','tower','library','alchemy','brewery','foundry','prison']);
 const caves=new Set(['caves','cavern','troll','wolf','spider','ghoul','basilisk','kobold','dragon']);
 export const surfaceRiver=theme=>exteriors.has(theme);
 export const riverSite=theme=>exteriors.has(theme)||caves.has(theme);
@@ -20,6 +20,7 @@ const names={
   sewer:'Service crossing above the interceptor',hideout:'Smugglers’ gangway across a hidden inlet',
   glacier:'Ice bridge over an open crevasse',basalt:'Basalt arch over flowing lava',tide:'Rock causeway over a tidal channel'};
 export function splitBanks(settings,index,rooms,edges,margin){
+  if(settings.theme==='tower'&&!rooms.some(r=>r.structure==='spire'))return;
   const winding=riverMode(settings,index)==='through';
   if(!winding&&(!Object.hasOwn(names,settings.theme)||settings.theme==='caves'&&settings.river==='off'))return;
   // Independent of art revisions, furnishing rolls and plan selection.
@@ -32,6 +33,8 @@ export function splitBanks(settings,index,rooms,edges,margin){
     const min=Math.min(...rooms.map(r=>center(r)-half(r))),max=Math.max(...rooms.map(r=>center(r)+half(r)));
     const n=rooms.length;
     const surface=winding&&exteriors.has(settings.theme);
+    const hub=rooms.find(r=>r.drumRadius);
+    if(hub&&axis!==(rooms.find(r=>r.structure==='spire').cx>=hub.drumRadius?0:1))continue;
     const padding=rooms.some(r=>r.structure==='keep')?6:0;
     for(let k=surface?1:Math.ceil(n*.24);k<=(surface?n-1:n*.76);k++){
       if(center(sorted[k])===center(sorted[k-1]))continue;
@@ -41,8 +44,10 @@ export function splitBanks(settings,index,rooms,edges,margin){
       const group=fn=>left.some(fn)&&right.some(fn);
       if(surface&&(group(r=>r.structure==='keep')||
         settings.theme==='castle'&&group(r=>r.structure==='tower'||r.plannedRole===0)))continue;
-      const bank=Math.max(...left.map(r=>center(r)+half(r)))+1;
-      const gap=Math.min(...right.map(r=>center(r)-half(r)))-bank;
+      if(hub&&group(r=>['rotunda','chamber'].includes(r.structure)))continue;
+      const reach=r=>r===hub?hub.drumRadius:half(r);
+      const bank=Math.max(...left.map(r=>center(r)+reach(r)))+1;
+      const gap=Math.min(...right.map(r=>center(r)-reach(r)))-bank;
       const shift=Math.max(0,(winding?21+padding*2:13)-gap);
       if(max-min+1+shift+2*margin>300)continue;
       const cut=center(sorted[k]);

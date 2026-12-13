@@ -66,3 +66,31 @@ test('approach roads start at a gate and reach the edge without crossing interio
   }
   assert.equal(kinds.size,8);
 });
+
+test('woodland clearings vary with the entrance and stay out of frozen or volcanic caves',()=>{
+  for(const theme of ['caves','cavern','wolf','glacier','basalt']){
+    const d=generateDungeon({theme,rooms:8});
+    const choices=new Set(Array.from({length:25},(_,i)=>approachPlan({...d,seed:'grove'+i},d.entrances[0]).grassy));
+    assert.ok(choices.has(false));
+    assert.equal(choices.has(true),!['glacier','basalt'].includes(theme));
+  }
+});
+
+test('trees grow in reproducible groups clear of buildings and river channels',async()=>{
+  const {treeSites}=await import('../src/illustration/woodland.js');
+  const {contours}=await import('../src/core/geometry.js');
+  for(const theme of ['castle','monastery','watch','temple']){
+    const d=generateDungeon({theme,rooms:12,river:'through',seed:'demo3'});
+    const floor=floorSet(d,0),{walls}=contours(d,0);
+    const trees=treeSites(d,floor,walls);
+    assert.ok(trees.length,theme);
+    assert.deepEqual(trees,treeSites(d,floor,walls));
+    for(const {x,y,r} of trees){
+      const pad=Math.ceil(r);
+      for(let u=x-pad;u<=x+pad;u++)for(let v=y-pad;v<=y+pad;v++)
+        assert.ok(!floor.has([u,v].join()));
+      const {rift}=d.levels[0];
+      if(rift)assert.ok(Math.abs([x,y][rift.axis]-rift.at)>=11);
+    }
+  }
+});

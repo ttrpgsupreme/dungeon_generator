@@ -1,3 +1,4 @@
+import {outdoors} from '../content/settlement.js';
 import {collapsedTunnels,placeWindows} from './site-details.js';
 import {nearRift} from './rift.js';
 import {keepPlan} from './keep.js';
@@ -28,7 +29,7 @@ class Heap {
   }
 }
 
-export function route(start, end, width, height, blocked, existing = new Set(), arc = null) {
+export function route(start, end, width, height, blocked, existing = new Set(), arc = null, streets = null) {
   const vx=end[0]-start[0],vy=end[1]-start[1],length=Math.hypot(vx,vy);
   const target = key(...end), origin = key(...start), scores = new Map([[origin,0]]);
   const open = new Heap(), previous = new Map();
@@ -54,7 +55,7 @@ export function route(start, end, width, height, blocked, existing = new Set(), 
         const offset=arc.amplitude*Math.sin(Math.PI*t*arc.waves);
         drift=Math.min(4,Math.abs((vx*v-vy*u)/length-offset))*.92;
       }
-      const cost = g + drift + (bend?(arc?.13:2):0) + (existing.has(nk) ? 2.8 : 1);
+      const cost = g + drift + (bend?(arc?.13:2):0) + (streets?(existing.has(nk)?1:streets.get(nk)??9):(existing.has(nk)?2.8:1));
       if (cost >= (scores.get(nk) ?? Infinity)) continue;
       scores.set(nk,cost); previous.set(nk,id);
       open.push({p:next,g:cost,f:cost+Math.abs(x-end[0])+Math.abs(y-end[1])});
@@ -95,6 +96,7 @@ function smoothCaveFloor(cells,{width,height}){
 export function floorSet(dungeon, level, openings=doorways(dungeon,level),falls=null) {
   const cells = new Set();
   const site=dungeon.levels[level];
+  if(site.storey)for(const p of keepPlan(dungeon,level).gallery??[])cells.add(key(...p));
   if(site.enclosure)return groundCells(ramparts(dungeon,level).ring,site);
   for (const room of dungeon.rooms.filter(r=>r.level===level)) for (const p of room.cells) cells.add(key(...p));
   for (const c of dungeon.connections.filter(c=>c.level===level && c.path)) for (const p of [...c.path,...(c.shoulders??[])]) cells.add(key(...p));
@@ -258,7 +260,7 @@ export function doorAt(p,q) {
 // Trace each building envelope on its own layer, keeping threshold endpoints
 // pinned. The resulting cuts are shared by the illustration and Foundry.
 export function openYard(room){
-  return room.purpose==='Inner Bailey'||room.purpose==='Muster Yard';
+  return outdoors.has(room.purpose)||room.purpose==='Inner Bailey'||room.purpose==='Muster Yard';
 }
 function compound(dungeon,level,spans){
   const {width,height}=dungeon.levels[level];
@@ -329,11 +331,16 @@ function traceContours(dungeon,level,spans){
   }
   for(const group of spans.values())if(group.entrance)
     for(const slot of group.slots.slice(1))free.add(slot.edge);
+  const partitions=new Map();
+  if(dungeon.levels[level].drum)for(const room of dungeon.rooms)if(room.level===level)
+    for(const p of room.cells)partitions.set(key(...p),room.id);
   let jambs=[];
   for(const id of occupied){
     const p=unkey(id);
     for(const q of neighbors(...p)){
-      if(occupied.has(key(...q))||!floor.has(key(...q)))continue;
+      const other=key(...q);
+      if(!floor.has(other))continue;
+      if(occupied.has(other)&&(id>=other||partitions.get(id)===partitions.get(other)))continue;
       const {a,b}=doorAt(p,q);
       if(!free.has(edgeKey(a,b)))jambs.push({a,b,door:0});
     }

@@ -327,3 +327,13 @@
 .da-app .da-left .da-edit-bar .df-door-row label{min-width:0}
 .da-app .da-left .da-edit-bar .df-door-row select{padding-inline:6px}
 
+
+.da-app .da-left button.df-delete,.da-app .df-delete-dialog button.df-delete{
+  background:#382927;color:#f3b1a3;border:1px solid #80544b;border-radius:6px;padding:9px 12px;
+}
+.da-app .da-left button.df-delete:hover,.da-app .df-delete-dialog button.df-delete:hover{
+  color:#fff4ed;background:#81382e;
+}
+.da-app .df-groups select{width:100%;min-height:36px;font-size:14px}
+.da-app .da-town[hidden]{display:none}
+.da-app .da-config[data-site="settlement"] .da-site-hint{font-size:13px;line-height:1.4}

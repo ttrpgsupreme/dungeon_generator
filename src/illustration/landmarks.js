@@ -55,6 +55,44 @@ export function drawLandmark(ctx,d,r,p,mono){
   ctx.globalAlpha=mono?.64:.74;
   const spin=rand()*Math.PI*2;
   switch(k){
+    case 'hours':{
+      for(const s of [.84,.96])border(s,ink,.022);
+      for(let i=0;i<60;i++)spoke(i*Math.PI/30,i%5?.9:.84,.96,ink,i%5?.012:.025);
+      for(const side of [-1,1]){
+        box(0,side*.61,.4,.048,gold);
+        shape([[-.33,side*.55],[.33,side*.55],[0,0]],accent);
+        shape([[-.23,side*.45],[.23,side*.45],[0,side*.16]],gold);
+      }
+      break;
+    }
+    case 'moons':{
+      border(.76,ink,.02);border(.95,accent,.036);
+      for(let i=0;i<8;i++){
+        const [x,y]=polar(i*Math.PI/4,.75);
+        disk(x,y,.183,ink);
+        const points=[];
+        for(let j=0;j<=20;j++){
+          const t=Math.PI*j/20;
+          points.push([x+.15*Math.sin(t)*(i>4?-1:1),y+.15*Math.cos(t)]);
+        }
+        for(let j=20;j>=0;j--){
+          const t=Math.PI*j/20;
+          points.push([x+.15*Math.sin(t)*Math.cos(i*Math.PI/4)*(i>4?-1:1),y+.15*Math.cos(t)]);
+        }
+        shape(points,light,null);
+      }
+      break;
+    }
+    case 'storm':{
+      border(.94,ink,.02);border(.86,gold,.046);
+      for(let i=0;i<7;i++){
+        const t=i*2*Math.PI/7;
+        const bolt=[polar(t,.17),polar(t+.25,.56),polar(t-.1,.45),polar(t+.18,.9)];
+        line(bolt,ink,.092);line(bolt,gold,.045);
+        const [x,y]=bolt.at(-1);disk(x,y,.063,light);
+      }
+      break;
+    }
     case 'garden':
       for(const i of [-1,1])for(const j of [-1,1]){
         const x=i*long*.54,y=j*.55,a=long*.34;

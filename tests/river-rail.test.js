@@ -24,13 +24,13 @@ test('mine rails follow one continuous route and stay inside the tunnel at bends
 
 test('river courses leave buildings clear, with public spans between banks',()=>{
   for(const theme of ['monastery','castle','watch','caves','cavern','wolf','tower']){
-    const options={theme,rooms:16,entrances:3,planForm:'Concentric castle'};
+    const options={theme,rooms:16,entrances:3,planForm:theme==='tower'?'Bridge of wonders':'Concentric castle'};
     const d=generateDungeon({...options,river:'through'}),site=d.levels[0];
     assert.ok(site.rift.river);
     const {axis,at}=site.rift;
     assert.equal(new Set(d.rooms.map(r=>[r.cx,r.cy][axis]<at)).size,2);
-    assert.ok(d.rooms.every(r=>r.cells.every(p=>!nearRift(site,p))));
-    const spans=d.connections.filter(c=>c.required&&c.path.some(p=>p[axis]===at));
+    assert.ok(d.rooms.filter(r=>!r.level).every(r=>r.cells.every(p=>!nearRift(site,p))));
+    const spans=d.connections.filter(c=>c.level===0&&c.required&&c.path.some(p=>p[axis]===at));
     assert.ok(spans.length);
     for(const c of spans){
       const crossing=c.path.filter(p=>nearRift(site,p));

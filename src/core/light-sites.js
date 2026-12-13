@@ -134,7 +134,7 @@ export function lightSites(d,level,rooms,cells,floor,walls,presets){
         }
       }
       const l=place(id,preference(d,null,outside,stream(id)),options.values(),null,null,run[mid]);
-      if(l&&!near(l.x,l.y).door&&!sites.some(s=>Math.hypot(s.x-l.x,s.y-l.y)<2.8))sites.push(l);
+      if(l&&!near(l.x,l.y).door&&!sites.some(s=>Math.hypot(s.x-l.x,s.y-l.y)<(d.settings.theme==='settlement'?6:2.8)))sites.push(l);
     }
   }
   function fixture(l){

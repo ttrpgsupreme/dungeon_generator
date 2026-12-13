@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateDungeon} from '../src/core/generator.js';
+import {contours,edgeKey} from '../src/core/geometry.js';
+import {generateDungeon,editRoom,regenerateContents} from '../src/core/generator.js';
 import {importDungeon} from '../src/core/validation.js';
 import {THEMES} from '../src/content/themes.js';
 
@@ -28,21 +29,42 @@ test('the cloister connects the gate, sanctuary and two functional wings',()=>{
   }
 });
 
-test('tower turrets use distinct doors and the primary stair links rotundas',()=>{
-  for(const seed of ['Mallow','Oak','Vigil','Shale','Griffon']){
-    const d=generateDungeon({theme:'tower',rooms:30,levels:3,seed});
+test('tower storeys divide a single footprint around an aligned public stair',()=>{
+  for(const planForm of ['Solitary spire','Bridge of wonders','Twin wings']){
+    const d=generateDungeon({theme:'tower',rooms:30,levels:1,seed:'Oak',planForm,river:'off'});
     const centers=d.rooms.filter(r=>r.structure==='rotunda');
-    assert.equal(centers.length,3);
-    for(const center of centers){
-      assert.equal(center.purpose,'Observatory');
-      assert.equal(center.shape,'vaulted');
-      assert.ok(d.rooms.filter(r=>r.level===center.level&&r!==center).every(r=>r.w<center.w&&r.h<center.h));
-      const spokes=d.connections.filter(c=>c.a===center.id&&c.required&&c.path);
-      assert.ok(spokes.length>=4);
-      assert.equal(new Set(spokes.map(c=>JSON.stringify(c.doors[0]))).size,spokes.length);
-    }
+    assert.deepEqual(centers.map(r=>r.purpose),['Hall of Borrowed Faces','Summoning Circle','Observatory']);
+    assert.equal(new Set(centers.map(r=>[r.cx,r.cy].join())).size,1);
     assert.equal(d.connections.filter(c=>c.kind==='stairs'&&[c.a,c.b].every(id=>centers.some(r=>r.id===id))).length,2);
+    assert.equal(d.rooms.filter(r=>r.structure==='spire').length,planForm==='Solitary spire'?0:planForm==='Twin wings'?6:3);
+    const footprint=index=>new Set(d.rooms.filter(r=>r.level===index).flatMap(r=>r.cells.map(String)));
+    for(const l of d.levels){
+      assert.deepEqual(footprint(l.index),footprint(0));
+      const {walls,rings}=contours(d,l.index);
+      assert.equal(rings.length,1);
+      const doors=new Set(walls.filter(w=>w.door).map(w=>edgeKey(w.a,w.b)));
+      const solid=new Set(walls.filter(w=>!w.door).map(w=>edgeKey(w.a,w.b)));
+      for(const c of d.connections.filter(c=>c.level===l.index)){
+        assert.equal(c.doors.length,1);
+        const [{a,b}]=c.doors;
+        assert.ok(doors.has(edgeKey(a,b))&&!solid.has(edgeKey(a,b)));
+      }
+      const hub=centers[l.index];
+      assert.ok(solid.has(edgeKey([hub.x,hub.y],[hub.x+1,hub.y])));
+    }
+    assert.ok(d.validation.valid);
+    assert.deepEqual(importDungeon(JSON.stringify(d)),d);
   }
+});
+
+test('tower contents and chamber dimensions remain editable',()=>{
+  const d=generateDungeon({theme:'tower',rooms:5,seed:'Iris',river:'off'});
+  assert.equal(d.rooms.length,12);
+  const room=d.rooms.find(r=>r.purpose==='Observatory');
+  const next=editRoom(d,room.id,{w:7,h:7,shape:'rectangle',density:75});
+  assert.equal(next.rooms.find(r=>r.id===room.id).cells.length,49);
+  assert.ok(regenerateContents(next).validation.valid);
+  assert.equal(d.levels.length,3);
 });
 
 test('process layouts put successive workstations on public routes',()=>{

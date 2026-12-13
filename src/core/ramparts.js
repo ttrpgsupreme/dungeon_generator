@@ -57,8 +57,9 @@ export function ramparts(d,level,plan=keepPlan(d,level)){
     }
   }
   const boundary=hull(points),ring=[],walls=[],towers=[];
+  if(enclosure==='open')return {ring:boundary,walls,towers};
   const radius=inset?(stone?2.45:2.05):1.35;
-  const pitch=rand.int(stone?17:14,stone?23:20);
+  const pitch=d.settings.theme==='settlement'?40:rand.int(stone?17:14,stone?23:20);
   const reserved=gates.flat();
   // Put projections at substantial changes in direction first. Keep the
   // entrance flanks clear and add intermediate towers along long curtains.

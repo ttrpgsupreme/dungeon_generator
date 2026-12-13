@@ -32,5 +32,8 @@ export function approachPlan(d,e){
   const random=rng(d.seed+'/outside/'+e.id);
   const bend=(kind==='scree'||!main?1.25:.32)*(random()-.5)*2;
   const path=Array.from({length:depth+1},(_,i)=>[i,bend*(i/Math.max(1,depth))**2]);
-  return {kind,name,x,y,dx,dy,depth,path,main};
+  const grassy=kind==='scree'&&['caves','cavern','wolf','troll','spider','hideout'].includes(d.settings.theme)&&
+    rng(d.seed+'/clearing/'+e.id)()<(main?.64:.38);
+  if(grassy)name='Grassy woodland clearing';
+  return {kind,name,x,y,dx,dy,depth,path,main,grassy};
 }

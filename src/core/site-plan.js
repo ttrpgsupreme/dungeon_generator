@@ -1,3 +1,4 @@
+import {spirePlan} from './spire.js';
 import {formFor} from '../content/forms.js';
 import {plannedName} from './purpose.js';
 import {rng} from './random.js';
@@ -64,7 +65,7 @@ function dimensions(theme,role,style,adjust,random){
 export function sitePlan(settings,level,count){
   const theme=settings.theme,form=formFor(settings,level);
   const random=rng(settings.seed+'/building/'+theme+'/'+level);
-  if(theme==='tower')return tower(settings,level,count,random,form.style);
+  if(theme==='tower')return spirePlan(settings,level,count);
   const rules=wings[theme];
   if(!rules)return null;
   const {style,changes}=form;
@@ -151,74 +152,4 @@ export function sitePlan(settings,level,count){
   }
   while(rooms.length<count)extend(undefined,undefined,'');
   return {rooms,edges,dense};
-}
-
-// One dominant rotunda. The first ring opens directly onto it, and the
-// remaining turrets grow in short groups around those first rooms.
-function tower(settings,level,count,random,style){
-  const rooms=[],edges=[];
-  const adjust=settings.space==='tight'?-2:settings.space==='open'?2:0;
-  const diameter=Math.min(13,random.pick([11,13,13])+adjust);
-  const hub={cx:0,cy:0,w:diameter,h:diameter,level,locked:false,plannedRole:1,structure:'rotunda'};
-  rooms.push(hub);
-  const mirror=random.pick([-1,1]);
-  const n=Math.min(count-1,style==='cross'?4:style==='twin'?5:6);
-  const radius=(diameter+7)/2+random.int(2,3);
-
-  function turret(cx,cy,size,parent,role){
-    const r={cx,cy,w:size,h:size,level,locked:false,structure:'turret'};
-    if(role!==undefined)r.plannedRole=role;
-    rooms.push(r);edges.push({a:parent,b:r,required:true});
-  }
-  // Space a western ward and its neighbours around the hub. Snap the
-  // dominant axis clear of the rotunda even for square-outline maps.
-  for(let i=0;i<n;i++){
-    const angle=Math.PI+i*mirror*2*Math.PI/n;
-    const x=Math.cos(angle),y=Math.sin(angle),scale=radius/Math.max(Math.abs(x),Math.abs(y));
-    const size=Math.min(diameter-2,adjust===-2?5:7);
-    turret(Math.round(x*scale),Math.round(y*scale),size,hub,i===0?0:i+1);
-  }
-  // Fill successive rings in angular order. Keep the entry ray clear and
-  // attach each room to the nearest turret on the preceding ring.
-  let inner=rooms.slice(1),distance=radius;
-  while(rooms.length<count){
-    distance+=random.int(12,14);
-    const radial=style==='ring'||distance>50;
-    const capacity=radial?Math.floor(2*Math.PI*distance/14):4*Math.max(1,Math.floor(distance/21));
-    const amount=Math.min(count-rooms.length,capacity);
-    const next=[];
-    const phase=(random()-.5)*.3;
-    for(let j=0;j<amount;j++){
-      let angle=Math.PI+mirror*2*Math.PI*(j+.5+phase)/amount;
-      if(!radial&&style==='cross'&&amount>=4){
-        // Staggered pairs straddle each of the four radial stairs.
-        const arm=j%4,rank=Math.floor(j/4),total=Math.ceil((amount-arm)/4);
-        angle=arm*Math.PI/2+(rank-(total-1)/2)*13/distance+phase*.2;
-        if(arm===2&&total%2&&rank===(total-1)/2)angle+=6/distance;
-      }
-      if(!radial&&style==='twin'&&amount>=4){
-        const upper=j%2,rank=Math.floor(j/2),total=Math.ceil((amount-upper)/2);
-        angle=(upper?1:-1)*Math.PI/2+(rank-(total-1)/2)*14/distance+phase;
-      }
-      const size=Math.min(diameter-2,Math.max(5,random.pick([5,7,7])+adjust));
-      // Square outlines and snapped coordinates still need a clear passage
-      // between neighbours. Search outwards along the arc before moving on.
-      let x,y,found=false;
-      for(let k=0;k<Math.ceil(distance*2*Math.PI);k++){
-        const t=angle+(k%2?1:-1)*Math.ceil(k/2)/distance;
-        x=Math.round(Math.cos(t)*distance);y=Math.round(Math.sin(t)*distance);
-        if(x<0&&Math.abs(y)<6)continue;
-        if(rooms.some(r=>Math.max(Math.abs(x-r.cx),Math.abs(y-r.cy))<(size+r.w)/2+3))continue;
-        found=true;break;
-      }
-      if(!found)break;
-      const cost=r=>Math.hypot(r.cx-x,r.cy-y);
-      const parent=inner.reduce((a,b)=>cost(a)<cost(b)?a:b);
-      const role=rooms.length;
-      turret(x,y,size,parent,role<14?role:undefined);
-      next.push(rooms.at(-1));
-    }
-    if(next.length)inner=next;
-  }
-  return {rooms,edges};
 }

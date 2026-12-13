@@ -6,6 +6,10 @@ import {wallMaterial,floorMaterial} from '../core/site-details.js';
 import {drawWindow,drawRockfalls} from './site-details.js';
 import {dragonTreasure,biome,drawBanks,drawChannel,caveFloor} from './biomes.js';
 import {trackKind} from '../core/traces.js';
+import {settlementTerrain} from './village.js';
+import {roofscape,townStreets,drawPlots} from './settlement.js';
+import {drawTrees} from './woodland.js';
+import {approachPlan} from '../core/approach.js';
 import {drawGrounds} from './grounds.js';
 import {lightsFor} from '../core/lighting.js';
 import {drawFixtures,illuminate} from './light.js';
@@ -116,7 +120,7 @@ export function levelDimensions(level,cell=50){return {width:(level.width+4)*cel
 // Place garden rows and trampled practice circles only on unused ground.
 // The clearance includes hidden approaches so dressing never gives one away.
 // The circuit is clockwise. Local negative Y always points out of the yard.
-function fortifications(ctx,segments,towers,stone,p,walk){
+function fortifications(ctx,segments,towers,stone,p,walk,town=false){
   ctx.save();
   const wall=segments.filter(s=>!s.door);
   const frame=({a,b},draw)=>{
@@ -130,7 +134,7 @@ function fortifications(ctx,segments,towers,stone,p,walk){
     ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);
     ctx.strokeStyle=p.ink;ctx.lineWidth=weight;ctx.strokeRect(x,y,w,h);
   };
-  if(walk){
+  if(walk&&!town){
     // Lay a two-square paved walk on the courtyard side of the collision line.
     const circuit=new Path2D();
     circuit.moveTo(...segments[0].a);
@@ -167,10 +171,14 @@ function fortifications(ctx,segments,towers,stone,p,walk){
     ctx.restore();
   }
   // Continuous underlying strokes keep diagonal joints closed.
-  for(const [width,color] of [[stone?1.67:.9,p.ink],[stone?1.28:.63,p.faint],[stone?.99:.44,p.floor]]){
+  for(const [width,color] of town?[[stone?1.1:.66,p.ink],[stone?.81:.43,p.floor]]:[[stone?1.67:.9,p.ink],[stone?1.28:.63,p.faint],[stone?.99:.44,p.floor]]){
     for(const s of wall)line(ctx,[s.a,s.b],width,color);
   }
   for(const s of wall)frame(s,length=>{
+    if(town&&stone){
+      for(let u=.4;u<length;u+=.85)stroke([[u,-.4],[u,.4]],.065);
+      stroke([[0,.13],[length,.13]],.12);return;
+    }
     const count=Math.max(1,Math.round(length/(stone?1.18:.43))),step=length/count;
     for(let i=0;i<count;i++){
       const u=(i+.5)*step;
@@ -187,6 +195,15 @@ function fortifications(ctx,segments,towers,stone,p,walk){
     }
   });
   for(const {arc,p:center,radius} of towers){
+    if(town){
+      const [x,y]=center;
+      ctx.save();ctx.translate(x,y);
+      const roof=new Path2D(),n=stone?8:4,r=radius*.86;
+      for(let i=0;i<n;i++)roof.lineTo(r*Math.cos((i+.5)*2*Math.PI/n),r*Math.sin((i+.5)*2*Math.PI/n));
+      roof.closePath();ctx.fillStyle=p.faint;ctx.fill(roof);ctx.strokeStyle=p.ink;ctx.lineWidth=.17;ctx.stroke(roof);
+      for(let i=0;i<n;i++)stroke([[0,0],[r*Math.cos((i+.5)*2*Math.PI/n),r*Math.sin((i+.5)*2*Math.PI/n)]],.075);
+      box(-.22,-.22,.44,.44);ctx.restore();continue;
+    }
     const inner=arc.map(q=>q.map((x,i)=>center[i]+(x-center[i])*(1-.97/radius)));
     stroke(inner,.09);
     const a=arc[0],b=arc.at(-1);
@@ -205,7 +222,7 @@ function fortifications(ctx,segments,towers,stone,p,walk){
   }
   for(const gate of segments.filter(s=>s.door))frame(gate,length=>{
     const main=length>2,r=main?1.33:.76;
-    if(main&&!gate.ward){
+    if(main&&!gate.ward&&!town){
       box(-.14,-3.8,length+.28,4,p.paper,.13);
       for(let y=-3.49;y<0;y+=.38)stroke([[-.11,y],[length+.11,y]]);
       for(const x of [.11,length-.11])stroke([[x,-3.76],[x,.16]],.14);
@@ -231,7 +248,7 @@ function fortifications(ctx,segments,towers,stone,p,walk){
   ctx.restore();
 }
 
-function landscape(ctx,dungeon,index,palette,random,floor){
+function landscape(ctx,dungeon,index,palette,random,floor,walls){
   const {width,height,enclosure}=dungeon.levels[index];
   const busy=new Set();
   function buffer(x,y,n){
@@ -243,7 +260,7 @@ function landscape(ctx,dungeon,index,palette,random,floor){
   }
   ctx.strokeStyle=palette.ink;ctx.lineWidth=.065;ctx.globalAlpha=.62;
   let count=0;
-  for(let i=0;i<120&&count<Math.min(7,Math.ceil(width*height/1300));i++){
+  for(let i=0;dungeon.settings.theme!=='settlement'&&i<120&&count<Math.min(7,Math.ceil(width*height/1300));i++){
     const x=4+Math.floor(random()*(width-8)),y=4+Math.floor(random()*(height-8));
     let clear=!dungeon.levels[index].rift?.river||Math.abs([x,y][dungeon.levels[index].rift.axis]-dungeon.levels[index].rift.at)>10;
     for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(busy.has(key(x+a,y+b))||!floor.has(key(x+a,y+b)))clear=false;
@@ -276,6 +293,7 @@ function landscape(ctx,dungeon,index,palette,random,floor){
     }
     ctx.restore();
   }
+  drawTrees(ctx,dungeon,floor,walls,palette,busy);
 }
 
 // The drawing includes angled cuts and heavy ink on both sides of
@@ -383,6 +401,169 @@ function protectObjects(ctx,masks,level){
   }
 }
 
+function drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings){
+  // Dust, tufts of grass and the worn tracks between thresholds.
+  const yard=rng(dungeon.seed+'/yard');
+  const town=dungeon.settings.theme==='settlement';
+  ctx.save();
+  if(!town){ctx.fillStyle=palette.ink;ctx.globalAlpha=.12;ctx.fill(ground);}
+  ctx.fillStyle=palette.ink;
+  if(!town)for(const id of floor){
+    const [x,y]=unkey(id);
+    ctx.globalAlpha=.36;
+    if(yard()<.12){
+      const u=x+yard(),v=y+yard();
+      line(ctx,[[u-.18,v-.18],[u,v],[u+.1,v-.21]],.032,palette.ink);
+      line(ctx,[[u,v],[u-.03,v-.28]],.024,palette.ink);
+    }
+    for(let i=0;i<3;i++)ctx.fillRect(x+yard(),y+yard(),.058,.045);
+  }
+  const streets=[],spans=doorways(dungeon,levelIndex);
+  const owners=new Map(dungeon.rooms.filter(r=>r.level===levelIndex&&!openYard(r)).flatMap(r=>r.cells.map(p=>[p.join(','),r.id])));
+  for(const c of [...dungeon.connections,...dungeon.entrances]){
+    if(c.level!==levelIndex||!c.path||c.kind==='secret'||c.outdoor===false)continue;
+    const road=new Path2D(),pts=c.path.map(([x,y])=>town?[x+.5,y+.5]:[x+.46+yard()*.08,y+.46+yard()*.08]);
+    // Align the road on both sides of each facade with the actual opening.
+    for(const m of mouthsOf(c,owners)){
+      const span=spans.get(m.edge);
+      if(!span||span.slots.length===1)continue;
+      const axis=m.inside[0]!==m.outside[0]?1:0;
+      for(const i of [m.index-1,m.index])pts[i][axis]=axis?span.y:span.x;
+    }
+    if(town&&c.roomId){
+      const {x,y,dx,dy,path}=approachPlan(dungeon,c);
+      for(const [a,b] of path)pts.push([x+a*dx-b*dy,y+a*dy+b*dx]);
+      pts.push([x+dx*(path.length+2),y+dy*(path.length+2)]);
+    }
+    if(town){streets.push({pts,width:c.width??2});continue;}
+    road.moveTo(...pts[0]);
+    for(let i=1;i<pts.length-1;i++){
+      const [x,y]=pts[i],[u,v]=pts[i+1];
+      road.quadraticCurveTo(x,y,(x+u)/2,(y+v)/2);
+    }
+    road.lineTo(...pts.at(-1));
+    const major=c.name==='Main gate'||[c.a,c.b].some(id=>dungeon.rooms.some(r=>r.id===id&&r.plannedRole===0));
+    streets.push({road,width:c.width??(major?2.65:c.required?1.72:1.2)});
+  }
+  const runs=town?townStreets(streets):streets;
+  // Ink all verges before the pale beds so intersections remain open.
+  const roadColour=dungeon.settings.palette==='ink'?palette.floor:dungeon.settings.landscape==='caves'?'#d3c4a9':'#ead4a9';
+  const layers=town?[[.72,.055,palette.ink],[.34,.13,palette.ink],[.1,1,roadColour]]:
+    [[.32,.21,palette.ink],[.12,1,palette.floor],[-.14,.045,palette.ink]];
+  for(const [offset,opacity,color] of layers){
+    ctx.globalAlpha=opacity;ctx.strokeStyle=color;
+    for(const {road,width} of runs){ctx.lineWidth=width+offset;ctx.stroke(road);}
+  }
+  if(town){
+    // A few short wheel ruts and flecks break up wide, flat areas of dirt.
+    ctx.strokeStyle=palette.ink;ctx.globalAlpha=.14;
+    for(const {road,width} of runs){
+      ctx.setLineDash([.14,.44,.06,1.25,.27,.73]);ctx.lineWidth=.063;ctx.stroke(road);
+      if(width<2)continue;
+      ctx.setLineDash([.62,1.33,.19,1.57]);ctx.globalAlpha=.09;
+      for(const side of [-1,1]){
+        ctx.save();ctx.translate(side*.26,side*.29);ctx.stroke(road);ctx.restore();
+      }
+      ctx.globalAlpha=.14;
+    }
+  }else landscape(ctx,dungeon,levelIndex,palette,yard,floor,walls);
+  ctx.restore();
+  drawPlots(ctx,dungeon,palette);
+  ctx.save();ctx.translate(.34,.46);ctx.globalAlpha=.19;
+  for(const ring of buildings)polygon(ctx,ring,palette.ink);
+  ctx.restore();
+  for(const ring of buildings)polygon(ctx,ring,palette.floor);
+
+}
+
+function outlinePath(rings){
+  const path=new Path2D();
+  for(const ring of rings){
+    path.moveTo(...ring[0]);
+    for(const point of ring.slice(1))path.lineTo(...point);
+    path.closePath();
+  }
+  return path;
+}
+
+// Render only the open air and building silhouettes. Never downsample a
+// finished lower map, which could expose keys, furniture or secret doors.
+function drawBelow(ctx,d,p,mono,desk){
+  const level=d.levels[0],floor=floorSet(d,0);
+  const {rings,buildings,walls,towers}=contours(d,0);
+  const ground=outlinePath(rings);
+  ctx.save();ctx.globalAlpha=1;
+  const town=d.settings.theme==='settlement';
+  if(town)settlementTerrain(ctx,d,p,desk,floor,walls);
+  else if(!mono)terrain(ctx,ground,walls,p,d.settings,rng(d.seed+'/detail/0/'+d.illustrationRevision));
+  if(!town)drawTrees(ctx,d,floor,walls,p);
+  if(!town)drawGrounds(ctx,d,0,p);
+  if(level.riverBank||(!town&&level.rift?.river))drawRiver(ctx,d,level,p,mono);
+  if(buildings){
+    ctx.save();
+    if(!town){ctx.clip(ground,'evenodd');ctx.fillStyle=p.floor;ctx.fill(ground,'evenodd');}
+    drawYard(ctx,d,0,p,floor,walls,ground,buildings);
+    if(level.rift?.river)drawRiver(ctx,d,level,p,mono);
+    ctx.restore();
+  }
+  drawWorks(ctx,d,level,p,mono,floor);
+  if(buildings){
+    const stone=level.enclosure==='curtain';
+    fortifications(ctx,walls.filter(w=>w.perimeter),towers,stone,p,stone,d.settings.theme==='settlement');
+    const ward=walls.filter(w=>w.ward);
+    if(ward.length)fortifications(ctx,ward,[],true,p,true);
+  }
+  const courts=d.rooms.filter(r=>!r.level&&(openYard(r)||r.purpose==='Cloister'));
+  const shells=buildings??rings;
+  const roof=outlinePath(shells);
+  for(const r of courts){
+    if(r.purpose==='Cloister'){
+      // Keep the open garden visible through the centre of an abbey.
+      for(const [x,y] of r.cells)roof.rect(x,y,1,1);
+      ctx.fillStyle=p.floor;ctx.fillRect(r.x,r.y,r.w,r.h);
+    }
+    if(r.extraFeatures?.some(f=>f.motif))drawLandmark(ctx,d,r,p,mono);
+  }
+  ctx.save();ctx.clip(roof,'evenodd');
+  ctx.fillStyle=mono?p.floor:'#b6a18b';ctx.fillRect(-2,-2,level.width+4,level.height+4);
+  // Staggered courses of tiles clipped to the outer roof, with a darker
+  // eave. No room boundaries are used to lay out the shingles.
+  ctx.strokeStyle=p.ink;ctx.globalAlpha=.46;ctx.lineWidth=.05;
+  ctx.beginPath();
+  for(let j=0;j<level.height*2;j++){
+    const y=j*.5;
+    ctx.moveTo(0,y);ctx.lineTo(level.width,y);
+    for(let x=j%2*.47;x<level.width;x+=.94){ctx.moveTo(x,y);ctx.lineTo(x,y+.5);}
+  }
+  ctx.stroke();
+  // Shade the roof planes of detached buildings. Each ridge follows the
+  // long axis of its own exterior, even on a round or chamfered tower.
+  if(buildings)for(const ring of shells){
+    const xs=ring.map(v=>v[0]),ys=ring.map(v=>v[1]);
+    const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+    const a=Math.max(w,h)/2,b=Math.min(w,h)/2,ridge=Math.max(0,a-b);
+    ctx.save();ctx.clip(outlinePath([ring]));
+    ctx.translate(x+w/2,y+h/2);if(h>w)ctx.rotate(-Math.PI/2);
+    ctx.globalAlpha=.18;
+    polygon(ctx,[[-a,b],[a,b],[ridge,0],[-ridge,0]],p.ink);
+    ctx.globalAlpha=.24;
+    polygon(ctx,[[-a,-b],[a,-b],[ridge,0],[-ridge,0]],p.floor);
+    ctx.globalAlpha=.64;
+    for(const sign of [-1,1]){
+      line(ctx,[[sign*a,-b],[sign*ridge,0],[sign*a,b]],.085,p.ink);
+    }
+    if(ridge)line(ctx,[[-ridge,0],[ridge,0]],.16,p.ink);
+    ctx.restore();
+  }
+  const edge=outlinePath(shells);
+  ctx.lineWidth=.42;ctx.globalAlpha=.34;ctx.stroke(edge);
+  ctx.restore();
+  ctx.strokeStyle=p.ink;ctx.lineWidth=.11;ctx.stroke(edge);
+  ctx.fillStyle=p.paper;ctx.globalAlpha=.33;
+  ctx.fillRect(-2,-2,level.width+4,level.height+4);
+  ctx.restore();
+}
+
 export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   const set=setFor(dungeon.settings),style=doorFor(dungeon.settings);
   if(set==='original')await preloadAssets();
@@ -402,74 +583,30 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   for(let i=0;i<level.width*level.height*3;i++)ctx.fillRect(paperNoise()*level.width,paperNoise()*level.height,.02+paperNoise()*.06,.02);
   }
   const {rings,walls,buildings,towers,gallery=[],falls=[]}=contours(dungeon,levelIndex);
-  const ground=new Path2D();
-  for(const ring of rings){
-    ground.moveTo(...ring[0]);
-    for(const point of ring.slice(1))ground.lineTo(...point);
-    ground.closePath();
-  }
+  const ground=outlinePath(rings);
+  const town=!levelIndex&&dungeon.settings.theme==='settlement';
+  if(level.storey)drawBelow(ctx,dungeon,palette,mono,options.desk);
   const detail=rng(dungeon.seed+'/detail/'+levelIndex+'/'+dungeon.illustrationRevision);
   ctx.globalAlpha=1;
-  if(!mono)terrain(ctx,ground,walls,palette,dungeon.settings,detail);
-  if(!buildings)hatch(ctx,walls,palette.ink,rng(dungeon.seed+'/hatch/'+levelIndex+'/'+dungeon.illustrationRevision));
-  drawGrounds(ctx,dungeon,levelIndex,palette);
+  if(town)settlementTerrain(ctx,dungeon,palette,options.desk,floor,walls);
+  else if(!mono)terrain(ctx,ground,walls,palette,dungeon.settings,detail);
+  if(!buildings&&!level.storey)hatch(ctx,walls,palette.ink,rng(dungeon.seed+'/hatch/'+levelIndex+'/'+dungeon.illustrationRevision));
+  if(!levelIndex&&!town)drawTrees(ctx,dungeon,floor,walls,palette);
+  if(!town)drawGrounds(ctx,dungeon,levelIndex,palette);
   const tones=biome(dungeon.settings.theme,mono);
   const rock=tones?{...palette,paper:tones[2],ink:tones[3]}:palette;
   ctx.globalAlpha=1;
   const finish=finishFor(dungeon.settings);
   if(['match','rock','rubble','basalt'].includes(finish))drawBanks(ctx,walls,tones,rng(dungeon.seed+'/banks/'+levelIndex),dungeon.settings.theme,level);
-  if(level.riverBank||level.rift?.river)drawRiver(ctx,dungeon,level,palette,mono);
-  else drawChannel(ctx,dungeon,level,tones);
-  ctx.fillStyle=tones?.[0]??palette.floor;ctx.fill(ground,"evenodd");
+  if(level.riverBank||level.rift?.river){
+    if(!town||level.riverBank)drawRiver(ctx,dungeon,level,palette,mono);
+  }else drawChannel(ctx,dungeon,level,tones);
+  if(!town){ctx.fillStyle=tones?.[0]??palette.floor;ctx.fill(ground,"evenodd");}
 
-  ctx.save();ctx.clip(ground,"evenodd");
-  if(buildings){
-    // Dust, tufts of grass and the worn tracks between thresholds.
-    const yard=rng(dungeon.seed+'/yard');
-    ctx.save();ctx.fillStyle=palette.ink;ctx.globalAlpha=.12;ctx.fill(ground);
-    for(const id of floor){
-      const [x,y]=unkey(id);
-      ctx.globalAlpha=.36;
-      if(yard()<.12){
-        const u=x+yard(),v=y+yard();
-        line(ctx,[[u-.18,v-.18],[u,v],[u+.1,v-.21]],.032,palette.ink);
-        line(ctx,[[u,v],[u-.03,v-.28]],.024,palette.ink);
-      }
-      for(let i=0;i<3;i++)ctx.fillRect(x+yard(),y+yard(),.058,.045);
-    }
-    const streets=[],spans=doorways(dungeon,levelIndex);
-    const owners=new Map(dungeon.rooms.filter(r=>r.level===levelIndex&&!openYard(r)).flatMap(r=>r.cells.map(p=>[p.join(','),r.id])));
-    for(const c of [...dungeon.connections,...dungeon.entrances]){
-      if(c.level!==levelIndex||!c.path||c.kind==='secret'||c.outdoor===false)continue;
-      const road=new Path2D(),pts=c.path.map(([x,y])=>[x+.46+yard()*.08,y+.46+yard()*.08]);
-      // Align the road on both sides of each facade with the actual opening.
-      for(const m of mouthsOf(c,owners)){
-        const span=spans.get(m.edge);
-        if(!span||span.slots.length===1)continue;
-        const axis=m.inside[0]!==m.outside[0]?1:0;
-        for(const i of [m.index-1,m.index])pts[i][axis]=axis?span.y:span.x;
-      }
-      road.moveTo(...pts[0]);
-      for(let i=1;i<pts.length-1;i++){
-        const [x,y]=pts[i],[u,v]=pts[i+1];
-        road.quadraticCurveTo(x,y,(x+u)/2,(y+v)/2);
-      }
-      road.lineTo(...pts.at(-1));
-      const major=c.name==='Main gate'||[c.a,c.b].some(id=>dungeon.rooms.some(r=>r.id===id&&r.plannedRole===0));
-      streets.push({road,width:c.width??(major?2.65:c.required?1.72:1.2)});
-    }
-    // Ink all verges before the pale beds so intersections remain open.
-    for(const [offset,opacity,color] of [[.32,.21,palette.ink],[.12,1,palette.floor],[-.14,.045,palette.ink]]){
-      ctx.globalAlpha=opacity;ctx.strokeStyle=color;
-      for(const {road,width} of streets){ctx.lineWidth=width+offset;ctx.stroke(road);}
-    }
-    landscape(ctx,dungeon,levelIndex,palette,yard,floor);
-    ctx.restore();
-    ctx.save();ctx.translate(.34,.46);ctx.globalAlpha=.19;
-    for(const ring of buildings)polygon(ctx,ring,palette.ink);
-    ctx.restore();
-    for(const ring of buildings)polygon(ctx,ring,palette.floor);
-  }
+  ctx.save();
+  if(!town)ctx.clip(ground,"evenodd");
+  if(buildings)drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings);
+  if(town&&level.rift?.river)drawRiver(ctx,dungeon,level,palette,mono);
   for(const [size,opacity] of mono?[[.48,.085]]:[[1.24,.065],[.84,.10],[.56,.16]]){
     ctx.globalAlpha=opacity;
     for(const s of walls)if(s.door!==1)line(ctx,[s.a,s.b],size,palette.ink);
@@ -527,8 +664,18 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   }
   ctx.restore();
 
-  if(buildings&&level.rift?.river)drawRiver(ctx,dungeon,level,palette,mono);
-  if(options.grid){
+  if(!town&&buildings&&level.rift?.river)drawRiver(ctx,dungeon,level,palette,mono);
+  if(!levelIndex)for(const e of dungeon.entrances){
+    const {grassy,x,y,dx,dy}=approachPlan(dungeon,e);
+    if(!grassy)continue;
+    ctx.save();
+    const shade=ctx.createLinearGradient(0,0,-3,0);
+    shade.addColorStop(0,mono?palette.faint:'#9da86d');shade.addColorStop(1,mono?palette.faint+'00':'#9da86d00');
+    ctx.fillStyle=shade;ctx.globalAlpha=.65;
+    ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));ctx.fillRect(-3,-1.6,3,3.2);
+    ctx.restore();
+  }
+  if(options.grid&&!town){
     ctx.save();ctx.globalAlpha=.2;
     for(const id of floor){const [x,y]=unkey(id);ctx.strokeStyle=palette.faint;ctx.lineWidth=.01;ctx.strokeRect(x,y,1,1);}ctx.restore();
   }
@@ -552,7 +699,7 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
       for(const [x,y] of room.cells)clip.rect(x,y,1,1);
       ctx.clip(clip);
     }
-    wearRoom(ctx,dungeon,room,palette,mono,field.get(room.id));
+    if(dungeon.settings.theme!=='settlement'||!openYard(room))wearRoom(ctx,dungeon,room,palette,mono,field.get(room.id));
     const condition=dungeon.settings.condition;
     // Keep the main floor design readable. Never stack two rugs or diagrams.
     const landmark=room.extraFeatures?.some(f=>f.motif);
@@ -596,7 +743,7 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   ctx.restore();
   if(buildings){
     const stone=level.enclosure==='curtain';
-    fortifications(ctx,walls.filter(s=>s.perimeter),towers,stone,palette,stone);
+    fortifications(ctx,walls.filter(s=>s.perimeter),towers,stone,palette,stone,dungeon.settings.theme==='settlement');
     const ward=walls.filter(s=>s.ward);
     if(ward.length)fortifications(ctx,ward,[],true,palette,true);
   }
@@ -611,8 +758,16 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
 
 
   drawFixtures(ctx,lights,palette,mono);
+  if(options.roofs&&buildings&&dungeon.settings.theme==='settlement')roofscape(ctx,dungeon,buildings,palette,mono,options.reveal);
+  if(town&&options.grid){
+    ctx.save();ctx.globalAlpha=.3;ctx.strokeStyle=palette.ink;ctx.lineWidth=.022;
+    ctx.beginPath();
+    for(let x=-2;x<=level.width+2;x++){ctx.moveTo(x,-2);ctx.lineTo(x,level.height+2);}
+    for(let y=-2;y<=level.height+2;y++){ctx.moveTo(-2,y);ctx.lineTo(level.width+2,y);}
+    ctx.stroke();ctx.restore();
+  }
   if(options.lit){
-    ctx.save();ctx.clip(ground,'evenodd');
+    ctx.save();if(!town)ctx.clip(ground,'evenodd');
     illuminate(ctx,dungeon,levelIndex,walls,gm,lights);
     ctx.restore();
   }

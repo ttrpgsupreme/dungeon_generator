@@ -2,6 +2,12 @@
 
 A seeded dungeon generator and Foundry VTT v14 module. Version 0.2.0 implements the first playable foundation of the Delve Forge v0.2 design: an independent generation engine, a browser editor, original ink illustrations and a native scene compiler.
 
+## Towns and cities
+
+Choose **Locations → Towns & cities**. Use the environment filter to narrow the library, then choose a landscape, livelihood and residents. The four scale buttons set 8, 16, 32 or 56 ground plots. Custom settlements support 5–72 plots, up to three floors and 150 keyed spaces in total. Automatic walls progress from open boundaries to timber palisades and stone curtains. Override them under **Outer wall**.
+
+The market and gates anchor the main streets. Lanes follow irregular ward boundaries and share routes to building entrances. Search the room list by district. Toggle **Roofs** for the ground-floor overview or open an editing tool to work inside. PNG exports follow the roof setting. Foundry scenes use playable interiors. Livestock and planted rows are illustrations attached to the plot.
+
 ## Try it locally
 
 Requires Node.js 22 or later. No npm dependencies or build step are required.
@@ -41,7 +47,9 @@ In **Lights**, adjust **Scene darkness** separately for each floor. The slider r
 
 With **GM key** enabled, open **Paths** and select a doorway dot. Set A and B separately to Normal, Secret, Locked or No door. Shared cuts update together. A yard has no wall to attach a door to. An intentional lock or secret on a required route can leave players dependent on finding it.
 
-Choose **Lights** to inspect the automatic sources. Select one to change its preset, colour or bright and dim radii in feet. Drag a source to move it. Choose **Add light** and click a walkable square to add a torch. **Glow** previews lighting and includes it in PNGs. Room details and GM journals count square centres in bright, dim and dark areas with doors closed. The preview approximates light coverage without simulating token vision.
+Choose **Lights** to inspect the automatic sources. Select one to change its preset, colour or bright and dim radii in feet. Drag a source to move it. Choose **Add light** and click a walkable square to add a torch. Lighting is previewed on the map and included in PNGs while **Lights** is active. Click **Lights** again or change tools to leave the preview. Foundry retains the light and darkness settings. Room details and GM journals count square centres in bright, dim and dark areas with doors closed. The preview approximates light coverage without simulating token vision.
+
+In **Rooms** or **Paths**, select a room or path and press **Delete** or use its inspector button. Review the connected routes and any proposed replacement paths before confirming. Undo restores the complete edit.
 
 In **Items**, select a furnishing and press **Delete** or **Remove item**. Undo restores its position and rotation. Artwork such as floor patterns and condition marks is separate from the furnishings.
 

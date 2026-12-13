@@ -63,10 +63,6 @@ export const landmarks={
     ['Ritual Chamber','eclipse','Eclipse circle','Turn the dark inset','A narrow crescent of polished silver catches the light.'],
     ['Ritual Chamber','bones','Offering rings','Look under the inner ring','A thread joins the offerings to a small hidden bell.'],
     ['Initiation Cells','knots','Vow labyrinth','Follow a single path','One strand loops around a concealed name.']],
-  tower:[
-    ['Observatory','orbits','Planetary floor clock','Rotate the smallest planet','A brass pointer settles on the date of the next conjunction.'],
-    ['Observatory','stars','Constellation atlas','Shade the brightest star','Pinpricks of reflected light reveal a second constellation.'],
-    ['Summoning Circle','eclipse','Double ward','Inspect the broken arc','A sliver of mirrored glass completes the seal.']],
   library:[
     ['Reading Hall','atlas','Inlaid world map','Compare the coastlines','A drowned peninsula is labelled in the oldest script.'],
     ['Reading Hall','stars','Celestial catalogue','Count the gold studs','The brightest stars match the shelf marks of a restricted collection.'],

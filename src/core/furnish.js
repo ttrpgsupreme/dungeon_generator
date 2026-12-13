@@ -137,7 +137,10 @@ export function furnishRoom(d,r,random){
   const scores=directions.map(orientation),turns=scores.indexOf(Math.max(...scores));
   const horizontal=turns%2===1;
   const point=(u,v)=>[r.cx+[u,-v,-u,v][turns],r.cy+[v,u,-v,-u][turns]];
-  const a=((horizontal?r.h:r.w)-1)/2,b=((horizontal?r.w:r.h)-1)/2;
+  // A partition can be an even number of tiles wide. Always sample whole
+  // tiles around the routing anchor, including its longer side.
+  const rx=Math.max(r.cx-r.x,r.x+r.w-1-r.cx),ry=Math.max(r.cy-r.y,r.y+r.h-1-r.cy);
+  const [a,b]=horizontal?[ry,rx]:[rx,ry];
   const sites=[];
   for(let v=-b;v<=b;v++)for(let u=-a;u<=a;u++){
     const p=point(u,v),id=key(...p);

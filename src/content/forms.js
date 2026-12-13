@@ -5,6 +5,7 @@ import {rng} from '../core/random.js';
 // programme order from purpose.js. Do not depend on a future room.
 import {wilderness} from './wilderness.js';
 export const forms={
+  settlement:[['Market borough','market'],['High street','street'],['Hillside terraces','terrace']],
   ...Object.fromEntries(Object.entries(wilderness).map(([id,site])=>[id,
     site.forms.map((title,i)=>[title,[id==='basalt'?'fracture':'branch',site.floor==='earth'?'cluster':'terrace','braid'][i]])])),
   monastery:[
@@ -87,7 +88,7 @@ export const forms={
     ['Split refuge','split',[[1,2,'N'],[3,2,'S'],[5,4,'N'],[8,1,'W'],[9,3,'S']]],
     ['Hollow complex','branch',[[1,2,'S'],[3,2,'N'],[4,1,'S'],[5,4,'W'],[8,1,'E'],[12,4,'E']]]
   ],
-  tower:[['Cross towers','cross'],['Satellite ring','ring'],['Paired spires','twin']],
+  tower:[['Solitary spire','drum'],['Bridge of wonders','bridge'],['Twin wings','twin']],
   caves:[['Stream branches','branch'],['Fracture network','fracture'],['Braided passages','braid']],
   cavern:[['Flooded shelves','terrace'],['Root colonies','cluster'],['Old quarry beds','fracture']],
   castle:[['Ridge keep','ridge'],['Gate bailey','bailey'],['Twin wards','wards'],['Great keep','keep'],['Concentric castle','concentric']],
@@ -95,7 +96,7 @@ export const forms={
 };
 
 export function formFor(settings,level){
-  const explicitKeep=settings.theme==='castle'&&!level&&settings.keepShape&&settings.keepShape!=='auto'&&(!settings.planForm||settings.planForm==='auto');
+  const explicitKeep=settings.theme==='castle'&&!level&&(settings.floorPlan==='stacked'||settings.keepShape&&settings.keepShape!=='auto')&&(!settings.planForm||settings.planForm==='auto');
   const choices=explicitKeep?forms.castle.filter(([,style])=>style==='keep'||style==='concentric'):forms[settings.theme];
   const [name,style,changes=[]]=choices.find(([name])=>name===settings.planForm)??rng(settings.seed+'/form/'+settings.theme+'/'+level).pick(choices);
   return {name,style,changes};

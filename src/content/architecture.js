@@ -2,6 +2,7 @@
 // Bias affects mixed outlines only. Explicit square and round endpoints always win.
 import {wilderness} from './wilderness.js';
 const specifications={
+  settlement:['stockade','boards','timber',.8,5,.15,-.75],
   fortress:['spine','granite','cyclopean',.92,5,.08,-.8],
   castle:['bailey','flags','ashlar',.84,5,.14,-.55],
   prison:['comb','flags','brick',.98,4,.06,-.95],
@@ -25,8 +26,9 @@ const specifications={
   cavern:['wild','earth','rock',.06,9,1,.46]
 };
 const plans={
+  settlement:'Wards around a market, with working farms along the outskirts',
   monastery:'Cloister between gate and sanctuary, with residential and kitchen wings',
-  tower:'Central observatory with rings of smaller turrets',
+  tower:'Three storeys around a spiral stair, with a sky observatory at the crown',
   palace:'Audience hall between a private garden and banquet wing',
   fortress:'Guard hall and military wings leading to the throne and vaults',
   crypt:'Processional route to a chapel flanked by burial chambers',

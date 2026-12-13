@@ -1,7 +1,10 @@
+import {spireProgramme} from './spire.js';
 // Each site has its own ordered room programme. A named space can borrow
 // the furniture arrangement of an existing room without borrowing its name.
 import {wildSites} from './wilderness.js';
+import {settlement} from './settlement.js';
 export const sites=[
+ settlement,
  ...wildSites,
  ['castle','Castle','Military & civic','keep','Castle Blackthorn|The Rose Bastion','the succession charter','Crown Guard|Ashen Heirs',
   'The regent hid the rightful heir in the household guard.','The royal nursery was emptied in secret.|A guard has the royal birthmark.|The payroll lists a child under a false name.',
@@ -29,7 +32,7 @@ export const sites=[
   'Registry:Guard Hall|Reading Hall:Scriptorium|Closed Stacks:Abbot’s Study|Copy Room:Scriptorium|Map Archive:Memorial Gallery|Bookbindery:Workshop|Restricted Collection:Treasury|Ink Kitchen:Kitchen|Paper Store:Pantry|Study Cells:Dormitory|Conservation Room:Preparation Room|Council Hall:Great Hall|Cistern|Undercroft'],
  ['tower','Wizard tower','Knowledge & magic','tower','The Inverted Spire|The Violet Stair','the planar lens','Lenswrights|Starbound',
   'The tower is a beacon drawing a lost city back into the world.','A star chart plots streets.|The lens points below the horizon.|A visitor heard a city bell through the glass.',
-  'Ward Chamber:Guard Hall|Observatory:Root Cathedral|Spell Library:Scriptorium|Laboratory:Workshop|Summoning Circle:Sanctuary|Crystal Store:Crystal Hollow|Apprentice Quarters:Dormitory|Study:Abbot’s Study|Familiar Roost:Bat Roost|Reagent Store:Pantry|Vault:Treasury|Kitchen|Washhouse|Roof Garden:Stone Garden'],
+  spireProgramme],
  ['alchemy','Alchemical laboratory','Knowledge & magic','ordered','The Bronze Retort|House of Glass','the distillation formula','Brass Guild|Glass Fellows',
   'The master distilled borrowed years from the patients.','The formula measures time in drops.|Infant teeth lie in an adult jaw.|An assistant aged overnight.',
   'Decontamination Room:Washhouse|Distillation Hall:Brewhouse|Mixing Lab:Workshop|Reagent Store:Pantry|Specimen Ward:Infirmary|Still Room:Kitchen|Glassworks:Forge|Formula Archive:Scriptorium|Quarantine Cell:Gravekeeper’s Room|Drainage Pumps:Pump Room|Fungal Nursery|Sealed Treasury|Dormitory|Waste Pit:Bone Well'],

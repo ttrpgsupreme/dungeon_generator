@@ -4,6 +4,7 @@ import {escapeHTML as h,clone} from '../core/random.js';
 import {skyline} from './skyline.js';
 
 const groups={
+  Settlements:'settlement inn castle watch',
   Sanctums:'monastery temple cult crypt catacomb library tower alchemy',
   Holds:'castle fortress watch prison palace',
   Wilds:'caves cavern glacier basalt tide',
@@ -11,8 +12,8 @@ const groups={
   Trades:'mine foundry sewer brewery inn'
 };
 const environments={
-  'Above ground':'monastery palace temple tower castle inn watch library',
-  Underground:'crypt catacomb cult prison fortress mine sewer hideout',
+  'Above ground':'settlement monastery palace temple tower castle inn watch library',
+  Underground:'settlement crypt catacomb cult prison fortress mine sewer hideout',
   Caverns:'caves cavern glacier basalt tide',
   Lairs:'spider troll dragon wolf kobold basilisk ghoul',
   Workshops:'alchemy brewery foundry'
@@ -31,7 +32,7 @@ const paths={
   copy:'M8 8h12v13H8zM4 15V3h12',close:'M5 5l14 14M19 5 5 19'
 };
 export const mark=id=>`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`;
-const panels={locations:'Locations',terrain:'Environments',layout:'Layout',features:'Features',presets:'Presets'};
+const panels={locations:'Locations',layout:'Layout',features:'Features',presets:'Presets'};
 export const rail=icon=>`<nav class="df-rail" aria-label="Design tools">
  ${Object.entries(panels).map(([id,name])=>`<button data-library="${id}">${mark(id)}${name}</button>`).join('')}
  <hr>${['routes','chronicle','factions'].map(id=>`<button data-tab="${id}">${icon[id]}${id==='chronicle'?'History':id==='routes'?'Routes':'Factions'}</button>`).join('')}
@@ -62,7 +63,7 @@ export function library(root,listen,update,notify,storageKey){
     const term=field.value.trim().toLowerCase();
     let count=0;
     for(const b of list.querySelectorAll('[data-pick]')){
-      b.hidden=!(b.textContent.toLowerCase().includes(term)&&(!group||groups[group].split(' ').includes(b.dataset.pick)));
+      b.hidden=!(b.textContent.toLowerCase().includes(term)&&(!group||(groups[group]??environments[group]).split(' ').includes(b.dataset.pick)));
       if(!b.hidden)count++;
     }
     list.querySelector('.df-empty').hidden=!!count;
@@ -74,7 +75,7 @@ export function library(root,listen,update,notify,storageKey){
     for(const row of list.querySelectorAll('[data-pick]')){
       const id=row.dataset.pick;
       const active=current==='locations'?id===s.theme.value:current==='layout'?id===s.planForm.value:
-        current==='features'?id===s.condition.value:current==='terrain'?environments[id].split(' ').includes(s.theme.value):false;
+        current==='features'?id===s.condition.value:false;
       row.setAttribute('aria-pressed',String(active));
     }
     const seed=f.querySelector('[data-seed-lock]');
@@ -86,12 +87,12 @@ export function library(root,listen,update,notify,storageKey){
     const f=form(),id=f.elements.theme.value;
     el.querySelector('h2').textContent=panels[current];
     field.placeholder='Search '+panels[current].toLowerCase()+'…';
-    filters.innerHTML=current==='locations'?['',...Object.keys(groups)].map(g=>`<button data-filter="${g}" aria-pressed="${g===group}">${g||'All'}</button>`).join(''):'';
+    filters.innerHTML=current==='locations'?'<select aria-label="Filter by environment or location type"><option value="">All locations</option>'+[['Environment',environments],['Location type',groups]].map(([label,set])=>`<optgroup label="${label}">${Object.keys(set).map(g=>`<option ${g===group?'selected':''}>${g}</option>`).join('')}</optgroup>`).join('')+'</select>':'';
     const rows=[];
     const add=(value,title,caption,theme,art)=>rows.push(`<button data-pick="${h(value)}"><span class="df-art" data-scene="${theme??''}">${art??skyline(theme)}</span><span>${h(title)}<small>${h(caption)}</small></span></button>`);
-    if(current==='locations')for(const [theme,t] of Object.entries(THEMES))add(theme,t.name,t.group,theme);
-    if(current==='terrain')for(const [name,ids] of Object.entries(environments)){
-      const sites=ids.split(' ');add(name,name,sites.length+' locations',sites[0]);
+    if(current==='locations'){
+      add('settlement','Towns & cities','Hamlets, villages and small cities','settlement');
+      for(const [theme,t] of Object.entries(THEMES))if(theme!=='settlement')add(theme,t.name,t.group,theme);
     }
     if(current==='layout'){
       add('auto','Vary with seed',THEMES[id].name,id,mark('shuffle'));
@@ -110,13 +111,10 @@ export function library(root,listen,update,notify,storageKey){
     current=id;field.value='';group='';render();
   }
   listen(field,'input',filter);
+  listen(filters,'change',e=>{group=e.target.value;filter();});
   listen(el,'click',e=>{
     const b=e.target.closest('button');if(!b)return;
-    if(b.hasAttribute('data-filter')){
-      group=b.dataset.filter;
-      for(const btn of filters.children)btn.setAttribute('aria-pressed',String(group===btn.dataset.filter));
-      filter();return;
-    }
+
     const f=form(),s=f.elements;
     if(b.matches('.df-save-preset')){
       if(!f.reportValidity())return;
@@ -129,15 +127,12 @@ export function library(root,listen,update,notify,storageKey){
     }
     if(!b.hasAttribute('data-pick'))return;
     const id=b.dataset.pick;
-    if(current==='terrain'){
-      open('locations');
-      const ids=environments[id].split(' ');
-      for(const row of list.querySelectorAll('[data-pick]'))if(!ids.includes(row.dataset.pick))row.remove();
-      el.querySelector('h2').textContent=id;
-      filters.innerHTML='<button data-filter="">All locations</button>';filters.firstChild.onclick=()=>open('locations');
-      filter();return;
+
+    if(current==='locations'){
+      s.theme.value=id;
+      if(id==='settlement'&&group==='Underground')s.landscape.value='caves';
+      if(id==='settlement'&&group==='Above ground'&&s.landscape.value==='caves')s.landscape.value='fields';
     }
-    if(current==='locations')s.theme.value=id;
     if(current==='layout')s.planForm.value=id;
     if(current==='features')s.condition.value=id;
     if(current==='presets'){

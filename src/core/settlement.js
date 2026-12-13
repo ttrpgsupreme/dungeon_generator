@@ -1,0 +1,227 @@
+import {route} from './geometry.js';
+import {rng,key} from './random.js';
+import {formFor} from '../content/forms.js';
+import {THEMES} from '../content/themes.js';
+import {plots,specialties,hallmarks,outdoors,scaleOf} from '../content/settlement.js';
+
+const prefixes={mixed:'Ash Brook Fen Green Oak Mill Thorn Silver Haven Bright',dwarves:'Iron Copper Deep Ember Stone Flint Anvil Brass Coal Rune',elves:'Moon Alder Willow Mist Star Dawn Laurel Elm Silver Birch',halflings:'Apple Berry Honey Clover Barley Little Butter Wheat Bramble Pie',goblins:'Scrap Rust Grub Moss Tangle Tooth Soot Bent Rag Tin'};
+const firstNames={mixed:'Mara Jory Orin Maud Elis Len Robin Ivo',dwarves:'Dagna Brokk Hild Korr Thora Durn Gilda Bram',elves:'Eryn Thalin Liora Ael Sila Aeris Ilyen Fael',halflings:'Pip Tansy Bess Merrin Milo Poppy Ned Rosie',goblins:'Snik Rattle Puck Zip Bogg Nib Squint Kett'};
+const suffixes={fields:['ford','wick','bury','field'],forest:['wood','hollow','grove','vale'],mountains:['crag','pass','ridge','fell'],caves:['deep','vault','delve','halls']};
+export function townName(s){
+  const rand=rng(s.seed+'/borough');
+  return rand.pick(prefixes[s.people].split(' '))+rand.pick(suffixes[s.landscape]);
+}
+
+// Rasterise the boundaries between irregular wards. Only the finished
+// plots and editable routes are persisted, never a second decorative map.
+export function townPlan(s,count){
+  const rand=rng(s.seed+'/wards'),{style}=formFor(s,0);
+  const terrace=style==='terrace'||s.landscape==='mountains';
+  const aspect=style==='street'?1.86:terrace?1.38:1+rand()*.25;
+  const size=terrace?24:21,sites=[],angle=rand()*6.28;
+  for(let i=0;i<3;i++){
+    const a=angle+i*Math.PI*2/3;
+    sites.push([Math.cos(a)*12,Math.sin(a)*12]);
+  }
+  for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){
+    const x=(i+rand()*.7-.35)*size,y=(j+rand()*.7-.35)*size;
+    if(Math.hypot(x,y)>22)sites.push([x,y]);
+  }
+  const slope=(rand()-.5)*.56,phase=rand()*6.28;
+  const road=new Map(),wards=new Map(),candidates=[];
+  const radius=Math.min(113,Math.ceil(Math.sqrt(count)*10)+35);
+  for(let x=-radius;x<=radius;x++)for(let y=-radius;y<=radius;y++){
+    const v=y-slope*x-4*(Math.sin(x/15+phase)-Math.sin(phase));
+    const u=terrace?x*.75:x, z=terrace?v*1.22:y;
+    let first=Infinity,next=Infinity,ward;
+    for(let k=0;k<sites.length;k++){
+      const [a,b]=sites[k],d=(a-u)**2+(b-z)**2;
+      if(d<first){next=first;first=d;ward=k;}
+      else if(d<next)next=d;
+    }
+    const distance=(Math.sqrt(next)-Math.sqrt(first))*.56;
+    const avenue=style==='street'?Math.abs(v):Infinity;
+    const gap=Math.min(distance,avenue);
+    const id=key(x,y);
+    if(gap<2.5)road.set(id,avenue<.85?1:gap<.82?2:gap<1.6?3:5);
+    wards.set(id,ward);
+    if(gap<2.6||gap>8||x%2||y%2)continue;
+    const cost=Math.hypot(x/aspect,style==='street'||terrace?v:y);
+    candidates.push({cx:x,cy:y,ward,cost:cost+rand()*7});
+  }
+  candidates.sort((a,b)=>a.cost-b.cost);
+  const market={cx:0,cy:0,w:11,h:11,level:0,locked:false,plannedRole:1};
+  const rooms=[market],edges=[];
+  const green=s.landscape==='forest'?3:count<15?2:1;
+  for(const {cx,cy,ward} of candidates){
+    if(rooms.length>=count)break;
+    if(rooms.some(r=>Math.abs(r.cx-cx)<(r.w+5)/2+green&&Math.abs(r.cy-cy)<(r.h+5)/2+green))continue;
+    const large=s.space==='open'||s.space!=='tight'&&rand()<.64;
+    const sizes=large?[[9,9],...rand.shuffle([[9,7],[7,9]]),[7,7]]:[];
+    sizes.push(...rand.shuffle([[7,5],[5,7]]),[5,5]);
+    for(const [w,h] of sizes){
+      if(rooms.some(r=>Math.abs(r.cx-cx)<(r.w+w)/2+green&&Math.abs(r.cy-cy)<(r.h+h)/2+green))continue;
+      let fits=true;
+      for(const dx of [-1,1])for(const dy of [-1,1]){
+        const k=key(cx+dx*(w-1)/2,cy+dy*(h-1)/2);
+        if(wards.get(k)!==ward||(road.get(k)??8)<=2)fits=false;
+      }
+      if(!fits)continue;
+      rooms.push({cx,cy,w,h,level:0,locked:false,ward});
+      break;
+    }
+  }
+  if(rooms.length<count)throw Error('Insufficient space for settlement plots.');
+  const gate=rooms.slice(1).sort((a,b)=>a.cx-b.cx||Math.abs(a.cy)-Math.abs(b.cy))[0];
+  gate.plannedRole=0;
+  // Anchor the busiest route to the market, then link neighbours across
+  // each block. A block crossing is cheaper than cutting behind the block.
+  edges.push({a:market,b:gate,required:true});
+  for(const r of rooms.slice(1)){
+    if(r===gate)continue;
+    const cost=a=>Math.hypot(a.cx-r.cx,a.cy-r.cy)+(a.ward===r.ward?4:0);
+    const parent=rooms.slice(0,rooms.indexOf(r)).reduce((a,b)=>cost(a)<cost(b)?a:b);
+    edges.push({a:parent,b:r,required:true});
+  }
+  const original=new Map(rooms.map(r=>[r,[r.cx,r.cy]]));
+  function streets(level){
+    // splitBanks can translate a whole district across a river.
+    const offsets=rooms.map(r=>[r.cx-original.get(r)[0],r.cy-original.get(r)[1]]);
+    const base=[0,1].map(i=>Math.min(...offsets.map(p=>p[i])));
+    const shift=[0,1].map(i=>Math.max(...offsets.map(p=>p[i]))-base[i]);
+    const bank=level.rift;
+    const costs=new Map();
+    for(let x=0;x<level.width;x++)for(let y=0;y<level.height;y++){
+      const far=bank&&[x,y][bank.axis]>bank.at;
+      const value=road.get(key(x-base[0]-(far?shift[0]:0),y-base[1]-(far?shift[1]:0)));
+      if(value)costs.set(key(x,y),value);
+    }
+    return costs;
+  }
+  return {rooms,edges,dense:true,streets};
+}
+
+// Give every address one frontage. Reusing the same approach lets a street
+// continue past a house without making the house a public thoroughfare.
+export function streetPath(level,a,b,end,blocked,existing,arc,streets){
+  const occupied=new Set(blocked);
+  for(const r of [a,b])if(r&&r.plannedRole!==1)for(const p of r.cells)occupied.add(key(...p));
+  function approach(r){
+    const start=[r.cx,r.cy];
+    if(r.plannedRole===1)return [start];
+    const sides=[[0,1],[0,-1],[1,0],[-1,0]];
+    const distance=([x,y])=>{
+      for(let i=Math.ceil((x?r.w:r.h)/2);i<12;i++){
+        const id=key(r.cx+x*i,r.cy+y*i);
+        if(occupied.has(id))return 100;
+        if(streets.has(id))return i+streets.get(id)*.5;
+      }
+      return 50;
+    };
+    for(const [dx,dy] of sides.sort((a,b)=>distance(a)-distance(b))){
+      const path=[start];
+      for(let i=1;i<=Math.ceil((dx?r.w:r.h)/2)+1;i++){
+        const next=[r.cx+dx*i,r.cy+dy*i];
+        if(blocked.has(key(...next)))break;
+        path.push(next);
+        if(!occupied.has(key(...next))){
+          const extra=[next[0]+dx,next[1]+dy];
+          if(!streets.has(key(...next))&&!occupied.has(key(...extra)))path.push(extra);
+          return path;
+        }
+      }
+    }
+    return null;
+  }
+  const from=approach(a),to=b?approach(b):[end];
+  if(!b){
+    // Approach a gate perpendicular to the wall, even if the nearest lane
+    // parallels the curtain. Leave the entry apron free of switchbacks.
+    const dx=end[1]===3?0:end[0]<level.width/2?1:-1;
+    for(let i=1;i<=6;i++){
+      const p=[end[0]+i*dx,end[1]+(dx?0:i)];
+      if(occupied.has(key(...p)))break;
+      to.push(p);
+    }
+  }
+  if(from&&to){
+    const middle=route(from.at(-1),to.at(-1),level.width,level.height,occupied,existing,arc,streets);
+    return [...from.slice(0,-1),...middle,...to.slice(0,-1).reverse()];
+  }
+  return route([a.cx,a.cy],end,level.width,level.height,blocked,existing,arc,streets);
+}
+
+export function assignTown(d){
+  const s=d.settings,rand=rng(d.seed+'/businesses'),templates=THEMES.settlement.rooms;
+  const market=d.rooms.find(r=>r.plannedRole===1),gate=d.rooms.find(r=>r.plannedRole===0);
+  const dist=(a,b)=>Math.hypot(a.cx-b.cx,a.cy-b.cy);
+  const free=d.rooms.filter(r=>r!==gate&&r!==market);
+  function place(r,name){
+    r.templateIndex=templates.findIndex(t=>t[0]===name);
+    if(outdoors.has(name))r.structure='court';
+  }
+  place(gate,'Road Lodge');place(market,'Market Green');
+  const crops={forest:'Orchard',fields:'Cropland',mountains:'Cropland',caves:'Mushroom Beds'};
+  const pen=s.landscape==='mountains'?'Goat Terrace':'Stock Pen';
+  const essentials=['Coaching Inn',crops[s.landscape],pen,specialties[s.trade][0],hallmarks[s.people],'Cottage','Farmhouse',...specialties[s.trade],'Bakehouse','Trading Post','Wayside Shrine','Smithy','Granary','Meeting Hall','Brewhouse','Weaver','Apothecary','Pottery','Livery Stable'];
+  if(s.rooms>=24)essentials.push('Boarding House','Watch House','Guildhall');
+  if(s.rooms>=44)essentials.push('Town Hall','Moneychanger','Temple','Pilgrim Hostel');
+  const uses=[...new Set(essentials)];
+  const homes=['Cottage','Cottage','Farmhouse',...specialties[s.trade],'Cottage','Weaver','Bakehouse','Pottery'];
+  let farm,inn,artisan;
+  const industry=new Set(['Smithy','Smelter','Assay Office','Bowyer','Sawmill','Weaver','Pottery']);
+  for(let i=0;free.length;i++){
+    const name=uses[i]??(i%12===0?crops[s.landscape]:i%12===1?pen:rand.pick(homes));
+    const score=r=>{
+      if(industry.has(name)&&artisan)return dist(r,artisan)-(r.ward===artisan.ward?6:0);
+      if(name==='Coaching Inn')return dist(r,gate)+dist(r,market)*.3;
+      if(name===crops[s.landscape])return -dist(r,market);
+      if(farm&&[pen,'Farmhouse','Dairy','Granary','Mill'].includes(name))return dist(r,farm);
+      if(inn&&['Livery Stable','Caravan Yard'].includes(name))return dist(r,inn);
+      return dist(r,market);
+    };
+    const r=free.reduce((a,b)=>score(a)<score(b)?a:b);
+    free.splice(free.indexOf(r),1);place(r,name);
+    if(industry.has(name)&&!artisan)artisan=r;
+    if(name===crops[s.landscape])farm=r;
+    if(name==='Coaching Inn')inn=r;
+  }
+  // Name each occupied ward for a prominent neighbour so the key can be
+  // searched by district and upper floors inherit the ground address.
+  market.ward=-1;
+  const names=new Map(),used=new Set();
+  for(const r of [market,gate,inn,farm,artisan,...d.rooms]){
+    if(!r||names.has(r.ward))continue;
+    const use=templates[r.templateIndex][0];
+    const title=r===market?'Market Square':r===gate?'Westgate':r===farm?'The Holdings':
+      r===artisan?'Artisans Row':r===inn?'Coach Lane':use==='Cottage'?'Hearth Row':use+' Ward';
+    let name=title;
+    while(used.has(name))name=rand.pick(prefixes[s.people].split(' '))+rand.pick([' Walk',' Close',' Row',' Lane',' Hill',' End']);
+    names.set(r.ward,name);used.add(name);
+  }
+  for(const r of d.rooms)r.district=names.get(r.ward);
+  d.levels[0].name=scaleOf(s.rooms)+' streets';
+}
+
+export function describePlot(d,r){
+  const s=d.settings,rand=rng(s.seed+'/keeper/'+r.id);
+  const [,role,scene]=plots[r.purpose];
+  const surname=rand.pick(prefixes[s.people].split(' '))+rand.pick(['bell','stone','leaf','well','foot','lock','brook','wood']);
+  r.resident=rand.pick(firstNames[s.people].split(' '))+' '+surname;
+  if(r.purpose==='Cottage'||r.purpose==='Farmhouse')r.name=surname+' '+r.purpose;
+  if(r.purpose==='Coaching Inn')r.name='The '+rand.pick(['Brass','Silver','Red','Crooked'])+' '+rand.pick(['Stag','Key','Oak','Lantern']);
+  r.description=role+' / '+r.resident+'. '+scene+' '+r.description;
+  delete r.herd;
+  if(outdoors.has(r.purpose)){
+    r.assets=[];
+    r.description=role+' / '+r.resident+'. '+scene;
+    r.discovery='A second set of tracks leads back toward the market.';
+    r.feature={name:'Tally board',action:'Check the daily tally',effect:'The last entry records a delivery without a market stamp.'};
+    if(['Stock Pen','Goat Terrace'].includes(r.purpose)){
+      r.herd=s.landscape==='caves'?'giant beetles':s.landscape==='mountains'?'goats':rand.pick(['sheep','cattle']);
+      r.description+=' The enclosure holds '+r.herd+'.';
+    }
+  }
+  if(r.district)r.description=r.district+'. '+r.description;
+}
+

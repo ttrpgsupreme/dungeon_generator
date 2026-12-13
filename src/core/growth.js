@@ -144,6 +144,16 @@ export function shapeFloor(rooms,theme,settings,level,keepShape){
   const circular=new Set(built.slice(0,count));
   for(const entry of ranked){
     const {room,name,random,organic,round,straight}=entry;
+    if(room.tiles){
+      room.cells=room.tiles.map(([x,y])=>[room.cx+x,room.cy+y]);
+      delete room.tiles;
+      const xs=room.cells.map(p=>p[0]),ys=room.cells.map(p=>p[1]);
+      room.x=Math.min(...xs);room.y=Math.min(...ys);
+      room.w=Math.max(...xs)-room.x+1;room.h=Math.max(...ys)-room.y+1;
+      room.shape=t&&['rotunda','spire'].includes(room.structure)?'vaulted':'rectangle';
+      room.corner=0;
+      continue;
+    }
     let shape='rectangle';
     if(t>0){
       if(organic)shape='cave';
