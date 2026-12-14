@@ -1,0 +1,589 @@
+{
+  "id": "settlement",
+  "name": "Towns & cities",
+  "group": "Settlements & hideouts",
+  "profile": "ordered",
+  "natural": false,
+  "names": ["Briarford", "Dunwick"],
+  "resource": "the market charter",
+  "factions": ["Council of Elders", "Free Traders"],
+  "truth": "A forged charter lets one family collect the market tolls twice.",
+  "evidence": ["Two toll books list the same caravan.", "The older seal has a chipped rim.", "A courier saw the charter copied by candlelight."],
+  "environment": {"groups":["Settlements"],"environments":["Above ground","Underground"],"exterior":true,"river":"surface"},
+  "architecture": {
+    "plan": "stockade",
+    "floor": "boards",
+    "wall": "timber",
+    "alignment": 0.8,
+    "spread": 5,
+    "bends": 0.15,
+    "bias": -0.75,
+    "hint": "Wards around a market, with working farms along the outskirts"
+  },
+  "layouts": [
+    {
+      "name": "Market borough",
+      "style": "market"
+    },
+    {
+      "name": "High street",
+      "style": "street"
+    },
+    {
+      "name": "Hillside terraces",
+      "style": "terrace"
+    }
+  ],
+  "wild": false,
+  "town": {
+    "landscapes": {
+      "fields": "Open fields",
+      "forest": "Forest",
+      "mountains": "Mountains",
+      "caves": "Underground cavern"
+    },
+    "trades": {
+      "farm": "Farming & herding",
+      "market": "Caravan trade",
+      "mining": "Mining & smithing",
+      "timber": "Forestry & carpentry",
+      "pilgrim": "Pilgrimage"
+    },
+    "peoples": {
+      "mixed": "Mixed households",
+      "dwarves": "Dwarven clans",
+      "elves": "Elven families",
+      "halflings": "Halfling farmers",
+      "goblins": "Goblin crews"
+    },
+    "sizes": [
+      [8, "Hamlet"],
+      [16, "Village"],
+      [32, "Town"],
+      [56, "City"]
+    ],
+    "specialties": {
+      "farm": ["Mill", "Dairy", "Granary"],
+      "market": ["Trading Post", "Caravan Yard", "Livery Stable"],
+      "mining": ["Smithy", "Assay Office", "Smelter"],
+      "timber": ["Sawmill", "Bowyer", "Weaver"],
+      "pilgrim": ["Temple", "Pilgrim Hostel", "Wayside Shrine"]
+    },
+    "hallmarks": {
+      "mixed": "Bakehouse",
+      "dwarves": "Smithy",
+      "elves": "Bowyer",
+      "halflings": "Brewhouse",
+      "goblins": "Pottery"
+    }
+  },
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Road Lodge",
+      "zone": "defense",
+      "assets": [],
+      "base": "Guard Hall",
+      "recipe": "Guard Hall",
+      "plot": {
+        "owner": "Road warden",
+        "description": "Travellers leave their names on a slate beside the door.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 1,
+      "name": "Market Green",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Cloister",
+      "plot": {
+        "owner": "Market caller",
+        "description": "Stalls line the square. A brass bell opens the morning market.",
+        "outdoors": true
+      }
+    },
+    {
+      "slot": 2,
+      "name": "Coaching Inn",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Refectory",
+      "recipe": "Refectory",
+      "plot": {
+        "owner": "Innkeeper",
+        "description": "A bed costs five coppers. Mule drivers trade news by the hearth.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 3,
+      "name": "Cropland",
+      "zone": "storage",
+      "assets": [],
+      "base": "Provision Store",
+      "recipe": "Provision Store",
+      "plot": {
+        "owner": "Grower",
+        "description": "Seed sacks mark the ends of long furrows.",
+        "outdoors": true
+      }
+    },
+    {
+      "slot": 4,
+      "name": "Stock Pen",
+      "zone": "storage",
+      "assets": [],
+      "base": "Provision Store",
+      "recipe": "Provision Store",
+      "plot": {
+        "owner": "Herder",
+        "description": "A latch of braided hide holds the gate.",
+        "outdoors": true
+      }
+    },
+    {
+      "slot": 5,
+      "name": "Farmhouse",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Kitchen",
+      "recipe": "Kitchen",
+      "plot": {
+        "owner": "Smallholder",
+        "description": "A chalk tally lists the yield from each strip of land.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 6,
+      "name": "Bakehouse",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Kitchen",
+      "recipe": "Kitchen",
+      "plot": {
+        "owner": "Baker",
+        "description": "Households bring marked loaves to the common oven.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 7,
+      "name": "Smithy",
+      "zone": "industry",
+      "assets": [],
+      "base": "Forge",
+      "recipe": "Forge",
+      "plot": {
+        "owner": "Smith",
+        "description": "A row of worn shoes hangs beside a bin of scrap iron.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 8,
+      "name": "Trading Post",
+      "zone": "storage",
+      "assets": [],
+      "base": "Provision Store",
+      "recipe": "Provision Store",
+      "plot": {
+        "owner": "Factor",
+        "description": "The scales bear the seals of three distant ports.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 9,
+      "name": "Wayside Shrine",
+      "zone": "worship",
+      "assets": [],
+      "base": "Chapel",
+      "recipe": "Chapel",
+      "plot": {
+        "owner": "Keeper",
+        "description": "Pilgrims pin scraps of embroidered cloth to the door.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 10,
+      "name": "Cottage",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory",
+      "plot": {
+        "owner": "Householder",
+        "description": "A pot of broth simmers beside a cradle.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 11,
+      "name": "Brewhouse",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Brewhouse",
+      "recipe": "Brewhouse",
+      "plot": {
+        "owner": "Brewer",
+        "description": "Casks are branded with the week of the brewing.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 12,
+      "name": "Meeting Hall",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Great Hall",
+      "recipe": "Great Hall",
+      "plot": {
+        "owner": "Reeve",
+        "description": "A long table doubles as a bench for the local court.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 13,
+      "name": "Granary",
+      "zone": "storage",
+      "assets": [],
+      "base": "Pantry",
+      "recipe": "Pantry",
+      "plot": {
+        "owner": "Storekeeper",
+        "description": "A sealed grain bin is reserved for the hungry season.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 14,
+      "name": "Mill",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Pump Room",
+      "recipe": "Pump Room",
+      "plot": {
+        "owner": "Miller",
+        "description": "Sacks wait for the grinding stones. Each bears a family mark.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 15,
+      "name": "Dairy",
+      "zone": "storage",
+      "assets": [],
+      "base": "Pantry",
+      "recipe": "Pantry",
+      "plot": {
+        "owner": "Cheesemaker",
+        "description": "Fresh curds drain through linen over a shallow trough.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 16,
+      "name": "Livery Stable",
+      "zone": "storage",
+      "assets": [],
+      "base": "Provision Store",
+      "recipe": "Provision Store",
+      "plot": {
+        "owner": "Ostler",
+        "description": "Spare harnesses and a board of hire rates flank the stalls.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 17,
+      "name": "Caravan Yard",
+      "zone": "storage",
+      "assets": [],
+      "base": "Provision Store",
+      "recipe": "Provision Store",
+      "plot": {
+        "owner": "Caravan master",
+        "description": "Faded route maps hang over bundles of trade goods.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 18,
+      "name": "Assay Office",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury",
+      "plot": {
+        "owner": "Assayer",
+        "description": "Fine balances divide silver from a tray of dark ore.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 19,
+      "name": "Smelter",
+      "zone": "industry",
+      "assets": [],
+      "base": "Forge",
+      "recipe": "Forge",
+      "plot": {
+        "owner": "Founder",
+        "description": "Clay moulds stand cooling beside the furnace.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 20,
+      "name": "Sawmill",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop",
+      "plot": {
+        "owner": "Sawyer",
+        "description": "Resin seeps from the freshly cut planks.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 21,
+      "name": "Bowyer",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop",
+      "plot": {
+        "owner": "Bowyer",
+        "description": "Yew staves season under the rafters.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 22,
+      "name": "Pilgrim Hostel",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory",
+      "plot": {
+        "owner": "Hospitaller",
+        "description": "Simple pallets and clean blankets are free to pilgrims.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 23,
+      "name": "Temple",
+      "zone": "worship",
+      "assets": [],
+      "base": "Sanctuary",
+      "recipe": "Sanctuary",
+      "plot": {
+        "owner": "Priest",
+        "description": "Votive lamps burn near a marble basin.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 24,
+      "name": "Apothecary",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Infirmary",
+      "recipe": "Infirmary",
+      "plot": {
+        "owner": "Herbalist",
+        "description": "A rack of drying herbs perfumes the shop.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 25,
+      "name": "Guildhall",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium",
+      "plot": {
+        "owner": "Guild clerk",
+        "description": "Apprentice contracts fill a locked desk.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 26,
+      "name": "Watch House",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Barracks",
+      "recipe": "Barracks",
+      "plot": {
+        "owner": "Watch captain",
+        "description": "Patrol rosters cover a board by the bunks.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 27,
+      "name": "Moneychanger",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury",
+      "plot": {
+        "owner": "Banker",
+        "description": "A board lists the weight of foreign coins.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 28,
+      "name": "Town Hall",
+      "zone": "authority",
+      "assets": [],
+      "base": "Throne Hall",
+      "recipe": "Throne Hall",
+      "plot": {
+        "owner": "Mayor",
+        "description": "Petitions wait under a heavy stone seal.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 29,
+      "name": "Guest Rooms",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory",
+      "plot": {
+        "owner": "Host",
+        "description": "Clean beds overlook the street. Breakfast is served downstairs.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 30,
+      "name": "Family Lodging",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory",
+      "plot": {
+        "owner": "Tenant",
+        "description": "A family shares the space above the business.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 31,
+      "name": "Counting Room",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium",
+      "plot": {
+        "owner": "Bookkeeper",
+        "description": "The weekly accounts lie open beside a candle.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 32,
+      "name": "Guild Archive",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium",
+      "plot": {
+        "owner": "Archivist",
+        "description": "Notarised deeds are stored by street.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 33,
+      "name": "Mushroom Beds",
+      "zone": "worship",
+      "assets": [],
+      "base": "Root Cathedral",
+      "recipe": "Root Cathedral",
+      "plot": {
+        "owner": "Mushroom tender",
+        "description": "Pale caps sprout from damp beds of straw.",
+        "outdoors": true
+      }
+    },
+    {
+      "slot": 34,
+      "name": "Goat Terrace",
+      "zone": "storage",
+      "assets": [],
+      "base": "Provision Store",
+      "recipe": "Provision Store",
+      "plot": {
+        "owner": "Goatherd",
+        "description": "A low fence encloses a patch of mountain pasture.",
+        "outdoors": true
+      }
+    },
+    {
+      "slot": 35,
+      "name": "Orchard",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Cloister",
+      "plot": {
+        "owner": "Orchard keeper",
+        "description": "Ladders lean against the fruit trees.",
+        "outdoors": true
+      }
+    },
+    {
+      "slot": 36,
+      "name": "Pottery",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop",
+      "plot": {
+        "owner": "Potter",
+        "description": "Clay jugs dry on a shelf beside the kiln.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 37,
+      "name": "Weaver",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop",
+      "plot": {
+        "owner": "Weaver",
+        "description": "Lengths of dyed wool hang from the beams.",
+        "outdoors": false
+      }
+    },
+    {
+      "slot": 38,
+      "name": "Boarding House",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory",
+      "plot": {
+        "owner": "Landlady",
+        "description": "Seasonal labourers pay for their bunks by the week.",
+        "outdoors": false
+      }
+    }
+  ]
+}

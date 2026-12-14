@@ -1,0 +1,272 @@
+{
+  "id": "sewer",
+  "name": "Sewers & drains",
+  "group": "Industry & infrastructure",
+  "profile": "vein",
+  "natural": false,
+  "names": ["The Black Outfall", "The Low Arches"],
+  "resource": "the floodgates",
+  "factions": ["Drainkeepers", "Mudlarks"],
+  "truth": "The council diverted sewage into the wells of a rebellious district.",
+  "evidence": ["A map crosses out a public well.", "Residue stains a freshwater conduit.", "A worker was paid to reverse the valves."],
+  "environment": {"groups":["Trades"],"environments":["Underground"],"exterior":false,"river":"none"},
+  "architecture": {
+    "plan": "vein",
+    "floor": "flags",
+    "wall": "brick",
+    "alignment": 0.82,
+    "spread": 10,
+    "bends": 0.23,
+    "bias": -0.44,
+    "hint": "Drainage trunk with settling and overflow branches"
+  },
+  "layouts": [
+    {
+      "name": "Interceptor",
+      "style": "comb",
+      "changes": [
+        {
+          "role": 3,
+          "parent": 1,
+          "sides": "S"
+        },
+        {
+          "role": 4,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 6,
+          "parent": 4,
+          "sides": "S"
+        },
+        {
+          "role": 7,
+          "parent": 3,
+          "sides": "S"
+        },
+        {
+          "role": 12,
+          "parent": 5,
+          "sides": "S"
+        }
+      ]
+    },
+    {
+      "name": "Drain confluence",
+      "style": "fan",
+      "changes": [
+        {
+          "role": 3,
+          "parent": 1,
+          "sides": "N"
+        },
+        {
+          "role": 4,
+          "parent": 1,
+          "sides": "S"
+        },
+        {
+          "role": 5,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 6,
+          "parent": 4,
+          "sides": "S"
+        },
+        {
+          "role": 7,
+          "parent": 3,
+          "sides": "N"
+        },
+        {
+          "role": 12,
+          "parent": 5,
+          "sides": "E"
+        }
+      ]
+    },
+    {
+      "name": "Overflow bypass",
+      "style": "branch",
+      "changes": [
+        {
+          "role": 1,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 3,
+          "parent": 2,
+          "sides": "E"
+        },
+        {
+          "role": 4,
+          "parent": 0,
+          "sides": "N"
+        },
+        {
+          "role": 5,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 7,
+          "parent": 3,
+          "sides": "EN"
+        },
+        {
+          "role": 12,
+          "parent": 5,
+          "sides": "E"
+        }
+      ]
+    }
+  ],
+  "repeat": ["Storm Drain", "Settling Tank", "Supply Niche", "Filter Beds"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Outfall",
+      "zone": "growth",
+      "assets": [],
+      "base": "Dripstone Hollow",
+      "recipe": "Dripstone Hollow",
+      "station": ["grate", "kelp"]
+    },
+    {
+      "slot": 1,
+      "name": "Main Sluice",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Pump Room",
+      "recipe": "Main Sluice",
+      "station": ["grate", "winch"]
+    },
+    {
+      "slot": 2,
+      "name": "Settling Tank",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Cistern",
+      "recipe": "Settling Tank",
+      "station": ["grate", "bucket"]
+    },
+    {
+      "slot": 3,
+      "name": "Overflow Basin",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Underground Pool",
+      "recipe": "Underground Pool"
+    },
+    {
+      "slot": 4,
+      "name": "Inspection Station",
+      "zone": "defense",
+      "assets": [],
+      "base": "Guard Hall",
+      "recipe": "Guard Hall"
+    },
+    {
+      "slot": 5,
+      "name": "Filter Beds",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "recipe": "Stone Garden",
+      "station": ["grate", "reeds"]
+    },
+    {
+      "slot": 6,
+      "name": "Maintenance Shop",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop"
+    },
+    {
+      "slot": 7,
+      "name": "Storm Drain",
+      "zone": "authority",
+      "assets": [],
+      "base": "Echo Chamber",
+      "recipe": "Echo Chamber"
+    },
+    {
+      "slot": 8,
+      "name": "Supply Niche",
+      "zone": "storage",
+      "assets": [],
+      "base": "Undercroft",
+      "recipe": "Undercroft"
+    },
+    {
+      "slot": 9,
+      "name": "Hidden Cache",
+      "zone": "storage",
+      "assets": [],
+      "base": "Smuggler’s Cache",
+      "recipe": "Smuggler’s Cache"
+    },
+    {
+      "slot": 10,
+      "name": "Worker Quarters",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory"
+    },
+    {
+      "slot": 11,
+      "name": "Washhouse",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Washhouse",
+      "recipe": "Washhouse"
+    },
+    {
+      "slot": 12,
+      "name": "Valve Gallery",
+      "zone": "authority",
+      "assets": [],
+      "base": "Processional Hall",
+      "recipe": "Processional Hall",
+      "station": ["winch"]
+    },
+    {
+      "slot": 13,
+      "name": "Waste Pit",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Bone Well",
+      "recipe": "Bone Well"
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Main Sluice",
+      "motif": "sluice",
+      "name": "Divided spillway",
+      "action": "Inspect the flow behind the grates",
+      "effect": "One branch carries clean water from an unmarked spring."
+    },
+    {
+      "room": "Settling Tank",
+      "motif": "settling",
+      "name": "Circular settling beds",
+      "action": "Skim the outer ring",
+      "effect": "A brass identification tag turns up in the sediment."
+    },
+    {
+      "room": "Filter Beds",
+      "motif": "sieves",
+      "name": "Removable filter screens",
+      "action": "Rake the screens",
+      "effect": "The debris includes fresh wood shavings and fine copper filings."
+    }
+  ]
+}

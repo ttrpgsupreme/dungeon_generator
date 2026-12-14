@@ -1,0 +1,171 @@
+{
+  "id": "wolf",
+  "name": "Dire wolf den",
+  "group": "Monster dens",
+  "profile": "wild",
+  "natural": true,
+  "names": ["Greyfang Hollow", "The Winter Pack"],
+  "resource": "the silver collar",
+  "factions": ["Greyfang Pack", "Winter Trappers"],
+  "truth": "The pack guards the children who fled the trapping camp.",
+  "evidence": ["A small boot lies among the pelts.", "Tiny footsteps follow a wolf trail.", "A trapper recognises a lost mitten."],
+  "environment": {"groups":["Dens"],"environments":["Lairs"],"exterior":false,"river":"underground"},
+  "lighting": {"phase":"native","type":"spores"},
+  "architecture": {
+    "plan": "wild",
+    "floor": "earth",
+    "wall": "rock",
+    "alignment": 0.13,
+    "spread": 5,
+    "bends": 0.95,
+    "bias": 0.41,
+    "hint": "Packed trails lead to sheltered beds, a bone hollow and a hidden nursery",
+    "walls": ["rock", "rubble"],
+    "floors": ["earth", "gravel"]
+  },
+  "layouts": [
+    {
+      "name": "Hunting run",
+      "style": "branch"
+    },
+    {
+      "name": "Pack hollows",
+      "style": "cluster"
+    },
+    {
+      "name": "Crossing scent trails",
+      "style": "braid"
+    }
+  ],
+  "wild": true,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Scent Ridge",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["talons", "rock"]
+    },
+    {
+      "slot": 1,
+      "name": "Pack Hearth",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["pelt", "straw", "ribs"]
+    },
+    {
+      "slot": 2,
+      "name": "Rutted Run",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["bones", "talons"]
+    },
+    {
+      "slot": 3,
+      "name": "Bone Midden",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["ribs", "tusk", "skull"]
+    },
+    {
+      "slot": 4,
+      "name": "Pup Hollow",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["straw", "pelt"]
+    },
+    {
+      "slot": 5,
+      "name": "Watering Hole",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["reeds", "rock"]
+    },
+    {
+      "slot": 6,
+      "name": "Winter Bed",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["pelt", "straw"]
+    },
+    {
+      "slot": 7,
+      "name": "Split Ledge",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["root", "rock"]
+    },
+    {
+      "slot": 8,
+      "name": "Kill Cache",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["offal", "ribs"]
+    },
+    {
+      "slot": 9,
+      "name": "Lookout Rock",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["talons", "rock"]
+    },
+    {
+      "slot": 10,
+      "name": "Old Earth",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["root", "bones"]
+    },
+    {
+      "slot": 11,
+      "name": "Sunning Shelf",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["pelt", "rock"]
+    },
+    {
+      "slot": 12,
+      "name": "Gnawing Pit",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["tusk", "bones"]
+    },
+    {
+      "slot": 13,
+      "name": "Matted Hollow",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["straw", "root"]
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Pack Hearth",
+      "motif": "wallow",
+      "name": "Hollow of pressed hides",
+      "action": "Lift the hides",
+      "effect": "A child has drawn a wolf family into the packed clay."
+    },
+    {
+      "room": "Pup Hollow",
+      "motif": "wallow",
+      "name": "Matted sleeping hollow",
+      "action": "Part the straw",
+      "effect": "The bedding hides a little silver collar."
+    }
+  ]
+}

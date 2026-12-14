@@ -1,0 +1,262 @@
+{
+  "id": "foundry",
+  "name": "Foundry",
+  "group": "Industry & infrastructure",
+  "profile": "ordered",
+  "natural": false,
+  "names": ["Emberworks", "The Red Crucible"],
+  "resource": "the master mould",
+  "factions": ["Furnace Guild", "Free Smiths"],
+  "truth": "The guild cast a counterfeit crown for a pretender.",
+  "evidence": ["A casting order omits the buyer.", "Gold beads line an iron mould.", "An apprentice delivered a crown at midnight."],
+  "environment": {"groups":["Trades"],"environments":["Workshops"],"exterior":true,"river":"surface"},
+  "architecture": {
+    "plan": "comb",
+    "floor": "granite",
+    "wall": "brick",
+    "alignment": 0.9,
+    "spread": 5,
+    "bends": 0.12,
+    "bias": -0.7,
+    "hint": "Furnace, casting floor and quenching line"
+  },
+  "layouts": [
+    {
+      "name": "Casting line",
+      "style": "axis",
+      "changes": [
+        {
+          "role": 5,
+          "parent": 3,
+          "sides": "N"
+        },
+        {
+          "role": 6,
+          "parent": 3,
+          "sides": "E"
+        },
+        {
+          "role": 12,
+          "parent": 5,
+          "sides": "E"
+        }
+      ]
+    },
+    {
+      "name": "Millrace",
+      "style": "terrace",
+      "changes": [
+        {
+          "role": 2,
+          "parent": 1,
+          "sides": "S"
+        },
+        {
+          "role": 3,
+          "parent": 2,
+          "sides": "E"
+        },
+        {
+          "role": 4,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 5,
+          "parent": 3,
+          "sides": "E"
+        },
+        {
+          "role": 6,
+          "parent": 2,
+          "sides": "W"
+        },
+        {
+          "role": 12,
+          "parent": 5,
+          "sides": "E"
+        }
+      ]
+    },
+    {
+      "name": "Furnace yard",
+      "style": "cluster",
+      "changes": [
+        {
+          "role": 2,
+          "parent": 1,
+          "sides": "N"
+        },
+        {
+          "role": 3,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 4,
+          "parent": 1,
+          "sides": "S"
+        },
+        {
+          "role": 5,
+          "parent": 3,
+          "sides": "W"
+        },
+        {
+          "role": 7,
+          "parent": 2,
+          "sides": "E"
+        },
+        {
+          "role": 8,
+          "parent": 0,
+          "sides": "S"
+        }
+      ]
+    }
+  ],
+  "repeat": ["Casting Floor", "Fuel Store", "Tool Store", "Quench Baths"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Receiving Bay",
+      "zone": "storage",
+      "assets": [],
+      "base": "Provision Store",
+      "recipe": "Provision Store",
+      "station": ["handcart", "scalespan"]
+    },
+    {
+      "slot": 1,
+      "name": "Furnace Hall",
+      "zone": "industry",
+      "assets": [],
+      "base": "Forge",
+      "recipe": "Furnace Hall",
+      "station": ["bellows", "mould"]
+    },
+    {
+      "slot": 2,
+      "name": "Casting Floor",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop",
+      "station": ["mould", "mallet"]
+    },
+    {
+      "slot": 3,
+      "name": "Quench Baths",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Washhouse",
+      "recipe": "Washhouse",
+      "station": ["bucket", "tongs"]
+    },
+    {
+      "slot": 4,
+      "name": "Fuel Store",
+      "zone": "storage",
+      "assets": [],
+      "base": "Undercroft",
+      "recipe": "Undercroft",
+      "station": ["handcart"]
+    },
+    {
+      "slot": 5,
+      "name": "Pump Room",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Pump Room",
+      "recipe": "Pump Room"
+    },
+    {
+      "slot": 6,
+      "name": "Ingot Vault",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury"
+    },
+    {
+      "slot": 7,
+      "name": "Tool Store",
+      "zone": "defense",
+      "assets": [],
+      "base": "Armory",
+      "recipe": "Armory"
+    },
+    {
+      "slot": 8,
+      "name": "Design Office",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium"
+    },
+    {
+      "slot": 9,
+      "name": "Infirmary",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Infirmary",
+      "recipe": "Infirmary"
+    },
+    {
+      "slot": 10,
+      "name": "Barracks",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Barracks",
+      "recipe": "Barracks"
+    },
+    {
+      "slot": 11,
+      "name": "Mess Kitchen",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Mess Kitchen",
+      "recipe": "Mess Kitchen"
+    },
+    {
+      "slot": 12,
+      "name": "Cistern",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Cistern",
+      "recipe": "Cistern"
+    },
+    {
+      "slot": 13,
+      "name": "Finished Goods",
+      "zone": "storage",
+      "assets": [],
+      "base": "Pantry",
+      "recipe": "Pantry"
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Casting Floor",
+      "motif": "casting",
+      "name": "Branching mould beds",
+      "action": "Compare the moulds",
+      "effect": "One bay was recut to cast a much larger piece."
+    },
+    {
+      "room": "Furnace Hall",
+      "motif": "kiln",
+      "name": "Firebrick furnace apron",
+      "action": "Check the colour of the firebrick",
+      "effect": "A cold section marks a plugged air duct beneath the floor."
+    },
+    {
+      "room": "Quench Baths",
+      "motif": "tanks",
+      "name": "Quenching trenches",
+      "action": "Sweep the trench with a pole",
+      "effect": "A failed casting rests under a skin of oil."
+    }
+  ]
+}

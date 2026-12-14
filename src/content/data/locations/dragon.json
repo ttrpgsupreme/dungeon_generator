@@ -1,0 +1,171 @@
+{
+  "id": "dragon",
+  "name": "Dragon lair",
+  "group": "Monster dens",
+  "profile": "wild",
+  "natural": true,
+  "names": ["The Gilded Maw", "Smokepeak"],
+  "resource": "the first tribute",
+  "factions": ["Ash Vassals", "Scale Thieves"],
+  "truth": "The dragon collects ransom for a captive it released years ago.",
+  "evidence": ["A receipt bears the prisoner’s signature.", "A broken chain is cold under the gold.", "A courier met the captive on the road."],
+  "environment": {"groups":["Dens"],"environments":["Lairs"],"exterior":false,"river":"underground"},
+  "lighting": {"phase":"ambient","type":"hearth","alternate":"frost","chance":0.5},
+  "architecture": {
+    "plan": "wild",
+    "floor": "gravel",
+    "wall": "rock",
+    "alignment": 0.13,
+    "spread": 9,
+    "bends": 0.95,
+    "bias": 0.41,
+    "hint": "A scorched approach guards a sprawling hoard with a sheltered sleeping ledge",
+    "walls": ["rock", "cyclopean", "ashlar"],
+    "floors": ["gravel", "granite", "mosaic"]
+  },
+  "layouts": [
+    {
+      "name": "Throat and vault",
+      "style": "branch"
+    },
+    {
+      "name": "High roost",
+      "style": "terrace"
+    },
+    {
+      "name": "Split hoard",
+      "style": "braid"
+    }
+  ],
+  "wild": true,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Scorched Maw",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["scorch", "talons", "cinders"]
+    },
+    {
+      "slot": 1,
+      "name": "Hoard Vault",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["hoard", "crown", "coins"]
+    },
+    {
+      "slot": 2,
+      "name": "Tribute Gallery",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["chalice", "coins", "chest"]
+    },
+    {
+      "slot": 3,
+      "name": "Feeding Pit",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["ribs", "tusk", "skull"]
+    },
+    {
+      "slot": 4,
+      "name": "Sleeping Ledge",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["scales", "talons", "scorch"]
+    },
+    {
+      "slot": 5,
+      "name": "Smoke Flue",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["fumarole", "cinders"]
+    },
+    {
+      "slot": 6,
+      "name": "Moulting Chamber",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["scales", "rock"]
+    },
+    {
+      "slot": 7,
+      "name": "Trophy Shelf",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["hornhelm", "crown", "skull"]
+    },
+    {
+      "slot": 8,
+      "name": "Coin Spill",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["coins", "chalice"]
+    },
+    {
+      "slot": 9,
+      "name": "Sun Shelf",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["talons", "scales"]
+    },
+    {
+      "slot": 10,
+      "name": "Goldsmith’s Ransom",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["crown", "ingots"]
+    },
+    {
+      "slot": 11,
+      "name": "Claw Marks",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["talons", "scorch"]
+    },
+    {
+      "slot": 12,
+      "name": "Bone Crevice",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["tusk", "ribs"]
+    },
+    {
+      "slot": 13,
+      "name": "Tribute Cache",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["hoard", "chest"]
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Hoard Vault",
+      "motif": "dais",
+      "name": "Tribute dais",
+      "action": "Examine the worn steps",
+      "effect": "Drag marks disappear beneath the oldest layer of tribute."
+    },
+    {
+      "room": "Sleeping Ledge",
+      "motif": "wallow",
+      "name": "Scale-lined hollow",
+      "action": "Feel beneath the shed scales",
+      "effect": "The stone still holds the heat of a vast body."
+    }
+  ]
+}

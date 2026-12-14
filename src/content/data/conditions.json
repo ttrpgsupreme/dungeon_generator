@@ -1,0 +1,218 @@
+{
+  "abandoned": {
+    "name": "Abandoned",
+    "detail": "Dust lies undisturbed except for a single recent trail.",
+    "sensory": "Old stone and cold air; a faint tapping comes from the walls.",
+    "assets": ["rock"],
+    "group": "Use & occupation",
+    "event": "A loose fitting falls in an empty passage.",
+    "summary": "Cobwebs, loose stones and sparse furnishings."
+  },
+  "flooded": {
+    "name": "Partially flooded",
+    "detail": "A dark tide-mark stains the walls above shallow, cold water.",
+    "sensory": "Water drips in an uneven rhythm. The air tastes of iron.",
+    "assets": ["reeds"],
+    "group": "Nature & weather",
+    "event": "A surge of water carries debris through the low rooms.",
+    "summary": "Connected low chambers start underwater. Drain them at the sluice."
+  },
+  "overgrown": {
+    "name": "Fungal overgrowth",
+    "detail": "Pale mushrooms trace the mortar and lean toward every sound.",
+    "sensory": "Sweet rot hangs in the air; distant spores glimmer like embers.",
+    "assets": ["fungi", "root"],
+    "group": "Nature & weather",
+    "event": "A cloud of spores reveals a hidden draught.",
+    "summary": "Mushrooms, roots and bursts of spores."
+  },
+  "ruined": {
+    "name": "Earthquake ruins",
+    "detail": "A cracked lintel hangs over scattered masonry and fallen plaster.",
+    "sensory": "Grit shifts underfoot. Somewhere below, a beam creaks.",
+    "assets": ["rock", "rock"],
+    "group": "Damage & decay",
+    "event": "A tremor shakes grit from the ceiling.",
+    "summary": "Branching floor fractures and loose stone."
+  },
+  "haunted": {
+    "name": "Haunted",
+    "detail": "Faded marks become briefly legible in the corner of your eye.",
+    "sensory": "A whispered conversation stops as soon as you enter.",
+    "assets": ["skull", "candles"],
+    "group": "Supernatural",
+    "event": "An echo calls a visitor by name.",
+    "summary": "Wisps of mist, ghost lights and scattered skulls."
+  },
+  "maintained": {
+    "name": "In regular use",
+    "group": "Use & occupation",
+    "detail": "Fresh oil gleams on the hinges.",
+    "sensory": "Footsteps pass at measured intervals.",
+    "assets": ["stool", "candles"],
+    "event": "A caretaker arrives to check the lamps.",
+    "summary": "Patterned runners, polished fittings and well-stocked rooms."
+  },
+  "evacuated": {
+    "name": "Recently evacuated",
+    "group": "Use & occupation",
+    "detail": "Packed bags stand beside an overturned stool.",
+    "sensory": "The last fire is still warm.",
+    "assets": ["sacks", "basket"],
+    "event": "A straggler slips back for a forgotten bag.",
+    "summary": "Faint tracks lead from abandoned quarters to the exits."
+  },
+  "garrison": {
+    "name": "Garrisoned",
+    "group": "Use & occupation",
+    "detail": "Paired bootprints wear a path through the dust.",
+    "sensory": "Boot heels strike in pairs.",
+    "assets": ["rack", "shields"],
+    "event": "A patrol changes shifts at the nearest junction.",
+    "summary": "Faint patrol tracks, racks and shields."
+  },
+  "camp": {
+    "name": "Refugee shelter",
+    "group": "Use & occupation",
+    "detail": "Blankets divide the floor into small family spaces.",
+    "sensory": "A pot rattles over a low fire.",
+    "assets": ["bedroll", "firepit"],
+    "event": "A family asks for an escort to the surface.",
+    "summary": "Stone fire rings and bedding mark makeshift living areas."
+  },
+  "outlaws": {
+    "name": "Occupied by bandits",
+    "group": "Use & occupation",
+    "detail": "A rough tally lists shares of the latest haul.",
+    "sensory": "A lookout whistles twice.",
+    "assets": ["coins", "bedroll"],
+    "event": "A lookout demands a share of whatever the party carries.",
+    "summary": "Marked caches, boot prints and rough bedding."
+  },
+  "cultists": {
+    "name": "Cult occupation",
+    "group": "Use & occupation",
+    "detail": "A fresh spiral of wax encircles a crude idol.",
+    "sensory": "A chant rises and falls beyond the doorway.",
+    "assets": ["shrine", "candles"],
+    "event": "A procession crosses the nearest open passage.",
+    "summary": "Five-pointed circles, wax marks and improvised shrines."
+  },
+  "stripped": {
+    "name": "Looted",
+    "group": "Damage & decay",
+    "detail": "Pale rectangles show where heavy furniture once stood.",
+    "sensory": "Loose metal rattles underfoot.",
+    "assets": ["rope", "crate"],
+    "event": "A scavenger returns to pry up the remaining fittings.",
+    "summary": "Empty furniture outlines and scrape marks on bare floors."
+  },
+  "burned": {
+    "name": "Fire damage",
+    "group": "Damage & decay",
+    "detail": "The walls are black above shoulder height.",
+    "sensory": "Cold ash catches in the throat.",
+    "assets": ["coals", "rock"],
+    "event": "A charred support shifts and drops a cloud of ash.",
+    "summary": "Blackened edges, windblown ash and fewer furnishings."
+  },
+  "collapsed": {
+    "name": "Partial collapse",
+    "group": "Damage & decay",
+    "detail": "A wedge of broken stone fills one corner.",
+    "sensory": "Sand pours through a hairline crack overhead.",
+    "assets": ["rock", "stalagmite"],
+    "event": "Loose debris spills across the nearest threshold.",
+    "summary": "Fewer furnishings and fallen stone along the walls."
+  },
+  "restoring": {
+    "name": "Under reconstruction",
+    "group": "Damage & decay",
+    "detail": "Timber braces support a newly mortared arch.",
+    "sensory": "The tapping of a mallet carries through the walls.",
+    "assets": ["workbench", "rope"],
+    "event": "A work crew ropes off a damaged section for inspection.",
+    "summary": "Timber bracing, workbenches and coils of rope."
+  },
+  "roots": {
+    "name": "Choked by roots",
+    "group": "Nature & weather",
+    "detail": "Thick roots have lifted whole slabs of stone.",
+    "sensory": "Leaves rustle without a breeze.",
+    "assets": ["root", "root"],
+    "event": "A root pulls free and reveals a narrow recess.",
+    "summary": "Exposed roots spread around the edges of chambers."
+  },
+  "marsh": {
+    "name": "Waterlogged",
+    "group": "Nature & weather",
+    "detail": "Boot prints slowly fill with brown water.",
+    "sensory": "The air smells of wet reeds.",
+    "assets": ["reeds", "basin"],
+    "event": "A fresh seep washes tracks into view.",
+    "summary": "Reeds and standing damp, without deep pools."
+  },
+  "ice": {
+    "name": "Frozen over",
+    "group": "Nature & weather",
+    "detail": "Long teeth of ice hang from the ceiling.",
+    "sensory": "The ice beneath your feet gives a sharp report.",
+    "assets": ["crystal", "stalagmite"],
+    "event": "A sheet of ice breaks loose and crashes to the floor.",
+    "summary": "Ice formations and cracking floors."
+  },
+  "nesting": {
+    "name": "Nesting colony",
+    "group": "Nature & weather",
+    "detail": "Discarded shells litter a mat of woven fibres.",
+    "sensory": "Tiny claws scrape in the dark.",
+    "assets": ["nest", "bones"],
+    "event": "A parent returns carrying food for its young.",
+    "summary": "One or two sheltered nesting rooms, with claw marks leading outside."
+  },
+  "quartz": {
+    "name": "Crystal growth",
+    "group": "Nature & weather",
+    "detail": "Faceted crystals spread through the stone like veins.",
+    "sensory": "A thin note follows every footfall.",
+    "assets": ["crystal", "geode"],
+    "event": "A struck crystal repeats the last sound it heard.",
+    "summary": "Crystal clusters and exposed geodes."
+  },
+  "undead": {
+    "name": "Restless dead",
+    "group": "Supernatural",
+    "detail": "Finger marks score the underside of a displaced slab.",
+    "sensory": "Dry joints click in the next chamber.",
+    "assets": ["bones", "skull"],
+    "event": "A silent figure walks its old route through the complex.",
+    "summary": "Stained footprints, scattered bones and skulls."
+  },
+  "ritual": {
+    "name": "Arcane corruption",
+    "group": "Supernatural",
+    "detail": "A circle of glyphs drifts slowly across the floor.",
+    "sensory": "Words echo a heartbeat before they are spoken.",
+    "assets": ["crystal", "scrolls"],
+    "event": "The closest inscription rewrites itself with a visitor’s name.",
+    "summary": "Seven-pointed glyph circles, crystals and loose scrolls."
+  },
+  "sealed": {
+    "name": "Magically sealed",
+    "group": "Supernatural",
+    "detail": "Wax seals bear the same unbroken sigil.",
+    "sensory": "A low hum grows louder near each threshold.",
+    "assets": ["candles", "lectern"],
+    "event": "An old ward flares and reveals the outline of a previous visitor.",
+    "summary": "Interlocking wards, seals and candles."
+  },
+  "blighted": {
+    "name": "Blighted",
+    "group": "Supernatural",
+    "detail": "A dull black film creeps over every damp surface.",
+    "sensory": "Sweet decay clings to the back of the tongue.",
+    "assets": ["caps", "bones"],
+    "event": "A patch of mould blackens and curls away from the party.",
+    "summary": "Dark branching stains, diseased fungi and animal remains."
+  }
+}

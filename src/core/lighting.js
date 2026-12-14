@@ -1,3 +1,5 @@
+import {bankDistance} from './crossings.js';
+import {presets} from '../content/catalog.js';
 import {lightSites} from './light-sites.js';
 import {key,clone} from './random.js';
 import {floorSet,wallSegments} from './geometry.js';
@@ -8,17 +10,7 @@ export function darknessFor(level){
   return Number.isFinite(level.darknessLevel)?Math.max(0,Math.min(1,level.darknessLevel)):.78;
 }
 
-export const presets={
-  torch:{name:'Torch',color:'#ffae53',bright:10,dim:25},
-  candle:{name:'Candles',color:'#ffd694',bright:5,dim:15},
-  hearth:{name:'Fire',color:'#ff793c',bright:15,dim:35},
-  lantern:{name:'Lantern',color:'#ffe1a1',bright:15,dim:30},
-  arcane:{name:'Arcane',color:'#b18aff',bright:10,dim:30},
-  frost:{name:'Cold glow',color:'#7ddcff',bright:10,dim:25},
-  ghost:{name:'Ghost light',color:'#90e6e3',bright:5,dim:20},
-  wisp:{name:'Magic wisp',color:'#bd9cff',bright:5,dim:25},
-  spores:{name:'Foxfire',color:'#7df5ba',bright:5,dim:25}
-};
+export {presets};
 
 export function lightsFor(d,level,walls=wallSegments(d,level),floor=floorSet(d,level)){
   const rooms=d.rooms.filter(r=>r.level===level);
@@ -28,11 +20,14 @@ export function lightsFor(d,level,walls=wallSegments(d,level),floor=floorSet(d,l
   const edits=(d.lightEdits??[]).filter(l=>l.level===level);
   const edited=new Map(edits.map(l=>[l.id,l]));
 
+  const site=d.levels[level];
+  const shore=site.rift&&['open','none'].includes(d.settings.bridgeStyle)?bankDistance(d,site):null;
   const result=[];
   function append(base){
     const edit=edited.get(base.id);
     if(edit?.removed)return;
     const light={...base,...edit};
+    if(!edit&&shore&&shore([light.x,light.y])<.65)return;
     if(edit?.anchor){
       const r=rooms.find(r=>r.id===edit.anchor);
       if(!r)return;

@@ -1,0 +1,277 @@
+{
+  "id": "prison",
+  "name": "Prison",
+  "group": "Military & civic",
+  "profile": "cells",
+  "natural": false,
+  "names": ["The Ninth Lock", "Gallows Deep"],
+  "resource": "the prisoner register",
+  "factions": ["Grey Wardens", "Free Hands"],
+  "truth": "The warden sold pardoned prisoners to the mines.",
+  "evidence": ["Release orders bear no signatures.", "A chain leads to a loading platform.", "A freed prisoner remembers the ore carts."],
+  "environment": {"groups":["Holds"],"environments":["Underground"],"exterior":true,"river":"surface"},
+  "architecture": {
+    "plan": "comb",
+    "floor": "flags",
+    "wall": "brick",
+    "alignment": 0.98,
+    "spread": 4,
+    "bends": 0.06,
+    "bias": -0.95,
+    "hint": "Supervised cell blocks with a separate service range"
+  },
+  "layouts": [
+    {
+      "name": "Inspection wings",
+      "style": "fan",
+      "changes": [
+        {
+          "role": 1,
+          "parent": 5,
+          "sides": "S"
+        },
+        {
+          "role": 3,
+          "parent": 5,
+          "sides": "N"
+        },
+        {
+          "role": 4,
+          "parent": 2,
+          "sides": "E"
+        },
+        {
+          "role": 6,
+          "parent": 3,
+          "sides": "N"
+        },
+        {
+          "role": 7,
+          "parent": 1,
+          "sides": "S"
+        },
+        {
+          "role": 9,
+          "parent": 3,
+          "sides": "E"
+        }
+      ]
+    },
+    {
+      "name": "Parallel cell blocks",
+      "style": "comb",
+      "changes": [
+        {
+          "role": 1,
+          "parent": 5,
+          "sides": "N"
+        },
+        {
+          "role": 3,
+          "parent": 0,
+          "sides": "S"
+        },
+        {
+          "role": 4,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 6,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 7,
+          "parent": 5,
+          "sides": "S"
+        },
+        {
+          "role": 8,
+          "parent": 7,
+          "sides": "S"
+        }
+      ]
+    },
+    {
+      "name": "Exercise court",
+      "style": "court",
+      "changes": [
+        {
+          "role": 1,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 3,
+          "parent": 5,
+          "sides": "S"
+        },
+        {
+          "role": 4,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 6,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 7,
+          "parent": 3,
+          "sides": "W"
+        },
+        {
+          "role": 8,
+          "parent": 3,
+          "sides": "S"
+        }
+      ]
+    }
+  ],
+  "repeat": ["Cell Block", "Solitary Cell", "Guard Hall", "Cell Block"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Intake Hall",
+      "zone": "defense",
+      "assets": [],
+      "base": "Guard Hall",
+      "recipe": "Guard Hall",
+      "station": ["keys", "ledger"]
+    },
+    {
+      "slot": 1,
+      "name": "Exercise Yard",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Exercise Yard",
+      "station": ["trough"]
+    },
+    {
+      "slot": 2,
+      "name": "Cell Block",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Barracks",
+      "recipe": "Cell Block",
+      "station": ["shackles", "bucket"]
+    },
+    {
+      "slot": 3,
+      "name": "Interrogation Room",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop",
+      "station": ["ledger", "shackles"]
+    },
+    {
+      "slot": 4,
+      "name": "Solitary Cell",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Gravekeeper’s Room",
+      "recipe": "Solitary Cell",
+      "station": ["shackles"]
+    },
+    {
+      "slot": 5,
+      "name": "Guard Hall",
+      "zone": "defense",
+      "assets": [],
+      "base": "Guard Hall",
+      "recipe": "Guard Hall"
+    },
+    {
+      "slot": 6,
+      "name": "Infirmary",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Infirmary",
+      "recipe": "Infirmary"
+    },
+    {
+      "slot": 7,
+      "name": "Kitchen",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Kitchen",
+      "recipe": "Kitchen"
+    },
+    {
+      "slot": 8,
+      "name": "Mess Hall",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Refectory",
+      "recipe": "Refectory"
+    },
+    {
+      "slot": 9,
+      "name": "Records Office",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium"
+    },
+    {
+      "slot": 10,
+      "name": "Washhouse",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Washhouse",
+      "recipe": "Washhouse"
+    },
+    {
+      "slot": 11,
+      "name": "Confiscated Goods",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury"
+    },
+    {
+      "slot": 12,
+      "name": "Chapel",
+      "zone": "worship",
+      "assets": [],
+      "base": "Chapel",
+      "recipe": "Chapel"
+    },
+    {
+      "slot": 13,
+      "name": "Cistern",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Cistern",
+      "recipe": "Cistern"
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Exercise Yard",
+      "motif": "track",
+      "name": "Pacing circuit",
+      "action": "Follow the inner track",
+      "effect": "A loose paving stone conceals a cache of messages."
+    },
+    {
+      "room": "Cell Block",
+      "motif": "grilles",
+      "name": "Inspection grilles",
+      "action": "Listen at the narrow slits",
+      "effect": "A whispered conversation travels between cells."
+    },
+    {
+      "room": "Intake Hall",
+      "motif": "drill",
+      "name": "Intake lanes",
+      "action": "Study the numbered bays",
+      "effect": "One queue was diverted before reaching the register."
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import {THEMES,CONDITIONS} from '../content/themes.js';
 import {key,neighbors} from './random.js';
 import {floorSet} from './geometry.js';
 
+import {footprint,overlaps,validSize} from './footprint.js';
 export function reachable(rooms,connections,start,publicOnly=false) {
   const seen=new Set(),queue=[start];
   const edges=publicOnly?connections.filter(c=>!['secret','locked'].includes(c.kind)):connections;
@@ -35,13 +36,15 @@ export function validateDungeon(dungeon) {
       const reserved=new Set();
       for(const c of connections.filter(c=>c.path&&(c.a===r.id||c.b===r.id)))for(const p of c.path)reserved.add(key(...p));
       for(const e of dungeon.entrances.filter(e=>e.roomId===r.id))for(const p of e.path)reserved.add(key(...p));
-      const furniture=new Set();
+      const furniture=new Map();
       for(const a of r.assets){
-        const across=!!a.vertical!==(a.rotation%180===0);
-        for(const offset of a.span===2?[-.5,.5]:[0]){
-          const id=key(Math.floor(a.x+(across?offset:0)),Math.floor(a.y+(across?0:offset)));
-          if(!set.has(id)||reserved.has(id)||furniture.has(id))errors.push(`Invalid furnishing footprint in room ${r.number}.`);
-          furniture.add(id);
+        if((a.width!==undefined||a.depth!==undefined)&&(!validSize(a.width)||!validSize(a.depth))){
+          errors.push('Invalid item size.');continue;
+        }
+        for(const p of footprint(a)){
+          const id=key(...p),others=furniture.get(id)??[];
+          if(!set.has(id)||reserved.has(id)||others.some(b=>overlaps(a,b)))errors.push('Invalid furnishing footprint in room '+r.number+'.');
+          others.push(a);furniture.set(id,others);
         }
       }
     }
@@ -49,7 +52,7 @@ export function validateDungeon(dungeon) {
     const first=rooms.find(r=>r.level===level.index),queue=[[first.cx,first.cy]],seen=new Set();
     // Detached upper floors connect through the storey below. The public
     // graph check above still requires a route from the entrance to each.
-    if(level.storey){
+    if(level.storey||rooms.some(r=>r.level===level.index&&r.structure==='hayloft')){
       queue.length=0;
       for(const c of connections)if(c.kind==='stairs'){
         const a=rooms.find(r=>r.id===c.a),b=rooms.find(r=>r.id===c.b);
@@ -83,6 +86,13 @@ export function importDungeon(text) {
   if(!Array.isArray(d.connections)||d.connections.length>700||!Array.isArray(d.entrances)||d.entrances.length>3)fail();
   for(const name of ['factions','history','clues','revelations','events'])if(!Array.isArray(d[name])||d[name].length>500)fail();
   const point=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isInteger(n)&&n>=0&&n<=300);
+  // Keep the original art, labels and authored geometry of legacy maps.
+  if(d.settings.theme==='brewery'){
+    d.settings.theme='cellars';delete d.settings.brewerySite;
+    d.settings.planForm='auto';
+  }
+  // Older inn maps predate the selector and were exclusively underground.
+  if(d.settings.theme==='inn'&&d.settings.innSetting===undefined)d.settings.innSetting='caves';
   if(!Object.hasOwn(THEMES,d.settings.theme)||!Object.hasOwn(CONDITIONS,d.settings.condition))fail();
   for(const l of d.levels)if(l.darknessLevel!==undefined&&(!Number.isFinite(l.darknessLevel)||l.darknessLevel<0||l.darknessLevel>1))fail();
   for(const l of d.levels)if(l.drum){

@@ -1,16 +1,15 @@
+import {siteFor} from '../content/catalog.js';
 import {rng,key} from './random.js';
 
-const exteriors=new Set(['settlement','castle','watch','monastery','temple','palace','tower','library','alchemy','brewery','foundry','prison']);
-const caves=new Set(['caves','cavern','troll','wolf','spider','ghoul','basilisk','kobold','dragon']);
-export const surfaceRiver=theme=>exteriors.has(theme);
-export const riverSite=theme=>exteriors.has(theme)||caves.has(theme);
+export const surfaceRiver=theme=>siteFor(theme)?.environment.river==='surface';
+export const riverSite=theme=>['surface','underground'].includes(siteFor(theme)?.environment.river);
 export function riverMode(settings,index){
   const {theme,river}=settings;
-  if(!riverSite(theme)||river==='off'||index&&exteriors.has(theme))return null;
-  if(exteriors.has(theme)&&river==='outside')return 'outside';
+  if(!riverSite(theme)||river==='off'||index&&surfaceRiver(theme))return null;
+  if(surfaceRiver(theme)&&river==='outside')return 'outside';
   if(river==='through'||river==='outside')return 'through';
   if(river!=='on'&&rng(settings.seed+'/river/'+theme+'/'+index)()>=.28)return null;
-  if(caves.has(theme))return 'through';
+  if(!surfaceRiver(theme))return 'through';
   return rng(settings.seed+'/banks/'+theme)()<.5?'through':'outside';
 }
 
@@ -19,6 +18,7 @@ const names={
   mine:'Timber trestle across an open stope',fortress:'Stone bridge over a deep gorge',
   sewer:'Service crossing above the interceptor',hideout:'Smugglers’ gangway across a hidden inlet',
   glacier:'Ice bridge over an open crevasse',basalt:'Basalt arch over flowing lava',tide:'Rock causeway over a tidal channel'};
+export const channelSite=theme=>Object.hasOwn(names,theme);
 export function splitBanks(settings,index,rooms,edges,margin){
   if(settings.theme==='tower'&&!rooms.some(r=>r.structure==='spire'))return;
   const winding=riverMode(settings,index)==='through';
@@ -32,7 +32,7 @@ export function splitBanks(settings,index,rooms,edges,margin){
     const sorted=[...rooms].sort((a,b)=>center(a)-center(b));
     const min=Math.min(...rooms.map(r=>center(r)-half(r))),max=Math.max(...rooms.map(r=>center(r)+half(r)));
     const n=rooms.length;
-    const surface=winding&&exteriors.has(settings.theme);
+    const surface=winding&&surfaceRiver(settings.theme);
     const hub=rooms.find(r=>r.drumRadius);
     if(hub&&axis!==(rooms.find(r=>r.structure==='spire').cx>=hub.drumRadius?0:1))continue;
     const padding=rooms.some(r=>r.structure==='keep')?6:0;
@@ -65,7 +65,7 @@ export function splitBanks(settings,index,rooms,edges,margin){
 
 // Keep a five-square approach on each bank. The router can only cross
 // at the chosen span. The same path feeds the drawing and Foundry walls.
-export function spanRoute(level,start,end,blocked,connection,theme){
+export function spanRoute(level,start,end,blocked,connection,theme,bridgeStyle){
   if(!level.rift)return;
   const {axis,at}=level.rift,half=level.rift.river?8:4;
   const cross=(start[axis]<at)!==(end[axis]<at);
@@ -76,7 +76,7 @@ export function spanRoute(level,start,end,blocked,connection,theme){
     for(let j=at-half;j<=at+half;j++)blocked.add(axis?key(i,j):key(j,i));
   }
   if(cross&&connection){
-    connection.benefit=(level.rift.river?'Timber bridge across the winding river':names[theme])+'.'+(connection.required?'':' '+connection.benefit);
+    connection.benefit=(bridgeStyle==='none'?'Unbridged crossing between open banks':level.rift.river?'Bridge across the winding river':names[theme])+'.'+(connection.required?'':' '+connection.benefit);
   }
 }
 export function nearRift(level,p){

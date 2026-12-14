@@ -1,0 +1,216 @@
+{
+  "id": "castle",
+  "name": "Castle",
+  "group": "Military & civic",
+  "profile": "keep",
+  "natural": false,
+  "names": ["Castle Blackthorn", "The Rose Bastion"],
+  "resource": "the succession charter",
+  "factions": ["Crown Guard", "Ashen Heirs"],
+  "truth": "The regent hid the rightful heir in the household guard.",
+  "evidence": ["The royal nursery was emptied in secret.", "A guard has the royal birthmark.", "The payroll lists a child under a false name."],
+  "affinities": {"Kitchen": "Great Hall"},
+  "environment": {"groups":["Settlements","Holds"],"environments":["Above ground"],"exterior":true,"river":"surface"},
+  "architecture": {
+    "plan": "bailey",
+    "floor": "flags",
+    "wall": "ashlar",
+    "alignment": 0.84,
+    "spread": 5,
+    "bends": 0.14,
+    "bias": -0.55,
+    "hint": "Curtain wall, open bailey and flanking towers"
+  },
+  "layouts": [
+    {
+      "name": "Ridge keep",
+      "style": "ridge"
+    },
+    {
+      "name": "Gate bailey",
+      "style": "bailey"
+    },
+    {
+      "name": "Twin wards",
+      "style": "wards"
+    },
+    {
+      "name": "Great keep",
+      "style": "keep"
+    },
+    {
+      "name": "Concentric castle",
+      "style": "concentric"
+    }
+  ],
+  "program": ["Gatehouse", "Audience Chamber", "Inner Bailey", "Guard Tower", "Watchtower", "Great Hall", "Barracks", "Armory", "Royal Apartments", "Kitchen", "Treasury", "Council Chamber", "Chapel", "Pantry", "Cistern", "Infirmary", "Forge"],
+  "repeat": ["Barracks", "Pantry", "Armory", "Infirmary"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Gatehouse",
+      "zone": "defense",
+      "assets": [],
+      "base": "Gatehouse",
+      "recipe": "Gatehouse",
+      "station": ["winch", "keys"]
+    },
+    {
+      "slot": 1,
+      "name": "Audience Chamber",
+      "zone": "authority",
+      "assets": [],
+      "base": "Throne Hall",
+      "recipe": "Throne Hall",
+      "station": ["standard", "crown"]
+    },
+    {
+      "slot": 2,
+      "name": "Great Hall",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Great Hall",
+      "recipe": "Great Hall"
+    },
+    {
+      "slot": 3,
+      "name": "Barracks",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Barracks",
+      "recipe": "Barracks"
+    },
+    {
+      "slot": 4,
+      "name": "Armory",
+      "zone": "defense",
+      "assets": [],
+      "base": "Armory",
+      "recipe": "Armory"
+    },
+    {
+      "slot": 5,
+      "name": "Royal Apartments",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory"
+    },
+    {
+      "slot": 6,
+      "name": "Kitchen",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Kitchen",
+      "recipe": "Kitchen"
+    },
+    {
+      "slot": 7,
+      "name": "Treasury",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury"
+    },
+    {
+      "slot": 8,
+      "name": "Council Chamber",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium",
+      "station": ["seal", "ledger"]
+    },
+    {
+      "slot": 9,
+      "name": "Chapel",
+      "zone": "worship",
+      "assets": [],
+      "base": "Chapel",
+      "recipe": "Chapel"
+    },
+    {
+      "slot": 10,
+      "name": "Pantry",
+      "zone": "storage",
+      "assets": [],
+      "base": "Pantry",
+      "recipe": "Pantry"
+    },
+    {
+      "slot": 11,
+      "name": "Cistern",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Cistern",
+      "recipe": "Cistern"
+    },
+    {
+      "slot": 12,
+      "name": "Infirmary",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Infirmary",
+      "recipe": "Infirmary"
+    },
+    {
+      "slot": 13,
+      "name": "Forge",
+      "zone": "industry",
+      "assets": [],
+      "base": "Forge",
+      "recipe": "Forge"
+    },
+    {
+      "slot": 14,
+      "name": "Inner Bailey",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Inner Bailey",
+      "station": ["trough", "bucket"]
+    },
+    {
+      "slot": 15,
+      "name": "Guard Tower",
+      "zone": "defense",
+      "assets": [],
+      "base": "Guard Hall",
+      "recipe": "Guard Hall",
+      "station": ["horn"]
+    },
+    {
+      "slot": 16,
+      "name": "Watchtower",
+      "zone": "defense",
+      "assets": [],
+      "base": "Guard Hall",
+      "recipe": "Guard Hall",
+      "station": ["spyglass"]
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Inner Bailey",
+      "motif": "ring",
+      "name": "Tournament ground",
+      "action": "Inspect the tracks at the rail",
+      "effect": "A distinctive split hoofprint leaves the practice ground."
+    },
+    {
+      "room": "Audience Chamber",
+      "motif": "heraldry",
+      "name": "Quartered arms",
+      "action": "Study the replacement tiles",
+      "effect": "An erased marriage alliance survives in one quarter."
+    },
+    {
+      "room": "Gatehouse",
+      "motif": "winch",
+      "name": "Gate capstan",
+      "action": "Test the ratchet",
+      "effect": "The drum holds its load but one tooth has been filed down."
+    }
+  ]
+}

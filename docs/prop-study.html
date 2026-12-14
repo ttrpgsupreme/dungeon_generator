@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Delve Forge | Prop study</title>
+<style>
+body{margin:5% auto;width:min(94%,1030px);background:#22221f;color:#f4ead5;font:16px/1.45 system-ui}h1,h2{font:normal 38px Georgia;margin:10px 0}small,b{color:#dfb971;letter-spacing:.12em;text-transform:uppercase;font-size:12px}button,input{background:#38372f;color:inherit;padding:9px;border:1px solid #78684a;border-radius:4px;font:inherit}button{cursor:pointer}button[aria-pressed=true]{background:#dfb971;color:#222}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:15px;margin:24px 0}article{background:#30302c;border-radius:7px;overflow:hidden}article p{margin:15px}canvas{max-width:100%;display:block;margin:auto}figure{margin:0;text-align:center;color:#433726;font-size:13px;padding:10px 0}.pair{display:grid;grid-template-columns:1fr 1fr;background:#fbf1d9}.pair figure+figure{border-left:1px solid #ddccaf}#all{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));background:#fbf1d9;margin-top:16px}#all figure{border:1px solid #ebddbf}h2{font-size:27px}p{color:#ddd5c6}
+</style>
+<small>Delve Forge &nbsp; / &nbsp; Illustration study</small><h1>Objects that tell a story</h1>
+<p>Cartographer on antique parchment. Compare silhouette and material at three display sizes. Both sets use the live renderer. Choose Illustrated under Style to use these drawings.</p>
+<nav><button>32 px</button> <button>64 px</button> <button>144 px</button> <select aria-label="Variant" style="padding:10px"><option value="0">Variant I</option><option value="1">Variant II</option><option value="2">Variant III</option></select></nav>
+<section></section>
+<h2>All 170 illustrated props</h2><input type=search placeholder="Find a prop" aria-label="Find a prop"><div id=all></div>
+<script type=module>
+import {symbol} from '../src/illustration/symbols.js';
+import {details} from '../src/illustration/details-icons.js';
+import {ASSET_IDS,PALETTES} from '../src/content/themes.js';
+const studies={
+rock:['Break the outline','One fractured slab and two chips. Light catches the upper edges while the lower faces sink into the floor.'],
+candles:['Pool the wax','Three uneven stubs share one brass saucer. Wax runs across the rim. Keep the actual light on its own layer.'],
+chest:['Make the latch legible','Dark oak staves, worn iron straps and a bright clasp distinguish this chest from a shipping crate.'],
+bed:['Show who slept here','A turned corner, compressed pillow and uneven wool blanket give a rented bed a different character from a barracks cot.'],
+table:['Dress the tabletop','A shared loaf, cut end, two cups and a stained board suggest an unfinished supper. Leave open wood between them.'],
+fungi:['Grow a colony','Mix ages, overlap caps and cluster pale spots off-centre. Give luminous colonies a cooler palette.']
+};
+function tile(parent,id,label,size,study){
+const f=document.createElement('figure'),c=document.createElement('canvas');c.width=c.height=size*3;c.style.width=size+'px';const g=c.getContext('2d');g.scale(size*3,size*3);g.translate(.5,.5);
+symbol(g,id,study?'illustrated':'atlas',PALETTES.parchment,Number(document.querySelector('select').value),{theme:'inn'});
+f.append(c,label);parent.append(f)}
+const buttons=[...document.querySelectorAll('button')];
+function show(b){for(let v of buttons)v.setAttribute('aria-pressed',v===b);let section=document.querySelector('section');section.replaceChildren();
+for(let [id,[title,desc,draw]] of Object.entries(studies)){let card=document.createElement('article');card.innerHTML='<div class=pair></div><p><b>'+id+'</b><br><strong>'+title+'</strong></p><p>'+desc+'</p>';section.append(card);tile(card.firstChild,id,'Cartographer',parseInt(b.textContent));tile(card.firstChild,id,'Illustrated',parseInt(b.textContent),true)}}
+buttons.forEach(b=>b.onclick=()=>show(b));show(buttons[2]);
+const ids=[...new Set([...ASSET_IDS,...Object.keys(details)])].sort(),input=document.querySelector('input'),grid=document.querySelector('#all');
+function filter(){grid.replaceChildren();for(let id of ids)if(id.includes(input.value.trim().toLowerCase()))tile(grid,id,id,72,true)}
+document.querySelector('select').onchange=()=>{show(document.querySelector('[aria-pressed=true]'));filter()};input.oninput=filter;filter();
+</script>

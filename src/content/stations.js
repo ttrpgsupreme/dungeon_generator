@@ -1,28 +1,4 @@
-// Close companions to the room's main fixture, in placement priority order.
-export const stations={
-  monastery:{Gatehouse:'alms keys',Cloister:'sundial herbs',Sanctuary:'censer chalice',Scriptorium:'quill seal',Refectory:'bread pitcher'},
-  fortress:{'Guard Hall':'standard hornhelm','Throne Hall':'crown standard',Forge:'bellows mould',Brewhouse:'tankards malt'},
-  watch:{'Guard Hall':'horn keys','Beacon Chamber':'horn spyglass','Map Room':'compass spyglass','Muster Yard':'standard drum'},
-  castle:{Gatehouse:'winch keys','Audience Chamber':'standard crown','Inner Bailey':'trough bucket','Council Chamber':'seal ledger','Guard Tower':'horn','Watchtower':'spyglass'},
-  palace:{'Reception Hall':'standard harp','Throne Hall':'crown seal','Private Garden':'sundial herbs','Music Room':'harp drum','Royal Suite':'mirror perfume','Banquet Hall':'pitcher chalice'},
-  prison:{'Intake Hall':'keys ledger','Cell Block':'shackles bucket','Solitary Cell':'shackles','Interrogation Room':'ledger shackles','Exercise Yard':'trough'},
-  library:{Registry:'ledger seal','Reading Hall':'globe quill','Map Archive':'compass globe',Bookbindery:'press thread','Copy Room':'quill inkpots','Paper Store':'press'},
-  tower:{'Ward Chamber':'scrying keys',Observatory:'telescope globe','Spell Library':'quill scrying',Laboratory:'retort mortar','Summoning Circle':'censer scrying',Study:'globe quill'},
-  alchemy:{'Decontamination Room':'soap bucket','Distillation Hall':'retort flasks','Mixing Lab':'mortar scalespan','Still Room':'retort flasks','Specimen Ward':'specimen flasks','Formula Archive':'quill ledger'},
-  brewery:{'Loading Dock':'handcart rope','Mash House':'malt paddle','Fermentation Hall':'paddle pitcher','Tasting Hall':'tankards pitcher',Cooperage:'hoops mallet','Malt Store':'malt'},
-  inn:{'Entry Counter':'keys ledger','Common Room':'tankards dice','Guest Quarters':'pitcher soap',Stables:'trough straw','Beer Cellar':'tankards','Private Suite':'mirror'},
-  sewer:{Outfall:'grate kelp','Main Sluice':'grate winch','Settling Tank':'grate bucket','Filter Beds':'grate reeds','Valve Gallery':'winch'},
-  foundry:{'Receiving Bay':'handcart scalespan','Furnace Hall':'bellows mould','Casting Floor':'mould mallet','Quench Baths':'bucket tongs','Fuel Store':'handcart'},
-  mine:{'Shift Office':'lantern ledger','Extraction Face':'lantern winch','Ore Sorting Floor':'scalespan mallet','Haulage Station':'winch handcart','Assay Office':'scalespan lantern','Vent Shaft':'grate'},
-  hideout:{Lookout:'spyglass lantern','Cargo Cavern':'handcart anchor','Counting Room':'scalespan ledger','Hidden Dock':'anchor planks','Sorting Bay':'scalespan rope'},
-  crypt:{'Mourning Hall':'wreath censer',Chapel:'censer chalice','Family Vault':'wreath seal','Embalming Room':'perfume thread',Ossuary:'wreath'},
-  temple:{'Pilgrim Hall':'alms pitcher','Inner Sanctum':'censer chalice','Oracle Chamber':'scrying mirror','Purification Baths':'soap perfume',Sacristy:'censer'},
-  cult:{'Hidden Vestibule':'mask keys','Ritual Chamber':'mask censer','Initiation Cells':'mask candles','Robing Room':'mirror mask','Idol Vault':'idol chalice'},
-  catacomb:{'Funeral Stair':'lantern wreath','Hall of Names':'wreath quill','Niche Gallery':'wreath lantern','Family Vault':'wreath perfume','Bone Well':'bucket skull'},
-  cavern:{'Spore Grotto':'shelfcap spores','Root Cathedral':'spores shelfcap','Fungal Nursery':'shelfcap spores','Harvest Camp':'basket lantern','Glowcap Grove':'spores'},
-  caves:{'Cave Mouth':'stalactites gravel','Great Cavern':'stalactites gravel','Stalagmite Forest':'stalactites','Scree Slope':'gravel','Fossil Gallery':'ribs tusk','Bat Roost':'bats'},
-  shared:{Kitchen:'bread herbs','Mess Kitchen':'bread pitcher',Pantry:'malt bread',Infirmary:'bandage mortar',Washhouse:'soap bucket',
-    Barracks:'hornhelm dice',Chapel:'censer wreath',Treasury:'crown scalespan','Sealed Treasury':'chalice seal',Scriptorium:'quill inkpots',
-    'Offering Room':'alms chalice','Processional Hall':'censer standard','Bat Roost':'bats','Underground Pool':'tidepool','Fossil Gallery':'ribs',
-    'Provision Store':'handcart','Great Hall':'standard harp',Forge:'bellows tongs',Workshop:'mallet tongs','Reagent Store':'flasks herbs'}
-};
+import {catalog} from './catalog.js';
+export const stations=Object.fromEntries([...catalog.sites].map(([id,site])=>[
+  id,Object.fromEntries(site.rooms.filter(r=>r.station).map(r=>[r.name,r.station]))
+]));

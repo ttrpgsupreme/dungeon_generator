@@ -1,3 +1,4 @@
+import {isPremises} from './premises.js';
 import {formFor} from '../content/forms.js';
 import {sitePlan} from './site-plan.js';
 import {architecture,framework} from '../content/architecture.js';
@@ -144,6 +145,28 @@ export function shapeFloor(rooms,theme,settings,level,keepShape){
   const circular=new Set(built.slice(0,count));
   for(const entry of ranked){
     const {room,name,random,organic,round,straight}=entry;
+    if(isPremises(settings)){
+      carve(room,random,'rectangle');
+      room.cells=room.cells.map(([x,y])=>[room.cx+x,room.cy+y]);
+      if(room.projection){
+        const {depth,side,profile}=room.projection;
+        const a=(room.w-1)/2,b=(room.h-1)/2;
+        room.cells=room.cells.filter(([x,y])=>{
+          const j=(y-room.cy)*side-b+depth;
+          if(j<=0)return true;
+          const t=j/(depth+.5),u=Math.abs(x-room.cx);
+          if(profile==='cross')return j<=depth/2?u<=a-1:u<=a;
+          if(profile==='turret')return j===1?u<=1:u<=Math.max(1,Math.round(a*Math.sin(Math.PI*(j-1)/depth)));
+          return u<=Math.max(1,Math.round(a*(profile==='bow'?Math.sqrt(1-t*t):1-.8*t)));
+        });
+        room.shape='joined';
+      }
+      if(room.structure==='openGallery'){
+        room.cells=room.cells.filter(([x,y])=>Math.abs(x-room.cx)>=(room.w-3)/2||Math.abs(y-room.cy)>=(room.h-3)/2);
+        room.cx=room.x+1;room.shape='gallery';
+      }
+      continue;
+    }
     if(room.tiles){
       room.cells=room.tiles.map(([x,y])=>[room.cx+x,room.cy+y]);
       delete room.tiles;
@@ -164,6 +187,8 @@ export function shapeFloor(rooms,theme,settings,level,keepShape){
       }
     }
     if(room.structure==='keep')shape='rectangle';
+    if(t&&settings.theme==='hideout'&&/Escape Tunnel|Lookout|Hidden Dock|Cargo Cavern/.test(name))shape='cave';
+
     carve(room,random,shape,settings.roundness);
     if(shape==='round')room.shape='vaulted';
     room.cells=room.cells.map(([x,y])=>[room.cx+x,room.cy+y]);

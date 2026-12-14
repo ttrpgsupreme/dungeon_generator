@@ -1,3 +1,4 @@
+import {stairPlan} from './stairs.js';
 import {widen} from './passage-width.js';
 import {spanRoute} from './rift.js';
 import {updateFloodRooms} from './generator.js';
@@ -98,21 +99,62 @@ export function toggleDoor(model,id,side){
   return setDoor(model,id,side,doorTypes(model,c.level).has(m.edge)?'none':'normal');
 }
 
-export function footprint(a){
-  const horizontal=!!a.vertical!==(a.rotation%180===0);
-  return (a.span===2?[-.5,.5]:[0]).map(t=>[Math.floor(a.x+(horizontal?t:0)),Math.floor(a.y+(horizontal?0:t))]);
+import {bounds,footprint,overlaps,validSize} from './footprint.js';
+export {footprint};
+
+function fit(d,id,index,a){
+  const r=d.rooms.find(r=>r.id===id);
+  const {floor,busy}=itemSpace(d,id,index,false);
+  const cells=footprint(a);
+  if(cells.some(p=>!floor.has(at(p))))throw new Error('Keep the item inside the room.');
+  if(cells.some(p=>busy.has(at(p))))throw new Error('Keep the room key and walking routes clear.');
+  if(r.assets.some((b,i)=>i!==index&&overlaps(a,b)))throw new Error('Another item is in the way.');
+  return a;
+}
+function snapped(a,x,y){
+  const {width,height}=bounds(a);
+  const snap=(v,n)=>Math.round((v-n/2)*4)/4+n/2;
+  return {...a,x:snap(x,width),y:snap(y,height)};
+}
+export function newItem(d,level,type,x,y){
+  const r=d.rooms.find(r=>r.level===level&&r.cells.some(([i,j])=>i===Math.floor(x)&&j===Math.floor(y)));
+  if(!r)throw new Error('Drop onto a room floor.');
+  if(r.assets.length>=(r.shape==='joined'?300:50))throw new Error('This room is full.');
+  const a={type,variant:0,rotation:0,scale:.56,width:1,depth:1,x:Math.floor(x)+.5,y:Math.floor(y)+.5};
+  return {id:r.id,index:r.assets.length,asset:fit(d,r.id,-1,a)};
+}
+export function addItem(d,level,type,x,y){
+  const {id,asset}=newItem(d,level,type,x,y),next=clone(d);
+  next.rooms.find(r=>r.id===id).assets.push(asset);
+  return checked(next);
+}
+export function resizeItem(d,id,index,width,depth){
+  if(!validSize(width)||!validSize(depth))throw new Error('Use quarter squares from 0.25 to 12.');
+  const next=clone(d),r=next.rooms.find(r=>r.id===id),a=r.assets[index];
+  const b={...a,width,depth,span:1},old=bounds(a),size=bounds(b);
+  // Anchor one corner to prevent drift during repeated wheel adjustments.
+  for(const x of [old.x+size.width/2,old.x+old.width-size.width/2,a.x])
+    for(const y of [old.y+size.height/2,old.y+old.height-size.height/2,a.y]){
+      try{r.assets[index]=fit(d,id,index,snapped(b,x,y));}
+      catch{continue;}
+      return checked(next);
+    }
+  throw new Error('No space for that size. Move the item away from walls or other furniture.');
 }
 
-function itemSpace(d,id,index){
+function itemSpace(d,id,index,includeItems=true){
   const r=d.rooms.find(r=>r.id===id);
   const floor=new Set(r.cells.map(at)),busy=new Set([key(r.cx,r.cy)]);
+  if(d.connections.some(c=>c.kind==='stairs'&&(c.a===id||c.b===id)))
+    for(const s of stairPlan(d).get(id)??[])for(const p of s.cells)busy.add(at(p));
   for(const c of links(d))if([c.roomId,c.a,c.b].includes(id))for(const p of c.path??[])busy.add(at(p));
-  for(const [i,b] of r.assets.entries())if(i!==index)for(const p of footprint(b))busy.add(at(p));
+  if(includeItems)for(const [i,b] of r.assets.entries())if(i!==index)for(const p of footprint(b))busy.add(at(p));
   return {floor,busy};
 }
 
 export function freeTiles(d,id,index){
   const {floor,busy}=itemSpace(d,id,index),r=d.rooms.find(r=>r.id===id);
+  if(r.assets[index].width)return r.cells.filter(p=>!busy.has(at(p)));
   const [first,second]=footprint(r.assets[index]);
   return r.cells.filter(([x,y])=>{
     if(busy.has(key(x,y)))return false;
@@ -126,6 +168,7 @@ export function freeTiles(d,id,index){
 export function placeItem(d,id,index,x,y,turn=false){
   const r=d.rooms.find(r=>r.id===id),a={...r.assets[index]};
   if(turn)a.rotation=(a.rotation+(turn===-1?270:90))%360;
+  if(a.width)return fit(d,id,index,snapped(a,x,y));
   const wide=a.span===2,horizontal=!!a.vertical!==(a.rotation%180===0);
   const snap=(v,even)=>even?Math.round(v):Math.floor(v)+.5;
   a.x=snap(x,wide&&horizontal);a.y=snap(y,wide&&!horizontal);

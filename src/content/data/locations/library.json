@@ -1,0 +1,263 @@
+{
+  "id": "library",
+  "name": "Library & archives",
+  "group": "Knowledge & magic",
+  "profile": "ordered",
+  "natural": false,
+  "names": ["The Brass Index", "Vault of Margins"],
+  "resource": "the uncensored histories",
+  "factions": ["Archivists", "Red Editors"],
+  "truth": "The royal genealogy was rewritten after the old dynasty survived.",
+  "evidence": ["A family tree has a grafted branch.", "Fresh glue seals an older page.", "A copyist remembers a second royal name."],
+  "environment": {"groups":["Sanctums"],"environments":["Above ground"],"exterior":true,"river":"surface"},
+  "architecture": {
+    "plan": "comb",
+    "floor": "boards",
+    "wall": "ashlar",
+    "alignment": 0.94,
+    "spread": 5,
+    "bends": 0.12,
+    "bias": -0.68,
+    "hint": "Reading hall between the copy rooms and restricted stacks"
+  },
+  "layouts": [
+    {
+      "name": "Reading rotunda",
+      "style": "fan",
+      "changes": [
+        {
+          "role": 4,
+          "parent": 1,
+          "sides": "S"
+        },
+        {
+          "role": 5,
+          "parent": 3,
+          "sides": "N"
+        },
+        {
+          "role": 9,
+          "parent": 4,
+          "sides": "S"
+        },
+        {
+          "role": 10,
+          "parent": 2,
+          "sides": "S"
+        }
+      ]
+    },
+    {
+      "name": "Stack galleries",
+      "style": "comb",
+      "changes": [
+        {
+          "role": 4,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 5,
+          "parent": 3,
+          "sides": "E"
+        },
+        {
+          "role": 7,
+          "parent": 0,
+          "sides": "N"
+        },
+        {
+          "role": 8,
+          "parent": 7,
+          "sides": "N"
+        },
+        {
+          "role": 10,
+          "parent": 6,
+          "sides": "S"
+        }
+      ]
+    },
+    {
+      "name": "Scholars’ court",
+      "style": "court",
+      "changes": [
+        {
+          "role": 2,
+          "parent": 1,
+          "sides": "N"
+        },
+        {
+          "role": 3,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 4,
+          "parent": 3,
+          "sides": "N"
+        },
+        {
+          "role": 6,
+          "parent": 2,
+          "sides": "W"
+        },
+        {
+          "role": 9,
+          "parent": 1,
+          "sides": "S"
+        },
+        {
+          "role": 10,
+          "parent": 4,
+          "sides": "E"
+        }
+      ]
+    }
+  ],
+  "repeat": ["Closed Stacks", "Study Cells", "Copy Room", "Paper Store"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Registry",
+      "zone": "defense",
+      "assets": [],
+      "base": "Guard Hall",
+      "recipe": "Guard Hall",
+      "station": ["ledger", "seal"]
+    },
+    {
+      "slot": 1,
+      "name": "Reading Hall",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Reading Hall",
+      "station": ["globe", "quill"]
+    },
+    {
+      "slot": 2,
+      "name": "Closed Stacks",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Abbot’s Study",
+      "recipe": "Closed Stacks"
+    },
+    {
+      "slot": 3,
+      "name": "Copy Room",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium",
+      "station": ["quill", "inkpots"]
+    },
+    {
+      "slot": 4,
+      "name": "Map Archive",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Memorial Gallery",
+      "recipe": "Memorial Gallery",
+      "station": ["compass", "globe"]
+    },
+    {
+      "slot": 5,
+      "name": "Bookbindery",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop",
+      "station": ["press", "thread"]
+    },
+    {
+      "slot": 6,
+      "name": "Restricted Collection",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury"
+    },
+    {
+      "slot": 7,
+      "name": "Ink Kitchen",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Kitchen",
+      "recipe": "Kitchen"
+    },
+    {
+      "slot": 8,
+      "name": "Paper Store",
+      "zone": "storage",
+      "assets": [],
+      "base": "Pantry",
+      "recipe": "Pantry",
+      "station": ["press"]
+    },
+    {
+      "slot": 9,
+      "name": "Study Cells",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory"
+    },
+    {
+      "slot": 10,
+      "name": "Conservation Room",
+      "zone": "industry",
+      "assets": [],
+      "base": "Preparation Room",
+      "recipe": "Preparation Room"
+    },
+    {
+      "slot": 11,
+      "name": "Council Hall",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Great Hall",
+      "recipe": "Great Hall"
+    },
+    {
+      "slot": 12,
+      "name": "Cistern",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Cistern",
+      "recipe": "Cistern"
+    },
+    {
+      "slot": 13,
+      "name": "Undercroft",
+      "zone": "storage",
+      "assets": [],
+      "base": "Undercroft",
+      "recipe": "Undercroft"
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Reading Hall",
+      "motif": "atlas",
+      "name": "Inlaid world map",
+      "action": "Compare the coastlines",
+      "effect": "A drowned peninsula is labelled in the oldest script."
+    },
+    {
+      "room": "Reading Hall",
+      "motif": "stars",
+      "name": "Celestial catalogue",
+      "action": "Count the gold studs",
+      "effect": "The brightest stars match the shelf marks of a restricted collection."
+    },
+    {
+      "room": "Map Archive",
+      "motif": "atlas",
+      "name": "Survey mosaic",
+      "action": "Measure the scale bar",
+      "effect": "One district has been deliberately compressed."
+    }
+  ]
+}

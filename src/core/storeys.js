@@ -1,3 +1,5 @@
+import {deeperRoom} from './stairs.js';
+import {roomIndex} from '../content/catalog.js';
 import {clone,rng} from './random.js';
 import {THEMES} from '../content/themes.js';
 import {outdoors} from '../content/settlement.js';
@@ -41,7 +43,7 @@ function stack(d,base,index){
       const upstairs=/Inn|Hostel|Boarding|Guest/.test(use)?'Guest Rooms':
         /Guild|Town Hall|Temple/.test(use)?'Guild Archive':
         /Trading|Money|Assay|Meeting/.test(use)?'Counting Room':'Family Lodging';
-      room.templateIndex=templates.findIndex(t=>t[0]===upstairs);
+      room.templateIndex=roomIndex(d.settings.theme,upstairs);
       room.district=r.district;
     }
     if(candidates.length&&d.settings.theme!=='settlement')candidates.push(...candidates.splice(candidates.indexOf(room.templateIndex),1));
@@ -59,7 +61,11 @@ function stack(d,base,index){
   }
   // One aligned stair per connected block, including isolated towers.
   const pending=new Set(copies.keys());
-  for(const r of base){
+  const arrival=d.rooms.find(r=>r.id===d.entrances[0]?.roomId)??base[0];
+  const incoming=d.connections.find(c=>c.kind==='stairs'&&pending.has(c.b));
+  const start=base.find(r=>r.id===incoming?.b)??arrival;
+  const first=deeperRoom(d,base,start);
+  for(const r of [first,...base.filter(q=>q!==first)]){
     if(!pending.delete(r.id))continue;
     const upper=copies.get(r.id);
     d.connections.push({id:'stair-'+upper.id,a:r.id,b:upper.id,kind:'stairs',required:true,

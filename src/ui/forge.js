@@ -3,21 +3,7 @@ import {forms} from '../content/forms.js';
 import {escapeHTML as h,clone} from '../core/random.js';
 import {skyline} from './skyline.js';
 
-const groups={
-  Settlements:'settlement inn castle watch',
-  Sanctums:'monastery temple cult crypt catacomb library tower alchemy',
-  Holds:'castle fortress watch prison palace',
-  Wilds:'caves cavern glacier basalt tide',
-  Dens:'spider dragon troll wolf kobold basilisk ghoul hideout',
-  Trades:'mine foundry sewer brewery inn'
-};
-const environments={
-  'Above ground':'settlement monastery palace temple tower castle inn watch library',
-  Underground:'settlement crypt catacomb cult prison fortress mine sewer hideout',
-  Caverns:'caves cavern glacier basalt tide',
-  Lairs:'spider troll dragon wolf kobold basilisk ghoul',
-  Workshops:'alchemy brewery foundry'
-};
+import {groups,environments} from '../content/catalog.js';
 const paths={
   locations:'M3 20h18M5 20V9h14v11M3 9l9-6 9 6M10 20v-6a2 2 0 0 1 4 0v6',
   terrain:'M2 19 9 6l4 8 3-5 6 10ZM6 12l3 1 2-2M16 4h.1',
@@ -63,7 +49,7 @@ export function library(root,listen,update,notify,storageKey){
     const term=field.value.trim().toLowerCase();
     let count=0;
     for(const b of list.querySelectorAll('[data-pick]')){
-      b.hidden=!(b.textContent.toLowerCase().includes(term)&&(!group||(groups[group]??environments[group]).split(' ').includes(b.dataset.pick)));
+      b.hidden=!(b.textContent.toLowerCase().includes(term)&&(!group||(groups[group]??environments[group]).has(b.dataset.pick)));
       if(!b.hidden)count++;
     }
     list.querySelector('.df-empty').hidden=!!count;
@@ -130,6 +116,8 @@ export function library(root,listen,update,notify,storageKey){
 
     if(current==='locations'){
       s.theme.value=id;
+      if(id==='inn'&&group==='Underground')s.innSetting.value='caves';
+      if(id==='inn'&&group==='Above ground'&&s.innSetting.value==='caves')s.innSetting.value='fields';
       if(id==='settlement'&&group==='Underground')s.landscape.value='caves';
       if(id==='settlement'&&group==='Above ground'&&s.landscape.value==='caves')s.landscape.value='fields';
     }
@@ -138,6 +126,7 @@ export function library(root,listen,update,notify,storageKey){
     if(current==='presets'){
       const [,theme,condition,rooms,complexity]=recipes[Number(id)]??[];
       const values=theme?{theme,condition,rooms,complexity,levels:1,planForm:'auto'}:saved[Number(id.slice(6))].settings;
+      if(values.theme==='brewery')values.theme='cellars';
       s.theme.value=values.theme;update();
       for(const [name,v] of Object.entries(values)){
         const input=s.namedItem(name);

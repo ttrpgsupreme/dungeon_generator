@@ -1,115 +1,29 @@
-import {wilderness} from '../content/wilderness.js';
-import {stations} from '../content/stations.js';
+import {siteFor} from '../content/catalog.js';
 import {nestingRooms} from './traces.js';
-import {THEMES,CONDITIONS} from '../content/themes.js';
+import {CONDITIONS} from '../content/themes.js';
 import {key,neighbors} from './random.js';
 
-// Each recipe has a focal piece, repeated working groups, and wall storage.
-// A group is accepted in full or retried elsewhere. Coordinates are local
-// to an aisle running from the approach (+y) to the far end (-y).
-const recipes={
-  'Muster Yard':['firepit','camp','crate barrel rope'],
-  'Inner Bailey':['well','stores','barrel crate rope'],
-  'Cell Block':['drain','cells','basin stool'],
-  'Solitary Cell':['bedroll','cells','basin'],
-  'Exercise Yard':['well','yard','bench drain'],
-  'Extraction Face':['crystal','mining','rope basket workbench'],
-  'Ore Sorting Floor':['workbench','mining','basket ingots crate'],
-  'Reading Hall':['lectern','writing','bookshelf bookshelf scrolls'],
-  'Closed Stacks':['bookshelf','library','scrolls lectern'],
-  Observatory:['orrery','observation','desk map crystal'],
-  'Summoning Circle':['sigil','ritual','candles scrolls'],
-  'Ritual Chamber':['sigil','ritual','altar candles'],
-  'Main Sluice':['pump','plumbing','drain drain wheel'],
-  'Settling Tank':['vat','washing','drain reeds'],
-  'Beacon Chamber':['brazier','signals','coals bell map'],
-  'Common Room':['counter','dining','cask hearth jars'],
-  'Cargo Cavern':['crate','stores','rope cask chest'],
-  'Fermentation Hall':['vat','brew','cask barrel sacks'],
-  'Furnace Hall':['forge','smith','ingots coals workbench'],
-  'Cave Mouth':['rock','stones','reeds rock'],
-  Gatehouse:['counter','watch','rack shields locker brazier'],
-  'Guard Hall':['counter','watch','shields rack locker brazier'],
-  Cloister:['font','colonnade','statue bench bell'],
-  Sanctuary:['altar','worship','lectern font candles shrine'],
-  Chapel:['altar','worship','candles lectern shrine'],
-  Scriptorium:['lectern','writing','bookshelf scrolls bookshelf'],
-  Refectory:['hearth','dining','cask jars counter'],
-  'Great Hall':['brazier','dining','statue cask shields'],
-  Dormitory:['locker','sleep','chest basin locker'],
-  Barracks:['rack','sleep','locker shields chest'],
-  Reliquary:['shrine','relics','candles chest niches'],
-  Cistern:['well','plumbing','drain basin jars'],
-  Washhouse:['basin','washing','drain pump bench'],
-  "Abbot’s Study":['desk','library','scrolls map chest chair'],
-  Ossuary:['niches','remains','urn bones skull niches'],
-  Kitchen:['hearth','cooking','sacks jars barrel counter'],
-  'Mess Kitchen':['hearth','cooking','sacks jars cask counter'],
-  Pantry:['counter','stores','basket jars sacks'],
-  'Provision Store':['locker','stores','cask sacks crate'],
-  Infirmary:['basin','medical','jars locker desk'],
-  'Throne Hall':['throne','colonnade','brazier statue shields'],
-  Forge:['forge','smith','coals ingots rack workbench'],
-  Workshop:['workbench','craft','rack ingots locker'],
-  Armory:['locker','equipment','chest workbench shields'],
-  Treasury:['chest','treasure','locker crate coins'],
-  'Sealed Treasury':['chest','treasure','statue urn coins'],
-  'Ancestral Vault':['statue','burials','shields candles urn'],
-  Brewhouse:['vat','brew','sacks pump cask'],
-  'Pump Room':['pump','plumbing','drain workbench barrel'],
-  'Mourning Hall':['bier','worship','font candles statue'],
-  'Family Vault':['shrine','burials','urn statue candles'],
-  'Embalming Room':['basin','embalm','drain jars workbench'],
-  'Preparation Room':['counter','embalm','jars drain basin'],
-  "Gravekeeper’s Room":['bed','writing','locker chest hearth'],
-  'Memorial Gallery':['statue','memorial','niches candles urn'],
-  'Bone Well':['well','remains','bones skull niches'],
-  'Processional Hall':['statue','colonnade','brazier niches'],
-  'Urn Chamber':['niches','urns','candles shrine'],
-  'Offering Room':['altar','relics','coins candles urn'],
-  Undercroft:['crate','stores','rope barrel jars'],
-  'Spore Grotto':['caps','growth','root fungi'],
-  'Root Cathedral':['root','roots','caps stalagmite'],
-  'Crystal Hollow':['crystal','crystals','geode rock'],
-  "Hunter’s Den":['firepit','camp','bones basket rope'],
-  'Underground Pool':['reeds','shore','stalagmite rock'],
-  'Fossil Gallery':['fossil','fossils','bones rock'],
-  'Fungal Nursery':['caps','growth','basket fungi'],
-  "Smuggler’s Cache":['chest','stores','rope coins sacks'],
-  'Stone Garden':['stalagmite','stones','rock geode'],
-  'Echo Chamber':['stalagmite','stones','crystal rock'],
-  'Dripstone Hollow':['stalagmite','shore','reeds rock'],
-  'Bat Roost':['nest','roots','bones skull'],
-  'Harvest Camp':['firepit','camp','basket sacks caps'],
-  'Glowcap Grove':['caps','growth','fungi root']
-};
-const groups={
-  cells:'bedroll basin',yard:'bench',mining:'orecart rock',observation:'crystal scrolls',ritual:'candles',signals:'coals',
-  watch:'desk chair',writing:'desk chair',library:'bookshelf',sleep:'bed chest',
-  dining:'banquet bench bench',worship:'pew',colonnade:'pillar',relics:'chest candles',
-  plumbing:'pump drain',washing:'vat basin',remains:'niches bones',cooking:'workbench cauldron',
-  stores:'crate sacks barrel',medical:'cot stool',smith:'anvil basin',craft:'workbench stool',
-  equipment:'rack',treasure:'chest coins',burials:'sarcophagus urn',brew:'vat cask',
-  embalm:'slab jars',memorial:'statue candles',urns:'urn urn',
-  growth:'fungi caps fungi',roots:'root fungi',crystals:'crystal geode',camp:'bedroll basket',
-  shore:'reeds rock',fossils:'fossil bones',stones:'stalagmite rock'
-};
 const arranged=new Set(['cells','yard','ritual','sleep','medical','burials','colonnade','worship','memorial','writing','dining','equipment','library','urns']);
 const wide=new Set(['banquet','bench','pew','bookshelf','workbench','rack','niches','locker','desk','counter','altar']);
 const tall=new Set(['bed','cot','sarcophagus','slab','bedroll','bier']);
 const loose=new Set(['bones','fungi','root','fossil','crystal','rock','geode','reeds','stalagmite','caps','nest']);
 const small=new Set(['stool','candles','coins','jars','skull','bones','urn','basket','scrolls','chair','drain']);
 
-export function furnishRoom(d,r,random){
-  const purpose=THEMES[d.settings.theme].rooms[r.templateIndex][3]??r.purpose;
+export function furnishRoom(d,r,random,stairs=[]){
+  const entry=siteFor(d.settings.theme).rooms[r.templateIndex];
+  const purpose=entry.base??r.purpose;
   const state=CONDITIONS[d.settings.condition];
-  const wild=wilderness[d.settings.theme]?.rooms[r.templateIndex][1].split(' ');
-  const [original,pattern,extra]=wild?[wild[0],'stones','']:recipes[r.purpose]??recipes[purpose];
+  const {focus:original,pattern,extra,group,tools}=entry.furnishing;
   const colony=d.settings.condition==='nesting';
   const brood=colony&&nestingRooms(d).has(r.id);
   const focus=colony&&!brood&&original==='nest'?'bones':original;
   const cells=new Set(r.cells.map(p=>key(...p)));
   const reserved=new Set([key(r.cx,r.cy)]);
+  for(const flight of stairs)for(const p of flight.cells)reserved.add(key(...p));
+  if(d.settings.theme==='inn'&&r.purpose==='Common Room'){
+    const radius=1.5;
+    for(const [x,y] of r.cells)if(Math.hypot(x-r.cx,y-r.cy)<radius)reserved.add(key(x,y));
+  }
   // Orient the room from a real threshold. Prefer the public approach and
   // avoid putting the focal wall directly over a second door.
   const paths=d.entrances.filter(e=>e.roomId===r.id).map(e=>e.path);
@@ -166,7 +80,6 @@ export function furnishRoom(d,r,random){
   const amount=({stripped:.23,burned:.51,collapsed:.58,abandoned:.68,ruined:.59,evacuated:.72,blighted:.68,roots:.74,overgrown:.79,maintained:1.15,camp:1.2,garrison:1.12})[d.settings.condition]??1;
   const max=Math.min(['Inner Bailey','Muster Yard'].includes(r.purpose)?7:45,Math.max(4,Math.round(r.cells.length*(.085+(r.density??d.settings.density)*.00165)*amount)));
   const pool=purpose==='Underground Pool';
-  const group=wild?wild.slice(1):groups[pattern].split(' ');
   const side=random()<.5?-1:1;
   // Local plans specify the first occupied square and the direction of the
   // object. Try an entire arrangement before committing any of its pieces.
@@ -238,12 +151,15 @@ export function furnishRoom(d,r,random){
   const fx=anchor?.u??0,fy=anchor?.v??focusY;
   // Equip the focal station before filling spare bays. Reserve space for
   // paired seating and sleeping groups in the smallest rooms.
-  const tools=stations[d.settings.theme]?.[r.purpose]??stations.shared[r.purpose];
   if(tools){
     const limit=arranged.has(pattern)?Math.max(0,max-r.assets.length-(pattern==='dining'?3:2)):2;
-    for(const type of tools.split(' ').slice(0,limit)){
+    for(const type of tools.slice(0,limit)){
       nearby(fx,fy,3,(u,v)=>[piece(type,u,v)]);
     }
+  }
+  if(pattern==='transit'){
+    for(const item of extra)wallItem(item,side*a,b,a+b);
+    return;
   }
   if(anchor&&['throne','altar','shrine'].includes(focus)&&a>=3){
     const kind=focus==='throne'?'brazier':'candles';
@@ -297,6 +213,28 @@ export function furnishRoom(d,r,random){
     if(pattern==='dining'&&!r.assets.some(o=>o.type==='banquet')){
       nearby(side,0,3,(u,v)=>[piece('table',u,v),piece('stool',u,v+1)]);
     }
+  }else if(pattern==='vaults'){
+    for(const x of [-1,1])for(const y of [-1,1]){
+      const u=x*Math.max(1,Math.round(a*.53)),v=y*Math.max(1,Math.round(b*.56));
+      install([piece('pillar',u,v)]);
+      install([piece('cask',x*a,y*b)]);
+    }
+  }else if(pattern==='stalls'){
+    for(let u=-a+1;u<a;u+=3)for(const v of [-b,b]){
+      install([piece('straw',u,v),piece('trough',u+1,v)]);
+    }
+  }else if(pattern==='cooperage'){
+    // Long racks stop at a crossing aisle or doorway. Reserve both
+    // working faces and place each cask through the normal collision pass.
+    const length=Math.max(a,b),breadth=Math.min(a,b);
+    for(let i=1;i<=length;i++)for(const sign of [side,-side]){
+      const offset=sign*i;
+      for(const bank of [-1,1]){
+        const lane=bank*(breadth-(breadth>=4?1:0));
+        const [u,v]=a>b?[offset,lane]:[lane,offset];
+        install([piece(group[i%4===0?1:0],u,v)]);
+      }
+    }
   }else if(natural){
     // Grow patches from ledges instead of spacing rocks like furniture.
     const patches=[[fx,fy],[-side*(a-1),b-1],[side*a,1]];
@@ -333,7 +271,7 @@ export function furnishRoom(d,r,random){
   // stool against a random wall or coal on the other side of a kitchen.
   addTrace();
   const station=new Set(['coals','cauldron','ingots','jars','scrolls','map','candles','coins','pump','drain','cask']);
-  for(const type of extra.split(' ').filter(Boolean)){
+  for(const type of extra){
     if(r.assets.length>=max)break;
     if((type==='drain'&&r.assets.some(o=>o.type==='drain'))||type==='chair'||(type==='desk'&&r.assets.some(o=>o.type==='desk')))continue;
     if(type==='desk'){nearby(-a,b-1,3,deskSet);continue;}

@@ -1,64 +1,10 @@
-// [plan, paving, wall construction, alignment, max gap, bend chance, corner bias]
-// Bias affects mixed outlines only. Explicit square and round endpoints always win.
-import {wilderness} from './wilderness.js';
-const specifications={
-  settlement:['stockade','boards','timber',.8,5,.15,-.75],
-  fortress:['spine','granite','cyclopean',.92,5,.08,-.8],
-  castle:['bailey','flags','ashlar',.84,5,.14,-.55],
-  prison:['comb','flags','brick',.98,4,.06,-.95],
-  watch:['stockade','boards','timber',.7,4,.27,-.45],
-  palace:['court','marble','ashlar',.83,6,.28,.05],
-  temple:['spine','marble','ashlar',.88,7,.18,.12],
-  monastery:['court','tiles','ashlar',.73,6,.29,-.35],
-  crypt:['spine','slate','cyclopean',.81,7,.22,-.08],
-  cult:['compact','slate','rubble',.46,5,.65,.3],
-  catacomb:['comb','slate','brick',.88,5,.24,-.35],
-  library:['comb','boards','ashlar',.94,5,.12,-.68],
-  tower:['radial','mosaic','ashlar',.45,5,.48,.98],
-  alchemy:['compact','tiles','brick',.77,5,.26,-.28],
-  mine:['vein','gravel','rock',.26,11,.8,.28],
-  foundry:['comb','granite','brick',.9,5,.12,-.7],
-  sewer:['vein','flags','brick',.82,10,.23,-.44],
-  brewery:['compact','tiles','brick',.8,5,.22,-.49],
-  hideout:['vein','boards','rubble',.26,8,.77,.14],
-  inn:['court','boards','timber',.8,4,.2,-.55],
-  caves:['wild','gravel','rock',.1,10,1,.35],
-  cavern:['wild','earth','rock',.06,9,1,.46]
-};
-const plans={
-  settlement:'Wards around a market, with working farms along the outskirts',
-  monastery:'Cloister between gate and sanctuary, with residential and kitchen wings',
-  tower:'Three storeys around a spiral stair, with a sky observatory at the crown',
-  palace:'Audience hall between a private garden and banquet wing',
-  fortress:'Guard hall and military wings leading to the throne and vaults',
-  crypt:'Processional route to a chapel flanked by burial chambers',
-  temple:'Pilgrim approach, processional hall and inner sanctum',
-  cult:'Concealed dogleg through initiation cells to a ritual chamber',
-  catacomb:'Funeral galleries with branching burial aisles',
-  library:'Reading hall between the copy rooms and restricted stacks',
-  prison:'Supervised cell blocks with a separate service range',
-  foundry:'Furnace, casting floor and quenching line',
-  brewery:'Loading dock, mash house, fermentation and cold storage',
-  alchemy:'Controlled entry, mixing and distillation with an isolation wing',
-  inn:'Common room between lodging and kitchens',
-  sewer:'Drainage trunk with settling and overflow branches',
-  mine:'Ore haulage line with working faces and service shafts',
-  hideout:'Lookout and sorting bay with concealed cargo branches',
-  caves:'Great cavern with branching wet and dry passages',
-  cavern:'Root cathedral with a pool-fed nursery and harvest chambers',
-  castle:'Curtain wall, open bailey and flanking towers',
-  watch:'Detached buildings around a muster yard inside a palisade'
-};
-for(const [id,site] of Object.entries(wilderness)){
-  specifications[id]=['wild',site.floor,'rock',.13,site.spread,.95,.41];
-  plans[id]=site.hint;
-}
+import {siteFor} from './catalog.js';
 const paving={granite:'granite slabs',flags:'flagstones',boards:'timber boards',marble:'marble diamonds',tiles:'clay tiles',slate:'slate pavers',mosaic:'star mosaics',gravel:'loose stone',earth:'packed earth'};
 const walls={cyclopean:'massive granite blocks',ashlar:'cut stone',brick:'brickwork',timber:'post and beam',rubble:'rubble masonry',rock:'raw rock'};
 export function architecture(theme){
-  const [plan,floor,wall,alignment,spread,bends,bias]=specifications[theme];
+  const {plan,floor,wall,alignment,spread,bends,bias,hint}=siteFor(theme).architecture;
   const finish={wolf:'raw rock or rubble',kobold:'timber, brick or rock',basilisk:'granite, rubble or rock',ghoul:'brick, rubble or cut stone',dragon:'rock, granite blocks or cut stone',troll:'rock, timber or granite blocks',spider:'rock, brickwork or cut stone'}[theme]??walls[wall];
-  return {plan,floor,wall,alignment,spread,bends,bias,description:plans[theme]+' · '+paving[floor]+' · '+finish};
+  return {plan,floor,wall,alignment,spread,bends,bias,description:hint+' · '+paving[floor]+' · '+finish};
 }
 
 // Reserve an approach and major axes. Later rooms still compete for free
@@ -123,7 +69,7 @@ export function framework(plan,theme,count,random,style){
       for(const side of [wing,-wing])add(1,0,side,Math.min(deep,wide),7);
       for(const side of [wing,-wing])add(2,0,side,tower,tower);
     }
-  }else if(wilderness[theme]){
+  }else if(siteFor(theme).wild){
     const den=['troll','dragon','spider','wolf','kobold','basilisk','ghoul'].includes(theme);
     const linear=['branch','fracture'].includes(style);
     const split=style==='braid';

@@ -1,0 +1,438 @@
+{
+  "id": "inn",
+  "name": "Inn",
+  "group": "Settlements & hideouts",
+  "profile": "keep",
+  "natural": false,
+  "names": ["The Last Hearth", "The Copper Cup"],
+  "resource": "the guest ledger",
+  "factions": ["Innkeepers", "Road Wardens"],
+  "truth": "Guests were secretly ferried across the border through the cellar.",
+  "evidence": ["A bill lists passage instead of lodging.", "A cart track vanishes beneath the bar.", "A traveller remembers waking in another country."],
+  "environment": {
+    "groups": ["Settlements", "Trades"],
+    "environments": ["Above ground", "Underground"],
+    "exterior": true,
+    "river": "none"
+  },
+  "architecture": {
+    "plan": "court",
+    "floor": "boards",
+    "wall": "timber",
+    "alignment": 0.8,
+    "spread": 4,
+    "bends": 0.2,
+    "bias": -0.55,
+    "hint": "Street passage, common hall and kitchen with guest chambers upstairs"
+  },
+  "layouts": [
+    {
+      "name": "Galleried coaching inn",
+      "style": "court"
+    },
+    {
+      "name": "Roadside hall",
+      "style": "hall"
+    },
+    {
+      "name": "Posting inn",
+      "style": "post"
+    }
+  ],
+  "repeat": ["Scullery", "Harness Room", "Dining Room", "Staff Quarters", "Private Suite", "Guest Quarters", "Washhouse", "Linen Store"],
+  "wild": false,
+  "rooms": [
+    {
+      "name": "Coach Passage",
+      "recipe": "Coach Passage",
+      "zone": "domestic",
+      "assets": [],
+      "station": ["keys", "ledger"],
+      "slot": 0
+    },
+    {
+      "slot": 1,
+      "name": "Common Room",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Great Hall",
+      "recipe": "Common Room",
+      "station": ["tankards", "dice"]
+    },
+    {
+      "slot": 2,
+      "name": "Kitchen",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Kitchen",
+      "recipe": "Kitchen"
+    },
+    {
+      "slot": 3,
+      "name": "Guest Quarters",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory",
+      "station": ["pitcher", "soap"]
+    },
+    {
+      "slot": 4,
+      "name": "Beer Cellar",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Brewhouse",
+      "recipe": "Cask Rack"
+    },
+    {
+      "slot": 5,
+      "name": "Pantry",
+      "zone": "storage",
+      "assets": [],
+      "base": "Pantry",
+      "recipe": "Pantry"
+    },
+    {
+      "slot": 6,
+      "name": "Private Suite",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Gravekeeper’s Room",
+      "recipe": "Dormitory",
+      "station": ["mirror"]
+    },
+    {
+      "slot": 7,
+      "name": "Washhouse",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Washhouse",
+      "recipe": "Washhouse"
+    },
+    {
+      "slot": 8,
+      "name": "Cistern",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Cistern",
+      "recipe": "Cistern"
+    },
+    {
+      "name": "Stables",
+      "recipe": "Stall",
+      "zone": "domestic",
+      "assets": [],
+      "station": ["trough", "straw"],
+      "slot": 9
+    },
+    {
+      "slot": 10,
+      "name": "Staff Quarters",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Barracks",
+      "recipe": "Barracks"
+    },
+    {
+      "slot": 11,
+      "name": "Strongbox",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury"
+    },
+    {
+      "slot": 12,
+      "name": "Meeting Room",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium"
+    },
+    {
+      "slot": 13,
+      "name": "Undercroft",
+      "zone": "storage",
+      "assets": [],
+      "base": "Undercroft",
+      "recipe": "Undercroft"
+    },
+    {
+      "slot": 14,
+      "name": "Taproom",
+      "zone": "domestic",
+      "base": "Great Hall",
+      "assets": [],
+      "recipe": "Common Room",
+      "station": ["tankards"]
+    },
+    {
+      "slot": 15,
+      "name": "Linen Store",
+      "zone": "storage",
+      "base": "Pantry",
+      "assets": [],
+      "recipe": "Pantry"
+    },
+    {
+      "slot": 16,
+      "name": "Cask Gallery",
+      "zone": "infrastructure",
+      "base": "Brewhouse",
+      "assets": [],
+      "recipe": "Cask Rack"
+    },
+    {
+      "slot": 17,
+      "name": "Root Store",
+      "zone": "storage",
+      "base": "Pantry",
+      "assets": [],
+      "recipe": "Pantry"
+    },
+    {
+      "slot": 18,
+      "name": "Pack Room",
+      "zone": "storage",
+      "base": "Provision Store",
+      "assets": [],
+      "recipe": "Provision Store"
+    },
+    {
+      "name": "Inn Yard",
+      "recipe": "Inn Yard",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 19
+    },
+    {
+      "name": "Parlour",
+      "recipe": "Parlour",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 20
+    },
+    {
+      "name": "Coach House",
+      "recipe": "Provision Store",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 21
+    },
+    {
+      "name": "Scullery",
+      "recipe": "Washhouse",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 22
+    },
+    {
+      "name": "Gallery",
+      "recipe": "Gallery",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 23
+    },
+    {
+      "name": "Stair Landing",
+      "recipe": "Gallery",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 24
+    },
+    {
+      "name": "Chamber",
+      "recipe": "Dormitory",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 25
+    },
+    {
+      "name": "Hayloft",
+      "recipe": "Dry Goods",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 26
+    },
+    {
+      "name": "Harness Room",
+      "recipe": "Workshop",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 27
+    },
+    {
+      "name": "House Passage",
+      "recipe": "Gallery",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 28
+    },
+    {
+      "name": "Serving Passage",
+      "recipe": "Gallery",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 29
+    },
+    {
+      "name": "Dining Room",
+      "recipe": "Parlour",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 30
+    },
+    {
+      "name": "Covered Court",
+      "recipe": "Inn Yard",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 31
+    },
+    {
+      "name": "Service Landing",
+      "recipe": "Gallery",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 32
+    },
+    {
+      "name": "Upper Passage",
+      "recipe": "Gallery",
+      "zone": "domestic",
+      "assets": [],
+      "slot": 33
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Common Room",
+      "motif": "inn-tidewell",
+      "name": "The Tide Below",
+      "action": "Drop a copper into the black water",
+      "effect": "The tide recedes for ten minutes, revealing iron rungs and a door marked with tomorrow’s date."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-oracle",
+      "name": "The Brass Pike",
+      "action": "Feed the pike a written question",
+      "effect": "It answers in the voice of the last guest who lied here. Its brass scales spell out that guest’s room number."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-tree",
+      "name": "The Orchard of Keys",
+      "action": "Turn a key hanging from the oldest branch",
+      "effect": "A door in the inn opens onto the last place that key was used. It shuts when the next apple falls."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-lens",
+      "name": "The Midnight Lens",
+      "action": "Point the lens at an empty seat",
+      "effect": "The glass shows its next occupant. A second silhouette stands behind them with a hand on their shoulder."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-snail",
+      "name": "The Wandering Suite",
+      "action": "Ring the silver bell on the snail’s shell",
+      "effect": "A little door opens into a furnished suite. When guests leave, the snail may have carried them into another inn."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-hive",
+      "name": "The Honey Archive",
+      "action": "Break the wax seal on a comb",
+      "effect": "The bees hum a conversation overheard here. The comb reseals only after hearing a new secret."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-compass",
+      "name": "The Homesick Compass",
+      "action": "Lay a lost possession on the compass rose",
+      "effect": "The needle points toward the person who misses it most, even if that person is buried below the inn."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-bell",
+      "name": "The Drowned Bell",
+      "action": "Swing the salt-crusted clapper",
+      "effect": "Only the dead hear it. A dripping ferryman arrives to collect an unpaid fare."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-mirror",
+      "name": "The Mirror Supper",
+      "action": "Set an extra place before the glass",
+      "effect": "A missing traveller sits down in the reflection. They can write a reply in the steam for one minute."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-egg",
+      "name": "The Ember Nursery",
+      "action": "Bank the coals around the cracked egg",
+      "effect": "A tiny claw taps out the rhythm of approaching footsteps, a minute before they reach the door."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-whale",
+      "name": "The Skywhale’s Ribs",
+      "action": "Run a cup along the suspended bones",
+      "effect": "The ribs sing the name of a port. For one night the upper windows overlook its harbour."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-loom",
+      "name": "The Roadweaver",
+      "action": "Thread the loom with a strand from a traveller’s coat",
+      "effect": "A strip of cloth maps their journey here. A red knot marks where someone started following them."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-moth",
+      "name": "The Lantern Moth",
+      "action": "Dim every lamp but one",
+      "effect": "The moth lands on the light and casts a shadow of the room as it was a hundred years ago."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-clock",
+      "name": "The Thirteenth Hour",
+      "action": "Wind the smaller dial backwards",
+      "effect": "A vanished guest returns for exactly thirteen heartbeats, still clutching a sealed letter."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-anchor",
+      "name": "The Anchor of Fog",
+      "action": "Unwind one turn of the chain",
+      "effect": "Mist fills the threshold. The next person out steps onto the deck of the ship that lost this anchor."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-cards",
+      "name": "The Unfinished Hand",
+      "action": "Turn up the last ivory card",
+      "effect": "The pictured stranger enters before dawn and asks for the debt shown by the suit."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-mushrooms",
+      "name": "The Gossip Caps",
+      "action": "Whisper a name beneath the tallest cap",
+      "effect": "The other caps repeat the last three things that person said inside the inn. One grows a new spot for each lie."
+    },
+    {
+      "room": "Common Room",
+      "motif": "inn-maze",
+      "name": "The Mouse King’s Court",
+      "action": "Offer a crumb at the maze gate",
+      "effect": "A crowned mouse traces a hidden route through the building, then demands the key to the pantry."
+    }
+  ],
+  "program": ["Coach Passage", "Inn Yard", "Common Room", "Kitchen", "Pantry", "Stables", "Taproom", "Parlour", "Coach House"],
+  "upper": ["Stair Landing", "Gallery", "Guest Quarters", "Service Landing", "Upper Passage", "Hayloft", "Private Suite", "Chamber", "Staff Quarters"],
+  "lodgings": ["Chamber", "Guest Quarters", "Private Suite", "Chamber", "Linen Store"]
+}

@@ -1,16 +1,19 @@
+import {routeStairs,stairPlan} from './stairs.js';
+import {innSettings,isPremises,floorName} from './premises.js';
+import {roomIndex} from '../content/catalog.js';
 import {alignSpire,assignSpire,sharedPath} from './spire.js';
 import {townPlan,streetPath,assignTown,describePlot,townName} from './settlement.js';
-import {landscapes,trades,peoples,barriers,outdoors} from '../content/settlement.js';
+import {livestock,landscapes,trades,peoples,barriers,outdoors} from '../content/settlement.js';
 import {stackTown,stackSite,extendBuilding} from './storeys.js';
 import {widen} from './passage-width.js';
-import {placeLandmarks} from '../content/landmarks.js';
+import {placeLandmarks,innCuriosities} from '../content/landmarks.js';
 import {riverMode,splitBanks,spanRoute,nearRift} from './rift.js';
 import {forms,formFor} from '../content/forms.js';
 import {approachPlan} from './approach.js';
 import {architecture} from '../content/architecture.js';
 import {assignPurposes,plannedName} from './purpose.js';
 import {furnishRoom} from './furnish.js';
-import {evidence,describeRoom} from '../content/keys.js';
+import {describeRoom} from '../content/keys.js';
 import {rng,key,neighbors,clone} from './random.js';
 import {THEMES,CONDITIONS,PALETTES} from '../content/themes.js';
 import {growFloor,carve,shapeFloor,keepOutline} from './growth.js';
@@ -23,6 +26,16 @@ export function normalizeSettings(input={}) {
   const s={...DEFAULT_SETTINGS,...input};
   const bounded=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Math.round(Number(v)))):fallback;
   s.seed=String(s.seed).trim().slice(0,120)||'840291';
+  if(s.theme==='brewery')s.theme='cellars';
+  delete s.brewerySite;
+  if(s.theme==='inn'&&Object.hasOwn(innCuriosities,input.curiosity))s.curiosity=input.curiosity;
+  else delete s.curiosity;
+  if(s.theme==='inn'){
+    if(input.levels==null&&s.rooms>=10)s.levels=2;
+    s.innSetting=Object.hasOwn(innSettings,input.innSetting)?input.innSetting:'fields';
+  }else delete s.innSetting;
+  if(s.theme==='cellars')s.river='off';
+  if(s.theme!=='settlement'||!Object.hasOwn(livestock,s.livestock)||s.livestock==='auto')delete s.livestock;
   if(s.theme==='tower'){
     s.floorPlan='independent';s.levels=3;
     s.rooms=bounded(input.rooms,12,150,21);
@@ -43,6 +56,12 @@ export function normalizeSettings(input={}) {
     s.floorPlan='independent';
     s.rooms=bounded(s.rooms,5,150,20); s.levels=bounded(s.levels,1,Math.min(3,Math.floor(s.rooms/5)),1);
   }
+  if(!['auto','open','grand','narrow'].includes(s.entranceStyle))s.entranceStyle='auto';
+  if(!['auto','straight','spiral'].includes(s.stairStyle))s.stairStyle='auto';
+  if(!['compact','standard','large','grand'].includes(s.stairSize))s.stairSize='standard';
+  if(!['walled','open','none'].includes(s.bridgeStyle))s.bridgeStyle='walled';
+  if(!['wood','stone'].includes(s.bridgeMaterial))s.bridgeMaterial='auto';
+  s.bridgeWidth=[1,2,3,4,5].includes(+s.bridgeWidth)?+s.bridgeWidth:'auto';
   s.entrances=bounded(s.entrances,1,3,2); s.density=bounded(s.density,10,100,65);
   if (!Object.hasOwn(THEMES,s.theme)) s.theme='monastery';
   if(!forms[s.theme].some(([name])=>name===s.planForm))s.planForm='auto';
@@ -60,7 +79,7 @@ export function normalizeSettings(input={}) {
   return s;
 }
 
-function populateRoom(dungeon,room,revision=0) {
+function populateRoom(dungeon,room,revision=0,stairs=stairPlan(dungeon)) {
   const random=rng(`${dungeon.seed}/content/${room.id}/${revision}`),theme=THEMES[dungeon.settings.theme];
   const template=theme.rooms[room.templateIndex];
   if(room.purpose!==template[0])delete room.extraFeatures;
@@ -72,7 +91,7 @@ function populateRoom(dungeon,room,revision=0) {
     (room.cx<floor.width/2?'West':'East'):(room.cy<floor.height/2?'North':'South');
   room.name=same.length>1?direction+' '+template[0]+' '+(same.indexOf(room)+1):template[0];
   room.zone=template[1]; room.purpose=template[0];room.revision=revision;
-  furnishRoom(dungeon,room,random);
+  furnishRoom(dungeon,room,random,stairs.get(room.id));
   describeRoom(dungeon,room,random);
   if(dungeon.settings.theme==='settlement')describePlot(dungeon,room);
 }
@@ -101,7 +120,12 @@ function buildLevel(dungeon,index,count,offset) {
     r.cx-=left;r.cy-=top;r.x=r.cx-(r.w-1)/2;r.y=r.cy-(r.h-1)/2;
   });
   const width=Math.max(...rooms.map(r=>r.x+r.w))+margin,height=Math.max(...rooms.map(r=>r.y+r.h))+margin;
-  dungeon.levels.push({...(riverBank?{riverBank}:{}),...(rift?{rift}:{}),planForm:formFor(dungeon.settings,dungeon.settings.theme==='tower'?0:index).name,...(dense?{compact:true}:{}),id:'level-'+index,index,name:['Upper','Lower','Deep'][index]+(theme.natural?' Hollows':' Halls'),width,height});
+  dungeon.levels.push({...(riverBank?{riverBank}:{}),...(rift?{rift}:{}),planForm:formFor(dungeon.settings,dungeon.settings.theme==='tower'||isPremises(dungeon.settings)?0:index).name,...(dense?{compact:true}:{}),id:'level-'+index,index,name:['Upper','Lower','Deep'][index]+(theme.natural?' Hollows':' Halls'),width,height});
+  if(isPremises(dungeon.settings)){
+    dungeon.levels[index].partitioned=true;
+  }
+  const title=floorName(dungeon.settings,index);
+  if(title)dungeon.levels[index].name=title;
   if(rooms.some(r=>r.structure==='keep')){
     dungeon.levels[index].keepShape=keepOutline(dungeon.settings);
   }
@@ -151,10 +175,10 @@ function buildLevel(dungeon,index,count,offset) {
   }
   const used=new Set(selected.map(({a,b})=>[a.id,b.id].sort().join('/')));
   const target=Math.round(count*({simple:.1,branching:.22,labyrinth:.4}[dungeon.settings.complexity]));
-  if(site!=='tower')for(const pair of pairs){if(selected.length>=count-1+target)break;if(!used.has([pair.a.id,pair.b.id].sort().join('/')))selected.push({...pair,required:false});}
+  if(site!=='tower'&&!isPremises(dungeon.settings))for(const pair of pairs){if(selected.length>=count-1+target)break;if(!used.has([pair.a.id,pair.b.id].sort().join('/')))selected.push({...pair,required:false});}
   for(const [i,pair] of selected.entries()){
     const kind=town||pair.required||pair.arcade?'passage':(i%3===0&&dungeon.settings.secrets?'secret':i%3===1&&dungeon.settings.locks?'locked':'shortcut');
-    dungeon.connections.push({id:`passage-${index}-${i}`,a:pair.a.id,b:pair.b.id,level:index,kind,...(pair.arcade?{arcade:true}:{}),...(pair.avenue?{avenue:true}:{}),...(enclosure?{outdoor:true}:{}),required:pair.required,
+    dungeon.connections.push({id:`passage-${index}-${i}`,a:pair.a.id,b:pair.b.id,level:index,kind,...(pair.arcade?{arcade:true}:{}),...(pair.avenue?{avenue:true}:{}),...(enclosure||pair.stableLane?{outdoor:true}:{}),required:pair.required,
       benefit:town?(pair.avenue?'Main street between the gate and the market.':pair.required?'Local street connecting neighbouring plots.':'A side lane offers another way around the block.'):pair.arcade?'Covered cloister walk between adjoining wings.':enclosure&&kind==='passage'?'Open yard. Tracks and sight lines connect the buildings.':kind==='secret'?'Concealed approach: bypass the defended main route.':kind==='locked'?'Quiet route: obtain a key or negotiate access.':kind==='shortcut'?'Fast route: exposed to patrols, but shortens the return journey.':'Broad approach: readable landmarks and signs of regular use.'});
   }
   if(index===0){
@@ -172,6 +196,10 @@ function buildLevel(dungeon,index,count,offset) {
     const service=candidates.slice().reverse().sort((a,b)=>b.cx+access(b)-a.cx-access(a))[0];
     const north=rooms.filter(r=>r!==service&&candidates.includes(r)).sort((a,b)=>a.y-access(a)-b.y+access(b))[0];
     const choices=[main,service,north];
+    if(isPremises(dungeon.settings)){
+      choices[1]=candidates.slice().sort((a,b)=>b.cx-a.cx||Math.abs(a.cy-main.cy)-Math.abs(b.cy-main.cy))[0];
+      choices[2]=rooms.filter(r=>r!==main&&r!==choices[1]).sort((a,b)=>a.y-b.y||a.cx-b.cx)[0];
+    }
     for(const room of choices.slice(0,dungeon.settings.entrances))dungeon.entrances.push({roomId:room.id});
   }
   return streets?.(dungeon.levels[index]);
@@ -195,14 +223,14 @@ function routeLevel(dungeon,level,streets){
     const blocked=level.compact
       ?new Set([...owners].filter(([,id])=>id!==c.a&&id!==c.b).map(([p])=>p))
       :new Set([...halos].filter(([,ids])=>[...ids].some(id=>id!==pair.a.id&&id!==pair.b.id)).map(([id])=>id));
-    spanRoute(level,[pair.a.cx,pair.a.cy],[pair.b.cx,pair.b.cy],blocked,c,dungeon.settings.theme);
+    spanRoute(level,[pair.a.cx,pair.a.cy],[pair.b.cx,pair.b.cy],blocked,c,dungeon.settings.theme,dungeon.settings.bridgeStyle);
     const stream=rng(dungeon.seed+'/passage/'+index+'/'+i);
     const mode=dungeon.settings.passages;
     const plannedAxis=pair.required&&pair.a.plannedRole!==undefined&&pair.b.plannedRole!==undefined;
     const curved=mode==='winding'||(mode==='mixed'&&form!=='fracture'&&
       (form==='braid'||(stream()<style.bends&&(!plannedAxis||theme.natural))));
     const arc=curved&&!c.arcade?{amplitude:(stream()<.5?-1:1)*(1.2+stream()*2.9),waves:stream()<.28?2:1}:null;
-    const shared=level.drum?sharedPath(pair.a,pair.b,owners):null;
+    const shared=level.drum||level.partitioned?sharedPath(pair.a,pair.b,owners):null;
     const path=dungeon.settings.theme==='settlement'?streetPath(level,pair.a,pair.b,[pair.b.cx,pair.b.cy],blocked,existing,arc,streets):
       shared??route([pair.a.cx,pair.a.cy],[pair.b.cx,pair.b.cy],width,height,blocked,existing,arc);
     const doors=[];
@@ -217,7 +245,15 @@ function routeLevel(dungeon,level,streets){
       c.required?(roll<.48?1:roll<.84?2:3):(roll<.8?1:2);
     Object.assign(c,{path,doors});
     const haulage=dungeon.settings.theme==='mine'&&c.kind!=='secret';
-    widen(dungeon,c,shared?1:level.drum||haulage?3:breadth,owners);
+    const arch=level.partitioned&&!index&&dungeon.settings.theme==='inn'&&
+      [pair.a,pair.b].every(r=>r.plannedRole<=1);
+    if(arch)c.doorEnds={a:false,b:false};
+    const stableLane=c.outdoor&&dungeon.settings.theme==='inn';
+    if(stableLane){
+      c.benefit='A cart path leads across the yard to the stables.';
+      c.doorCounts={a:1,b:1};
+    }
+    widen(dungeon,c,stableLane?2:arch?3:shared?1:level.drum||haulage?3:breadth,owners);
     for(const p of path)if(!owners.has(key(...p)))existing.add(key(...p));
   }
   if(enclosure==='curtain'&&dungeon.settings.theme!=='settlement'){
@@ -273,11 +309,15 @@ function routeLevel(dungeon,level,streets){
       spanRoute(level,[room.cx,room.cy],end,blocked);
       const path=dungeon.settings.theme==='settlement'?streetPath(level,room,null,end,blocked,existing,null,streets):
         route([room.cx,room.cy],end,width,height,blocked,existing);
-      const x=i===1?width-inset:inset,extra=enclosure&&i===0?1:0;
+      const {entranceStyle,theme:location}=dungeon.settings;
+      const grand=['castle','palace','temple','fortress','monastery','dragon'].includes(location);
+      const span=i?1:entranceStyle==='narrow'?1:entranceStyle==='grand'?5:
+        entranceStyle==='open'?3:grand?5:enclosure||theme.natural||['inn','mine','tower','foundry'].includes(location)?3:1;
+      const x=i===1?width-inset:inset,extra=(span-1)/2;
       const opening=i===2?[[end[0],inset],[end[0]+1,inset]]:[[x,end[1]-extra],[x,end[1]+1+extra]];
       Object.assign(dungeon.entrances[i],{id:`entrance-${i}`,roomId:room.id,level:index,path,opening,name:(enclosure?['Main gate','Postern','Side gate']:theme.natural?['Cave mouth','Side fissure','Upper sinkhole']:['Main entrance','Service entrance','Side entrance'])[i]});
       const entry=dungeon.entrances[i];
-      widen(dungeon,entry,streets?i===0?3:2:dungeon.settings.theme==='mine'?3:i===0?(enclosure?3:2):1,owners);
+      widen(dungeon,entry,i?(streets?2:location==='mine'?3:1):span,owners);
       if(!enclosure)entry.name+=' — '+approachPlan(dungeon,entry).name;
     }
   }
@@ -292,7 +332,7 @@ function buildAdventure(dungeon) {
   for(const room of rooms) room.factionId=dungeon.factions.find(f=>f.territory.includes(room.id))?.id??null;
   dungeon.revelations=dungeon.settings.clues?[{id:'truth-1',text:theme.truth,essential:true}]:[];
   const witnesses=random.shuffle(rooms).slice(0,3);
-  dungeon.clues=dungeon.settings.clues?witnesses.map((room,i)=>({id:`clue-${i}`,roomId:room.id,revelationId:'truth-1',medium:['Inscription','Physical evidence','Witness testimony'][i],text:(theme.evidence??evidence[dungeon.settings.theme])[i],checkRequired:false})):[];
+  dungeon.clues=dungeon.settings.clues?witnesses.map((room,i)=>({id:`clue-${i}`,roomId:room.id,revelationId:'truth-1',medium:['Inscription','Physical evidence','Witness testimony'][i],text:theme.evidence[i],checkRequired:false})):[];
   dungeon.environment={id:'waterworks',name:'The old waterworks',state:dungeon.settings.condition==='flooded'?'high':'low',controlRoomId:rooms.find(r=>/pump|sluice|cistern|reservoir|well|underground pool/i.test(r.purpose))?.id??rooms.find(r=>theme.rooms[r.templateIndex][1]==='infrastructure')?.id??rooms.at(-1).id,affectedRoomIds:[]};
   updateFloodRooms(dungeon);
   dungeon.turn=0;dungeon.events=[];
@@ -316,7 +356,7 @@ function siteName(site,names,random){
     catacomb:['# Catacombs','Beneath #'],library:['# Archives','The Codex of #'],
     tower:['# Tower','The Spire of #'],alchemy:['# Laboratory','The Glassworks at #'],
     mine:['# Mines','# Deep'],foundry:['# Ironworks','# Foundry'],
-    sewer:['The Drains of #','# Culverts'],brewery:['# Brewery','The Cellars at #'],
+    sewer:['The Drains of #','# Culverts'],cellars:['# Vaults','The Cellars at #'],
     hideout:['# Landing','The Den at #'],inn:['The # Arms','# Lodge'],
     glacier:['# Icefall','The Ice of #'],basalt:['# Caldera','The Fires of #'],tide:['# Reef','The Teeth of #'],
     dragon:['The Wyrm of #','# Hoard'],spider:['The Webs of #','# Weaver Nest'],troll:['The Trolls of #','# Den'],
@@ -331,9 +371,8 @@ function siteName(site,names,random){
 // Measure the quickest public approach from any entrance. Passage costs
 // use routed squares, so a winding tunnel counts more than a short door.
 function placeHoard(d){
-  const templates=THEMES.dragon.rooms;
-  const vault=templates.findIndex(([name])=>name==='Hoard Vault');
-  const landing=templates.findIndex(([name])=>name==='Sleeping Ledge');
+  const vault=roomIndex('dragon','Hoard Vault');
+  const landing=roomIndex('dragon','Sleeping Ledge');
   const cost=new Map(d.rooms.map(r=>[r.id,Infinity]));
   const pending=new Set(cost.keys());
   for(const e of d.entrances)cost.set(e.roomId,0);
@@ -365,6 +404,16 @@ export function generateDungeon(input={}) {
   const streets=[];
   for(let i=0;i<floors;i++){const count=Math.floor(settings.rooms/floors)+(i<settings.rooms%floors?1:0);streets.push(buildLevel(dungeon,i,count,offset));offset+=count;}
   if(settings.theme==='tower')alignSpire(dungeon);
+  if(isPremises(settings)){
+    const origins=dungeon.levels.map(l=>dungeon.rooms.find(r=>r.level===l.index&&r.plannedRole===0));
+    const y=Math.max(...origins.map(r=>r.cy)),height=y+Math.max(...dungeon.levels.map(l=>l.height-origins[l.index].cy));
+    const width=Math.max(...dungeon.levels.map(l=>l.width));
+    for(const l of dungeon.levels){
+      const dx=origins[0].cx-origins[l.index].cx,dy=y-origins[l.index].cy;
+      for(const r of dungeon.rooms.filter(r=>r.level===l.index)){r.x+=dx;r.cx+=dx;r.y+=dy;r.cy+=dy;}
+      Object.assign(l,{width,height});
+    }
+  }
   for(let l=0;l<floors-1;l++){
     const upper=dungeon.rooms.filter(r=>r.level===l),lower=dungeon.rooms.filter(r=>r.level===l+1);
     const tower=settings.theme==='tower';
@@ -374,7 +423,12 @@ export function generateDungeon(input={}) {
     const secondary=lower.filter(r=>r!==arrival).at(-2);
     const back=upper.at(-2);
     const landings=[[departure,arrival]];
-    if(!tower)landings.push([back,secondary]);
+    if(isPremises(settings)){
+      const roles=settings.theme==='inn'?[0,3]:[0,4];
+      for(const [i,role] of roles.entries()){
+        landings[i]=[upper.find(r=>r.plannedRole===role),lower.find(r=>r.plannedRole===role)];
+      }
+    }else if(!tower)landings.push([back,secondary]);
     for(const [i,[a,b]] of landings.entries()){
       dungeon.connections.push({id:`stairs-${l}-${i}`,a:a.id,b:b.id,kind:'stairs',required:true,
         benefit:i===0?'Broad public stair.':'Secondary maintenance stair: an alternative vertical approach.'});
@@ -384,19 +438,27 @@ export function generateDungeon(input={}) {
     dungeon.name=townName(settings);
     assignTown(dungeon);
   }else if(settings.theme==='tower')assignSpire(dungeon);
-  else assignPurposes(dungeon);
+  else if(!isPremises(settings))assignPurposes(dungeon);
   for(const level of dungeon.levels)routeLevel(dungeon,level,streets[level.index]);
   if(settings.theme==='settlement')stackTown(dungeon);
   else if(settings.floorPlan==='stacked')stackSite(dungeon);
-  if(settings.theme==='dragon')placeHoard(dungeon);
+
   // Assign the first key by the actual opening, after all routes are
   // carved. Do not change IDs, seeded layout order or graph references.
   const west=dungeon.entrances.reduce((a,b)=>b.opening[0][0]<a.opening[0][0]?b:a);
   const arrival=dungeon.rooms.find(r=>r.id===west.roomId);
   dungeon.rooms[0].number=arrival.number;
   arrival.number=1;
+  routeStairs(dungeon);
+  for(const loft of dungeon.rooms.filter(r=>r.structure==='hayloft')){
+    const below=dungeon.rooms.find(r=>r.level===loft.level-1&&['stable','hayloft'].includes(r.structure));
+    if(below)dungeon.connections.push({id:'loft-'+loft.id,kind:'stairs',access:'ladder',required:true,
+      a:below.id,b:loft.id,benefit:'A timber ladder inside the stable block leads to the hayloft.'});
+  }
+  if(settings.theme==='dragon')placeHoard(dungeon);
   buildAdventure(dungeon);
-  for(const room of dungeon.rooms)populateRoom(dungeon,room);
+  const stairs=stairPlan(dungeon);
+  for(const room of dungeon.rooms)populateRoom(dungeon,room,0,stairs);
   placeLandmarks(dungeon);
   dungeon.validation=validateDungeon(dungeon);return dungeon;
 }
@@ -422,7 +484,8 @@ export function applyCondition(dungeon,condition){
     if(entry.era==='Rupture')entry.event=state.detail+' '+THEMES[dungeon.settings.theme].truth;
     if(entry.era==='Present day'&&!dungeon.settings.factions)entry.event=state.sensory;
   }
-  for(const room of dungeon.rooms)if(!room.locked)populateRoom(dungeon,room,room.revision);
+  const landings=stairPlan(dungeon);
+  for(const room of dungeon.rooms)if(!room.locked)populateRoom(dungeon,room,room.revision,landings);
   dungeon.validation=validateDungeon(dungeon);
   return true;
 }
@@ -488,7 +551,7 @@ export function editRoom(model,id,change){
     }
     if(r.cells.some(p=>nearRift(floor,p)))throw new Error('Leave the channel open. Try a smaller room.');
     const near=new Set(),owners=new Map();
-    for(const p of r.cells)for(const q of floor.drum?[p]:[p,...neighbors(...p)])near.add(key(...q));
+    for(const p of r.cells)for(const q of floor.drum||floor.partitioned?[p]:[p,...neighbors(...p)])near.add(key(...q));
     for(const room of d.rooms.filter(room=>room.level===r.level))for(const p of room.cells){
       if(room!==r&&near.has(key(...p)))throw new Error('Too close to room '+room.number+'. Reduce the width or height.');
       owners.set(key(...p),room.id);

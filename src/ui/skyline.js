@@ -1,4 +1,4 @@
-import {wilderness} from '../content/wilderness.js';
+import {siteFor} from '../content/catalog.js';
 import {rng} from '../core/random.js';
 
 // Tiny woodcut in the site picker. Use a dedicated seed so the silhouette
@@ -16,7 +16,7 @@ export function skyline(theme){
       ${repeat(3,i=>`<path stroke="${light}" stroke-width="1.55" d="M3 ${6+i*10}v4m4-4v4"/>`)}
       ${repeat(7,i=>`<path stroke="${mid}" d="M${w*.65} ${5+i*4}h${w*.29}"/>`)}</g>`;
   }
-  const cave=wilderness[theme]||['caves','cavern','mine','hideout','fortress','sewer'].includes(theme);
+  const cave=siteFor(theme)?.wild||['caves','cavern','mine','hideout','fortress','sewer'].includes(theme);
   const high=['tower','temple','library','monastery','palace','cult'].includes(theme);
   const built=cave?`<path fill="${dark}" d="M115 96 165 64 181 61 185 40 200 47 219 18 233 39 240 36 267 63 291 41V96Z"/>
     <path stroke="${light}" fill="none" d="M156 72 181 61 185 40 199 48 219 18 214 44 207 49 204 64M226 39l14 16 12 7M194 47l-6 15-10 4M199 66l-9 12M213 51l4-8 4-3"/>

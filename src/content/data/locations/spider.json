@@ -1,0 +1,171 @@
+{
+  "id": "spider",
+  "name": "Giant spider nest",
+  "group": "Monster dens",
+  "profile": "wild",
+  "natural": true,
+  "names": ["The Silk Descent", "The Pale Loom"],
+  "resource": "the silver silk",
+  "factions": ["Thread Cutters", "Silk Priests"],
+  "truth": "The spiders are weaving a map of tunnels that do not yet exist.",
+  "evidence": ["A chart marks a gallery through solid rock.", "A strand ends in a fresh crack.", "A surveyor saw a mapped passage open overnight."],
+  "environment": {"groups":["Dens"],"environments":["Lairs"],"exterior":false,"river":"underground"},
+  "lighting": {"phase":"ambient","type":"spores"},
+  "architecture": {
+    "plan": "wild",
+    "floor": "earth",
+    "wall": "rock",
+    "alignment": 0.13,
+    "spread": 7,
+    "bends": 0.95,
+    "bias": 0.41,
+    "hint": "Silken trip lines converge at the mother’s web beside a cocoon larder",
+    "walls": ["rock", "brick", "ashlar"],
+    "floors": ["earth", "slate", "flags"]
+  },
+  "layouts": [
+    {
+      "name": "Silk funnel",
+      "style": "branch"
+    },
+    {
+      "name": "Brood clusters",
+      "style": "cluster"
+    },
+    {
+      "name": "Web labyrinth",
+      "style": "braid"
+    }
+  ],
+  "wild": true,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Snare Mouth",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["web", "silk", "rock"]
+    },
+    {
+      "slot": 1,
+      "name": "Mother Web",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["spinner", "web", "silk"]
+    },
+    {
+      "slot": 2,
+      "name": "Tripline Passage",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["silk", "web"]
+    },
+    {
+      "slot": 3,
+      "name": "Hanging Larder",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["cocoon", "silk", "skull"]
+    },
+    {
+      "slot": 4,
+      "name": "Brood Cradle",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["silkbag", "web"]
+    },
+    {
+      "slot": 5,
+      "name": "Moult Heap",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["carapace", "silk"]
+    },
+    {
+      "slot": 6,
+      "name": "Spinner Gallery",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["spinner", "silk"]
+    },
+    {
+      "slot": 7,
+      "name": "Bone Drop",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["ribs", "bones", "web"]
+    },
+    {
+      "slot": 8,
+      "name": "Silk Pocket",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["silkbag", "silk"]
+    },
+    {
+      "slot": 9,
+      "name": "Prey Cache",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["cocoon", "web"]
+    },
+    {
+      "slot": 10,
+      "name": "Silk Bridge",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["silk", "rock"]
+    },
+    {
+      "slot": 11,
+      "name": "Discarded Shells",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["carapace", "web"]
+    },
+    {
+      "slot": 12,
+      "name": "Wrapping Alcove",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["cocoon", "silk"]
+    },
+    {
+      "slot": 13,
+      "name": "Snare Gallery",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["web", "bones"]
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Hanging Larder",
+      "motif": "bundles",
+      "name": "Silk suspension lines",
+      "action": "Test the slackest line",
+      "effect": "A tiny vibration answers from a wrapped bundle."
+    },
+    {
+      "room": "Brood Cradle",
+      "motif": "caps",
+      "name": "Silk cradles",
+      "action": "Inspect the fibres",
+      "effect": "Fine anchor threads carry every movement towards the main web."
+    }
+  ]
+}

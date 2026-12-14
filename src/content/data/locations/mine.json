@@ -1,0 +1,254 @@
+{
+  "id": "mine",
+  "name": "Mine",
+  "group": "Industry & infrastructure",
+  "profile": "vein",
+  "natural": false,
+  "names": ["Duskvein", "The Salt Descent"],
+  "resource": "the last rich seam",
+  "factions": ["Pit Crews", "Assay Office"],
+  "truth": "The foreman buried a working crew to conceal a second vein.",
+  "evidence": ["The last shift never signed out.", "Fresh mortar plugs a productive tunnel.", "A survivor heard picks beyond the seal."],
+  "environment": {"groups":["Trades"],"environments":["Underground"],"exterior":false,"river":"none"},
+  "lighting": {"phase":"work","type":"lantern"},
+  "architecture": {
+    "plan": "vein",
+    "floor": "gravel",
+    "wall": "rock",
+    "alignment": 0.26,
+    "spread": 11,
+    "bends": 0.8,
+    "bias": 0.28,
+    "hint": "Ore haulage line with working faces and service shafts"
+  },
+  "layouts": [
+    {
+      "name": "Haulage drift",
+      "style": "axis",
+      "changes": [
+        {
+          "role": 4,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 10,
+          "parent": 4,
+          "sides": "E"
+        },
+        {
+          "role": 13,
+          "parent": 1,
+          "sides": "N"
+        }
+      ]
+    },
+    {
+      "name": "Crosscut workings",
+      "style": "comb",
+      "changes": [
+        {
+          "role": 4,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 7,
+          "parent": 3,
+          "sides": "S"
+        },
+        {
+          "role": 10,
+          "parent": 1,
+          "sides": "S"
+        },
+        {
+          "role": 13,
+          "parent": 1,
+          "sides": "N"
+        }
+      ]
+    },
+    {
+      "name": "Vein following",
+      "style": "branch",
+      "changes": [
+        {
+          "role": 2,
+          "parent": 3,
+          "sides": "N"
+        },
+        {
+          "role": 1,
+          "parent": 2,
+          "sides": "E"
+        },
+        {
+          "role": 4,
+          "parent": 1,
+          "sides": "N"
+        },
+        {
+          "role": 5,
+          "parent": 3,
+          "sides": "S"
+        },
+        {
+          "role": 10,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 13,
+          "parent": 10,
+          "sides": "S"
+        }
+      ]
+    }
+  ],
+  "repeat": ["Extraction Face", "Tool Store", "Vent Shaft", "Ore Sorting Floor"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Shift Office",
+      "zone": "defense",
+      "assets": [],
+      "base": "Guard Hall",
+      "recipe": "Guard Hall",
+      "station": ["lantern", "ledger"]
+    },
+    {
+      "slot": 1,
+      "name": "Extraction Face",
+      "zone": "resource",
+      "assets": [],
+      "base": "Crystal Hollow",
+      "recipe": "Extraction Face",
+      "station": ["lantern", "winch"]
+    },
+    {
+      "slot": 2,
+      "name": "Ore Sorting Floor",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Ore Sorting Floor",
+      "station": ["scalespan", "mallet"]
+    },
+    {
+      "slot": 3,
+      "name": "Haulage Station",
+      "zone": "storage",
+      "assets": [],
+      "base": "Provision Store",
+      "recipe": "Provision Store",
+      "station": ["winch", "handcart"]
+    },
+    {
+      "slot": 4,
+      "name": "Pump Room",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Pump Room",
+      "recipe": "Pump Room"
+    },
+    {
+      "slot": 5,
+      "name": "Tool Store",
+      "zone": "defense",
+      "assets": [],
+      "base": "Armory",
+      "recipe": "Armory"
+    },
+    {
+      "slot": 6,
+      "name": "Assay Office",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium",
+      "station": ["scalespan", "lantern"]
+    },
+    {
+      "slot": 7,
+      "name": "Smelter",
+      "zone": "industry",
+      "assets": [],
+      "base": "Forge",
+      "recipe": "Forge"
+    },
+    {
+      "slot": 8,
+      "name": "Bunkhouse",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Barracks",
+      "recipe": "Barracks"
+    },
+    {
+      "slot": 9,
+      "name": "Mess Hall",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Refectory",
+      "recipe": "Refectory"
+    },
+    {
+      "slot": 10,
+      "name": "Dripstone Hollow",
+      "zone": "growth",
+      "assets": [],
+      "base": "Dripstone Hollow",
+      "recipe": "Dripstone Hollow"
+    },
+    {
+      "slot": 11,
+      "name": "Ore Vault",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury"
+    },
+    {
+      "slot": 12,
+      "name": "Infirmary",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Infirmary",
+      "recipe": "Infirmary"
+    },
+    {
+      "slot": 13,
+      "name": "Vent Shaft",
+      "zone": "authority",
+      "assets": [],
+      "base": "Echo Chamber",
+      "recipe": "Echo Chamber",
+      "station": ["grate"]
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Extraction Face",
+      "motif": "vein",
+      "name": "Exposed ore seam",
+      "action": "Follow the glittering seam",
+      "effect": "A prospector’s tally marks the point where the seam branches."
+    },
+    {
+      "room": "Haulage Station",
+      "motif": "turntable",
+      "name": "Ore cart turntable",
+      "action": "Pull the locking pin",
+      "effect": "The stone disk turns freely enough to redirect a loaded cart."
+    },
+    {
+      "room": "Ore Sorting Floor",
+      "motif": "sieves",
+      "name": "Grading screens",
+      "action": "Lift the finest mesh",
+      "effect": "Gold grains have settled under a loose corner."
+    }
+  ]
+}

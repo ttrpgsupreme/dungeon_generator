@@ -1,17 +1,8 @@
+import {drawBridges} from './bridges.js';
 import {rng} from '../core/random.js';
 
-// Keep the whole bend inside the strip reserved by the floor planner.
-export function riverCourse(d,level){
-  const outside=!!level.riverBank,axis=outside?0:level.rift.axis;
-  const at=outside?9.5:level.rift.at+.5;
-  const rand=rng(d.seed+'/meander/'+level.index);
-  const phase=rand()*6.28,period=5.4+rand()*3.6,phase2=rand()*6.28;
-  const center=t=>at+3.6*Math.sin(t/period+phase)+1.06*Math.cos(t/3.65+phase2);
-  const radius=t=>1.94+.39*Math.sin(t/3.7+phase2)+.26*Math.sin(t/1.96+phase);
-  const point=(t,u=0)=>axis?[t,center(t)+u]:[center(t)+u,t];
-  return {point,radius,center,length:axis?level.width:level.height,axis};
-}
-
+import {riverCourse} from '../core/crossings.js';
+export {riverCourse};
 export function drawRiver(ctx,d,level,p,mono){
   const {point,radius,length,center}=riverCourse(d,level);
   const rand=rng(d.seed+'/river-art/'+level.index);
@@ -51,22 +42,6 @@ export function drawRiver(ctx,d,level,p,mono){
       for(let j=-1;j<=1;j++)line([[x,y],[x+j*.24,y-.42],[x+j*.37,y-.64+rand()*.23]],ink,.05);
     }
   }
-  if(level.riverBank){
-    const e=d.entrances[0],y=(e.opening[0][1]+e.opening[1][1])/2;
-    const x=center(y),half=radius(y)+2.1;
-    ctx.translate(x,y);
-    for(let i=0,n=Math.ceil(half*4);i<n;i++){
-      const u=-half+i*2*half/n,v=u+2*half/n;
-      line([[u,-1.35],[v,-1.35],[v,1.35],[u,1.35]],p.ink,.054,mono?p.floor:i%3?'#c7a675':'#d4b785');
-      line([[u+.14,-.94],[u+.21,.64]],p.ink,.028);
-    }
-    for(const side of [-1,1]){
-      line([[-half,side*1.23],[half,side*1.23]],p.ink,.15);
-      for(const u of [-half,0,half]){
-        ctx.beginPath();ctx.arc(u,side*1.23,.17,0,Math.PI*2);
-        ctx.fillStyle=p.floor;ctx.fill();ctx.lineWidth=.08;ctx.stroke();
-      }
-    }
-  }
+  if(level.riverBank)drawBridges(ctx,d,level,riverCourse(d,level),p,mono);
   ctx.restore();
 }

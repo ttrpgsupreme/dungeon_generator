@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {detailMasks,fitInteriorProps} from '../src/illustration/renderer.js';
+import {stairPlan} from '../src/core/stairs.js';
 import {roomKeys} from '../src/illustration/room-keys.js';
 
 test('floor cutouts cover rotated furniture and separate intersecting holes',()=>{
@@ -25,6 +26,11 @@ test('stair key leaves space for both stairs and the door lock',()=>{
   const room={id:'a',level:0,cx:3,cy:3,cells};
   const connections=[{a:'a',b:'b',kind:'stairs'},{a:'a',b:'c',doors:[{a:[3,0],b:[4,0]}]}];
   const [key]=roomKeys({rooms:[room],connections},0);
-  assert.ok(Math.hypot(key.x-3.5,key.y-3.5)>=key.limit+.9);
+  const [flight]=stairPlan({rooms:[room],connections}).get(room.id);
+  assert.equal(flight.cells.length,2);
+  for(const [x,y] of flight.cells){
+    assert.ok(x===0||x===6||y===0||y===6);
+    assert.ok(Math.hypot(key.x-x-.5,key.y-y-.5)>=key.limit+.6);
+  }
   assert.ok(Math.hypot(key.x-3.5,key.y)>=key.limit+.46);
 });

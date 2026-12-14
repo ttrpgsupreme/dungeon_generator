@@ -1,0 +1,208 @@
+{
+  "id": "cellars",
+  "name": "Cellars",
+  "group": "Settlements & hideouts",
+  "profile": "ordered",
+  "natural": false,
+  "names": ["The Salt Vaults", "The Lower Stores"],
+  "resource": "the bonded goods",
+  "factions": ["Cellarers", "Barrel Runners"],
+  "truth": "A false inventory hides a second trade in stolen goods.",
+  "evidence": ["A receipt lists a locked bay twice.", "The chalk tallies omit every seventh cask.", "The porter watched the same cart unload twice."],
+  "environment": {
+    "groups": ["Trades"],
+    "environments": ["Underground"],
+    "exterior": false,
+    "river": "none"
+  },
+  "architecture": {
+    "plan": "compact",
+    "floor": "flags",
+    "wall": "rubble",
+    "alignment": 1,
+    "spread": 3,
+    "bends": 0,
+    "bias": -0.6,
+    "hint": "Street stair, vaulted storage bays and side stores"
+  },
+  "layouts": [
+    {
+      "name": "Merchant undercroft",
+      "style": "merchant"
+    },
+    {
+      "name": "Paired vaults",
+      "style": "parallel"
+    },
+    {
+      "name": "Household stores",
+      "style": "household"
+    }
+  ],
+  "repeat": ["Root Store", "Salt Store", "Packing Room", "Dry Store", "Barrel Store", "Cask Gallery", "Aging Hall"],
+  "wild": false,
+  "rooms": [
+    {
+      "name": "Cellar Steps",
+      "recipe": "Cellar Steps",
+      "zone": "storage",
+      "assets": [],
+      "station": ["handcart", "rope"],
+      "slot": 0
+    },
+    {
+      "name": "Vaulted Undercroft",
+      "recipe": "Vault Bays",
+      "zone": "storage",
+      "assets": [],
+      "slot": 1
+    },
+    {
+      "name": "Wine Vault",
+      "recipe": "Cask Rack",
+      "zone": "storage",
+      "assets": [],
+      "station": ["pitcher"],
+      "slot": 2
+    },
+    {
+      "name": "Cooper Store",
+      "recipe": "Workshop",
+      "zone": "storage",
+      "assets": [],
+      "station": ["hoops", "mallet"],
+      "slot": 3
+    },
+    {
+      "name": "Grain Store",
+      "recipe": "Dry Goods",
+      "zone": "storage",
+      "assets": [],
+      "station": ["malt", "paddle"],
+      "slot": 4
+    },
+    {
+      "name": "Bottle Store",
+      "recipe": "Pantry",
+      "zone": "storage",
+      "assets": [],
+      "station": ["tankards"],
+      "slot": 5
+    },
+    {
+      "name": "Cold Cellar",
+      "recipe": "Cask Rack",
+      "zone": "storage",
+      "assets": [],
+      "slot": 6
+    },
+    {
+      "name": "Cistern",
+      "recipe": "Cistern",
+      "zone": "storage",
+      "assets": [],
+      "slot": 7
+    },
+    {
+      "name": "Pump Room",
+      "recipe": "Pump Room",
+      "zone": "storage",
+      "assets": [],
+      "slot": 8
+    },
+    {
+      "name": "Salt Store",
+      "recipe": "Dry Goods",
+      "zone": "storage",
+      "assets": [],
+      "slot": 9
+    },
+    {
+      "name": "Porter Room",
+      "recipe": "Parlour",
+      "zone": "storage",
+      "assets": [],
+      "slot": 10
+    },
+    {
+      "name": "Tally Room",
+      "recipe": "Scriptorium",
+      "zone": "storage",
+      "assets": [],
+      "slot": 11
+    },
+    {
+      "name": "Root Store",
+      "recipe": "Pantry",
+      "zone": "storage",
+      "assets": [],
+      "slot": 12
+    },
+    {
+      "name": "Reserve Vault",
+      "recipe": "Treasury",
+      "zone": "storage",
+      "assets": [],
+      "slot": 13
+    },
+    {
+      "name": "Barrel Store",
+      "recipe": "Cask Rack",
+      "zone": "storage",
+      "assets": [],
+      "slot": 14
+    },
+    {
+      "name": "Cask Gallery",
+      "recipe": "Cask Rack",
+      "zone": "storage",
+      "assets": [],
+      "slot": 15
+    },
+    {
+      "name": "Packing Room",
+      "recipe": "Workshop",
+      "zone": "storage",
+      "assets": [],
+      "slot": 16
+    },
+    {
+      "name": "Dry Store",
+      "recipe": "Dry Goods",
+      "zone": "storage",
+      "assets": [],
+      "slot": 17
+    },
+    {
+      "name": "Aging Hall",
+      "recipe": "Cask Rack",
+      "zone": "storage",
+      "assets": [],
+      "slot": 18
+    },
+    {
+      "name": "Storage Aisle",
+      "recipe": "Gallery",
+      "zone": "storage",
+      "assets": [],
+      "slot": 19
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Vaulted Undercroft",
+      "motif": "boards",
+      "name": "Oak skids",
+      "action": "Slide the runners aside",
+      "effect": "A chalk arrow points to the bay with the false inventory."
+    },
+    {
+      "room": "Wine Vault",
+      "motif": "hatch",
+      "name": "Cask hoist",
+      "action": "Release the brake",
+      "effect": "A hidden pallet rises carrying an unmarked cask."
+    }
+  ],
+  "program": ["Cellar Steps", "Vaulted Undercroft", "Wine Vault", "Cold Cellar", "Grain Store", "Cooper Store", "Bottle Store", "Tally Room", "Reserve Vault"]
+}

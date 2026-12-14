@@ -104,6 +104,7 @@ export function ramparts(d,level,plan=keepPlan(d,level)){
   for(const [i,b] of ring.entries()){
     const a=ring.at(i-1);
     const gate=gates.find(g=>g.includes(a)&&g.includes(b));
+    if(gate===gates[0]&&gate&&d.settings.entranceStyle==='open')continue;
     walls.push({a,b,door:gate?1:0,perimeter:true});
   }
   return {ring,walls,towers};

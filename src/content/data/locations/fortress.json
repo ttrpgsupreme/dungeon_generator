@@ -1,0 +1,254 @@
+{
+  "id": "fortress",
+  "name": "Dwarven hold",
+  "material": "dressed granite",
+  "names": ["Karrak Understone", "The Iron Threshold", "Hold of the Broken Crown", "Emberdeep Bastion"],
+  "truth": "The final king sabotaged his own defenses; the vault holds the treaty that explains why.",
+  "factions": ["The Iron Remnant", "The Ashpick Company"],
+  "resource": "the last working furnace",
+  "group": "Military & civic",
+  "profile": "keep",
+  "evidence": [
+    "A royal decree orders the gate left open at dusk.",
+    "A treaty tube bears the vault seal and both armies’ colours.",
+    "\"The king traded the hold for safe passage for our children.\""
+  ],
+  "affinities": {"Infirmary": "Barracks"},
+  "environment": {"groups":["Holds"],"environments":["Underground"],"exterior":false,"river":"none"},
+  "architecture": {
+    "plan": "spine",
+    "floor": "granite",
+    "wall": "cyclopean",
+    "alignment": 0.92,
+    "spread": 5,
+    "bends": 0.08,
+    "bias": -0.8,
+    "hint": "Guard hall and military wings leading to the throne and vaults"
+  },
+  "layouts": [
+    {
+      "name": "Axial citadel",
+      "style": "axis",
+      "changes": [
+        {
+          "role": 2,
+          "parent": 5,
+          "sides": "N"
+        },
+        {
+          "role": 3,
+          "parent": 5,
+          "sides": "S"
+        },
+        {
+          "role": 6,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 9,
+          "parent": 3,
+          "sides": "E"
+        }
+      ]
+    },
+    {
+      "name": "Shaft halls",
+      "style": "fan",
+      "changes": [
+        {
+          "role": 1,
+          "parent": 5,
+          "sides": "N"
+        },
+        {
+          "role": 2,
+          "parent": 5,
+          "sides": "E"
+        },
+        {
+          "role": 3,
+          "parent": 5,
+          "sides": "S"
+        },
+        {
+          "role": 4,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 6,
+          "parent": 1,
+          "sides": "N"
+        },
+        {
+          "role": 9,
+          "parent": 3,
+          "sides": "W"
+        }
+      ]
+    },
+    {
+      "name": "Deep vaults",
+      "style": "branch",
+      "changes": [
+        {
+          "role": 1,
+          "parent": 5,
+          "sides": "S"
+        },
+        {
+          "role": 2,
+          "parent": 0,
+          "sides": "N"
+        },
+        {
+          "role": 3,
+          "parent": 5,
+          "sides": "E"
+        },
+        {
+          "role": 6,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 8,
+          "parent": 6,
+          "sides": "E"
+        },
+        {
+          "role": 9,
+          "parent": 2,
+          "sides": "E"
+        }
+      ]
+    }
+  ],
+  "program": ["Guard Hall", "Throne Hall", "Barracks", "Forge", "Armory", "Great Hall", "Treasury", "Pump Room", "Ancestral Vault", "Brewhouse", "Mess Kitchen", "Provision Store", "Infirmary", "Workshop"],
+  "repeat": ["Barracks", "Workshop", "Provision Store", "Armory"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Guard Hall",
+      "zone": "defense",
+      "assets": ["table", "crate"],
+      "recipe": "Guard Hall",
+      "station": ["standard", "hornhelm"]
+    },
+    {
+      "slot": 1,
+      "name": "Barracks",
+      "zone": "domestic",
+      "assets": ["bed", "bed"],
+      "recipe": "Barracks"
+    },
+    {
+      "slot": 2,
+      "name": "Throne Hall",
+      "zone": "authority",
+      "assets": ["throne", "pillar"],
+      "recipe": "Throne Hall",
+      "station": ["crown", "standard"]
+    },
+    {
+      "slot": 3,
+      "name": "Forge",
+      "zone": "industry",
+      "assets": ["forge", "anvil"],
+      "recipe": "Forge",
+      "station": ["bellows", "mould"]
+    },
+    {
+      "slot": 4,
+      "name": "Armory",
+      "zone": "defense",
+      "assets": ["crate", "bookshelf"],
+      "recipe": "Armory"
+    },
+    {
+      "slot": 5,
+      "name": "Great Hall",
+      "zone": "domestic",
+      "assets": ["table", "barrel"],
+      "recipe": "Great Hall"
+    },
+    {
+      "slot": 6,
+      "name": "Treasury",
+      "zone": "storage",
+      "assets": ["chest", "chest"],
+      "recipe": "Treasury"
+    },
+    {
+      "slot": 7,
+      "name": "Ancestral Vault",
+      "zone": "burial",
+      "assets": ["sarcophagus", "statue"],
+      "recipe": "Ancestral Vault"
+    },
+    {
+      "slot": 8,
+      "name": "Brewhouse",
+      "zone": "infrastructure",
+      "assets": ["barrel", "table"],
+      "recipe": "Brewhouse",
+      "station": ["tankards", "malt"]
+    },
+    {
+      "slot": 9,
+      "name": "Pump Room",
+      "zone": "infrastructure",
+      "assets": ["wheel", "anvil"],
+      "recipe": "Pump Room"
+    },
+    {
+      "slot": 10,
+      "name": "Mess Kitchen",
+      "zone": "domestic",
+      "recipe": "Mess Kitchen"
+    },
+    {
+      "slot": 11,
+      "name": "Provision Store",
+      "zone": "storage",
+      "recipe": "Provision Store"
+    },
+    {
+      "slot": 12,
+      "name": "Infirmary",
+      "zone": "domestic",
+      "recipe": "Infirmary"
+    },
+    {
+      "slot": 13,
+      "name": "Workshop",
+      "zone": "industry",
+      "recipe": "Workshop"
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Throne Hall",
+      "motif": "forgeSeal",
+      "name": "Bronze clan seal",
+      "action": "Turn the brass centre plate",
+      "effect": "The teeth mesh with a mechanism beneath the throne."
+    },
+    {
+      "room": "Throne Hall",
+      "motif": "knots",
+      "name": "Oathstone pavement",
+      "action": "Trace the interlocking bands",
+      "effect": "A single unfinished braid marks an oath left unfulfilled."
+    },
+    {
+      "room": "Forge",
+      "motif": "casting",
+      "name": "Ingot channels",
+      "action": "Inspect the worn impressions",
+      "effect": "An unusual mould matches the profile of a lock plate."
+    }
+  ]
+}

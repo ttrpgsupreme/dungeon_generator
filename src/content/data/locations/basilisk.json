@@ -1,0 +1,171 @@
+{
+  "id": "basilisk",
+  "name": "Basilisk grotto",
+  "group": "Monster dens",
+  "profile": "wild",
+  "natural": true,
+  "names": ["The Still Gallery", "Calcite Maw"],
+  "resource": "the polished shield",
+  "factions": ["Stone Cutters", "Mirror Wardens"],
+  "truth": "The statues guard the only spring that can reverse the petrification.",
+  "evidence": ["A stone hand is turning pink.", "A shield reflects a hidden pool.", "A merchant offers silver for a flask of spring water."],
+  "environment": {"groups":["Dens"],"environments":["Lairs"],"exterior":false,"river":"underground"},
+  "lighting": {"phase":"native","type":"frost"},
+  "architecture": {
+    "plan": "wild",
+    "floor": "slate",
+    "wall": "rock",
+    "alignment": 0.13,
+    "spread": 8,
+    "bends": 0.95,
+    "bias": 0.41,
+    "hint": "Fractured slate and fallen masonry surround a gallery of petrified intruders",
+    "walls": ["cyclopean", "rubble", "rock"],
+    "floors": ["slate", "granite", "gravel"]
+  },
+  "layouts": [
+    {
+      "name": "Blind approach",
+      "style": "branch"
+    },
+    {
+      "name": "Petrified gardens",
+      "style": "terrace"
+    },
+    {
+      "name": "Mirror passages",
+      "style": "braid"
+    }
+  ],
+  "wild": true,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Shattered Portal",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["rock", "shields"]
+    },
+    {
+      "slot": 1,
+      "name": "Stone Menagerie",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["statue", "skull"]
+    },
+    {
+      "slot": 2,
+      "name": "Scale Trail",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["scales", "rock"]
+    },
+    {
+      "slot": 3,
+      "name": "Calcite Spring",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["crystal", "reeds"]
+    },
+    {
+      "slot": 4,
+      "name": "Basking Slab",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["scales", "talons"]
+    },
+    {
+      "slot": 5,
+      "name": "Blind Corner",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["statue", "rock"]
+    },
+    {
+      "slot": 6,
+      "name": "Petrified Camp",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["statue", "bedroll"]
+    },
+    {
+      "slot": 7,
+      "name": "Slough Pit",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["scales", "bones"]
+    },
+    {
+      "slot": 8,
+      "name": "Cracked Plinth",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["statue", "geode"]
+    },
+    {
+      "slot": 9,
+      "name": "Mirror Cache",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["shields", "chest"]
+    },
+    {
+      "slot": 10,
+      "name": "Chalk Gallery",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["stalagmite", "rock"]
+    },
+    {
+      "slot": 11,
+      "name": "Feeding Shelf",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["bones", "tusk"]
+    },
+    {
+      "slot": 12,
+      "name": "Stone Nursery",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["scales", "straw"]
+    },
+    {
+      "slot": 13,
+      "name": "Mineral Well",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["geode", "crystal"]
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Stone Menagerie",
+      "motif": "columns",
+      "name": "Petrified procession",
+      "action": "Compare the statues",
+      "effect": "Each stone figure shields its eyes from the same ledge."
+    },
+    {
+      "room": "Calcite Spring",
+      "motif": "fountain",
+      "name": "Calcite basin",
+      "action": "Dip a stone finger",
+      "effect": "A nail turns pink beneath the water."
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import {roomIndex} from '../content/catalog.js';
 import {route} from './geometry.js';
 import {rng,key} from './random.js';
 import {formFor} from '../content/forms.js';
@@ -157,7 +158,7 @@ export function assignTown(d){
   const dist=(a,b)=>Math.hypot(a.cx-b.cx,a.cy-b.cy);
   const free=d.rooms.filter(r=>r!==gate&&r!==market);
   function place(r,name){
-    r.templateIndex=templates.findIndex(t=>t[0]===name);
+    r.templateIndex=roomIndex('settlement',name);
     if(outdoors.has(name))r.structure='court';
   }
   place(gate,'Road Lodge');place(market,'Market Green');
@@ -218,7 +219,12 @@ export function describePlot(d,r){
     r.discovery='A second set of tracks leads back toward the market.';
     r.feature={name:'Tally board',action:'Check the daily tally',effect:'The last entry records a delivery without a market stamp.'};
     if(['Stock Pen','Goat Terrace'].includes(r.purpose)){
-      r.herd=s.landscape==='caves'?'giant beetles':s.landscape==='mountains'?'goats':rand.pick(['sheep','cattle']);
+      const local={caves:['goats','pigs'],mountains:['goats','sheep'],forest:['pigs','sheep','horses']};
+      r.herd=s.livestock??(r.purpose==='Goat Terrace'?'goats':rand.pick(local[s.landscape]??['sheep','cattle','horses','pigs']));
+      if(r.purpose==='Goat Terrace'&&r.herd!=='goats'){
+        r.name='Pasture Terrace';
+        r.description=r.description.replace('Goatherd','Herder');
+      }
       r.description+=' The enclosure holds '+r.herd+'.';
     }
   }

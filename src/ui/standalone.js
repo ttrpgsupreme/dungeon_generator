@@ -10,8 +10,7 @@ if(seed){
     rooms:query.get('rooms')||20,condition:query.get('condition')||'overgrown'});
   const {theme,condition,rooms}=model.settings;
   options.storageKey=JSON.stringify(['dungeon-architect:example',seed,theme,condition,rooms]);
-  try{if(!localStorage.getItem(options.storageKey))options.initialModel=model;}
-  catch{options.initialModel=model;}
+  options.defaultModel=model;
 }
 mountEditor(document.querySelector('#architect'),options).catch(error=>{
   document.querySelector('#architect').textContent='Could not start Delve Forge: '+error.message;

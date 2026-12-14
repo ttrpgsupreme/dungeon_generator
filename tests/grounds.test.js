@@ -64,7 +64,8 @@ test('approach roads start at a gate and reach the edge without crossing interio
       if(!s.distance)assert.ok(!floor.has([s.x+s.dx,s.y+s.dy].join()));
     }
   }
-  assert.equal(kinds.size,8);
+  assert.ok(kinds.has('tunnel'));
+  assert.equal(kinds.size,9);
 });
 
 test('woodland clearings vary with the entrance and stay out of frozen or volcanic caves',()=>{

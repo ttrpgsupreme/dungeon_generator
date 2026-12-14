@@ -1,3 +1,4 @@
+import {siteFor} from '../content/catalog.js';
 import {key,neighbors,rng} from './random.js';
 import {openYard} from './geometry.js';
 
@@ -21,24 +22,24 @@ function preference(d,r,outdoor,random){
   const {theme,condition}=d.settings;
   const purpose=r?.purpose??'';
   if(['undead','haunted'].includes(condition))return 'ghost';
-  if(theme==='ghoul')return 'ghost';
-  if(theme==='kobold')return 'lantern';
-  if(theme==='basilisk')return 'frost';
-  if(theme==='wolf')return 'spores';
-  if(theme==='glacier'||condition==='ice')return 'frost';
-  if(theme==='basalt')return 'hearth';
-  if(theme==='cavern'||['blighted','roots'].includes(condition))return 'spores';
+  const rule=siteFor(theme).lighting;
+  const pick=()=>rule.alternate&&random()>=rule.chance?rule.alternate:rule.type;
+  if(rule?.phase==='native')return pick();
+  if(condition==='ice')return 'frost';
+  if(rule?.phase==='terrain')return pick();
+  if(['blighted','roots'].includes(condition))return 'spores';
   if(['ritual','sealed'].includes(condition))return random()<.65?'wisp':'arcane';
-  if(['marsh','flooded'].includes(condition)||theme==='tide')return 'wisp';
+  if(['marsh','flooded'].includes(condition))return 'wisp';
+  if(rule?.phase==='water')return pick();
   if(outdoor)return 'lantern';
   if(/forge|furnace|kitchen|smelt/i.test(purpose))return 'hearth';
   if(/shrine|chapel|sanctuary|altar|scriptorium/i.test(purpose)||r?.zone==='worship')return 'candle';
-  if(['tower','alchemy'].includes(theme)||/summon|arcane|oracle|scry|ritual/i.test(purpose))return random()<.7?'wisp':'arcane';
-  if(theme==='mine'||/workshop|dock|storeroom|office/i.test(purpose))return 'lantern';
+  if(rule?.phase==='arcane')return pick();
+  if(/summon|arcane|oracle|scry|ritual/i.test(purpose))return random()<.7?'wisp':'arcane';
+  if(rule?.phase==='work')return pick();
+  if(/workshop|dock|storeroom|office/i.test(purpose))return 'lantern';
   if(condition==='quartz')return 'frost';
-  if(['crypt','catacomb'].includes(theme))return random()<.55?'ghost':'candle';
-  if(theme==='dragon')return random()<.5?'hearth':'frost';
-  if(['spider','troll','caves'].includes(theme))return 'spores';
+  if(rule?.phase==='ambient')return pick();
   if(condition==='overgrown'&&(r?.assets.some(a=>/root|moss|reed|cap/.test(a.type))||random()<.35))return 'spores';
   return 'torch';
 }
@@ -74,7 +75,10 @@ function faces(walls){
   };
 }
 
+import {stairPlan} from './stairs.js';
 export function lightSites(d,level,rooms,cells,floor,walls,presets){
+  const stairs=stairPlan(d);
+  const landings=new Set(rooms.flatMap(r=>(stairs.get(r.id)??[]).flatMap(s=>s.cells.map(p=>key(...p)))));
   const sites=[],near=faces(walls),assets=new Map(),traffic=new Set();
   const tile=p=>key(Math.floor(p.x),Math.floor(p.y));
   for(const r of rooms)for(const a of r.assets)assets.set(tile(a),a);
@@ -89,6 +93,7 @@ export function lightSites(d,level,rooms,cells,floor,walls,presets){
       const x=u+.5,y=v+.5,cell=key(u,v),face=near(x,y);
       if(first&&Math.hypot(first.x-x,first.y-y)<4)continue;
       let score=random()*.7;
+      if(landings.has(cell))score+=1000;
       if(face.door)score+=18;
       if(face.clearance<.41)score+=8;
       if(traffic.has(cell))score+=2;

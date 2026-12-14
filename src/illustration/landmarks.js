@@ -1,3 +1,6 @@
+import {drawBridges} from './bridges.js';
+import {drawCuriosity} from './curiosities.js';
+import {curiositySite} from './curiosity-site.js';
 import {riverCourse} from './river.js';
 import {haulageLine,railSamples} from '../core/railway.js';
 import {symbol,setFor} from './symbols.js';
@@ -20,7 +23,7 @@ function stroke(ctx,points,color,width){
 
 // A feature is a floor treatment. Keep the existing furniture, lighting,
 // room number and condition layers above it. Clip irregular room outlines.
-export function drawLandmark(ctx,d,r,p,mono){
+export function drawLandmark(ctx,d,r,p,mono,lights){
   const k=r.extraFeatures?.find(f=>f.motif)?.motif;
   if(!k)return;
   const rand=rng(d.seed+'/feature/'+r.id+'/'+k);
@@ -53,6 +56,11 @@ export function drawLandmark(ctx,d,r,p,mono){
   for(const [x,y] of r.cells)clip.rect(x,y,1,1);
   ctx.clip(clip);
   ctx.globalAlpha=mono?.64:.74;
+  if(k.startsWith("inn-")){
+    const spot=curiositySite(d,r,lights);
+    if(spot)drawCuriosity(ctx,spot,p,mono);
+    ctx.restore();return;
+  }
   const spin=rand()*Math.PI*2;
   switch(k){
     case 'hours':{
@@ -330,6 +338,7 @@ export function drawWorks(ctx,d,level,p,mono,floor,lights=[]){
   const occupied=new Set([...rooms.values()].flatMap(r=>r.cells.map(q=>key(...q))));
   const seen=new Set();
   const river=level.rift?.river?riverCourse(d,level):null;
+  if(river)drawBridges(ctx,d,level,river,p,mono);
   ctx.save();ctx.globalAlpha=.76;
   for(const link of [...d.connections,...d.entrances]){
     if(!link.path||link.level!==level.index||link.kind==='secret')continue;
@@ -347,7 +356,8 @@ export function drawWorks(ctx,d,level,p,mono,floor,lights=[]){
       const path=v=>[point(-.5,v),point(0,v),[q[0]+.5+ex*.5-v*ey,q[1]+.5+ey*.5+v*ex]];
       if(bridge&&!seen.has(id)){
         seen.add(id);
-        const wood=river||rail||theme==='hideout',root=theme==='cavern';
+        if(river||d.settings.bridgeStyle==='none')continue;
+        const wood=rail||theme==='hideout',root=theme==='cavern';
         if(wood||root||water||theme==='fortress'){
           for(const t of [-.32,0,.32]){
             const half=river&&level.enclosure?Math.max(.72,(link.width??1)/2):.41;

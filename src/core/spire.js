@@ -1,3 +1,4 @@
+import {roomIndex,siteFor} from '../content/catalog.js';
 import {rng,key,neighbors} from './random.js';
 import {formFor} from '../content/forms.js';
 import {THEMES} from '../content/themes.js';
@@ -136,29 +137,33 @@ export function alignSpire(d){
     if(l.rift)l.rift.at+=l.rift.axis?dy:dx;
     l.drum={x,y,radius:hub.drumRadius};
     delete hub.drumRadius;
-    Object.assign(l,{width,height,name:['Threshold halls','Arcane workshops','Celestial crown'][l.index]});
+    Object.assign(l,{width,height,name:siteFor('tower').storeys[l.index].name});
   }
 }
 
 export function assignSpire(d){
+  const {storeys,unique}=siteFor('tower');
   const templates=THEMES.tower.rooms,rand=rng(d.seed+'/curiosities');
-  const index=name=>templates.findIndex(t=>t[0]===name);
+  const index=name=>roomIndex('tower',name);
   const reserved=new Set();
   function give(r,name){r.templateIndex=index(name);reserved.add(name);}
   for(const l of d.levels){
     const rooms=d.rooms.filter(r=>r.level===l.index);
     const hub=rooms.find(r=>r.structure==='rotunda');
-    give(hub,['Hall of Borrowed Faces','Summoning Circle','Observatory'][l.index]);
+    const floor=storeys[l.index];
+    give(hub,floor.hub);
     const free=rand.shuffle(rooms.filter(r=>r!==hub));
-    if(!l.index){
+    if(floor.gate){
       const gate=free.find(r=>r.plannedRole===0);
-      give(gate,'Ward Chamber');free.splice(free.indexOf(gate),1);
+      give(gate,floor.gate);free.splice(free.indexOf(gate),1);
     }
-    const themes=[['Kitchen','Apprentice Quarters'],['Laboratory','Spell Library',rand.pick(['Hourglass Nursery','Gravity Loom','Clockwork Aviary']),'Study'],rand.shuffle(['Moon Orchard','Gallery of Lost Doors','Storm Bottlery','Whale Choir','Shadow Theatre','Map of Unmade Roads']).slice(0,3)];
+    // Roll all lists per floor to preserve the established seed sequence.
+    const themes=storeys.map(f=>f.sample?rand.shuffle(f.sample).slice(0,f.count):
+      f.priority.map(choice=>Array.isArray(choice)?rand.pick(choice):choice));
     for(const name of themes[l.index])if(free.length)give(free.pop(),name);
   }
   const pool=rand.shuffle(templates.map(t=>t[0]).filter(n=>!reserved.has(n)));
-  const more=templates.slice(2).map(t=>t[0]).filter(n=>n!=='Summoning Circle');
+  const more=templates.map(t=>t[0]).filter(n=>!unique.includes(n));
   for(const r of d.rooms)if(r.templateIndex===undefined){
     if(!pool.length)pool.push(...rand.shuffle(more));
     give(r,pool.pop());

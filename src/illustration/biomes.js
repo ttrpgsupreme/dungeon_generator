@@ -41,6 +41,7 @@ function oval(x,y,w,h,rand,n=15){
 
 // Draw the actual banks before the floor cutout. The paths that survive
 // the cutout are exactly the spans carved by the passage router.
+import {channelBanks} from '../core/crossings.js';
 export function drawChannel(ctx,d,level,p){
   if(!level.rift)return;
   const theme=d.settings.theme;
@@ -70,12 +71,7 @@ export function drawChannel(ctx,d,level,p){
     ctx.restore();return;
   }
   ctx.save();
-  let drift=0,radius=2.6;
-  for(let y=-3;y<length+4;y+=.42+rand()*.66){
-    drift=Math.max(-1.9,Math.min(1.9,drift*.84+(rand()-.5)*1.32+Math.sin(y*.28)*.26));
-    radius=Math.max(1.18,Math.min(3.75-Math.abs(drift)*.61,radius*.85+.36+rand()-.5));
-    for(const i of [0,1])banks[i].push([drift+(i?1:-1)*(radius+rand()*.35),y]);
-  }
+  channelBanks(rand,length,banks);
   const ring=banks[0].concat(banks[1].slice().reverse()).map(q=>point(...q));
   mark(ctx,ring,p[4],p[3],.18);
   ctx.save();ctx.clip();

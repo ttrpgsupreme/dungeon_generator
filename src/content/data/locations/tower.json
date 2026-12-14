@@ -1,0 +1,470 @@
+{
+  "id": "tower",
+  "name": "Wizard tower",
+  "group": "Knowledge & magic",
+  "profile": "tower",
+  "natural": false,
+  "names": ["The Inverted Spire", "The Violet Stair"],
+  "resource": "the planar lens",
+  "factions": ["Lenswrights", "Starbound"],
+  "truth": "The tower is a beacon drawing a lost city back into the world.",
+  "evidence": ["A star chart plots streets.", "The lens points below the horizon.", "A visitor heard a city bell through the glass."],
+  "environment": {"groups":["Sanctums"],"environments":["Above ground"],"exterior":true,"river":"surface"},
+  "lighting": {"phase":"arcane","type":"wisp","alternate":"arcane","chance":0.7},
+  "architecture": {
+    "plan": "radial",
+    "floor": "mosaic",
+    "wall": "ashlar",
+    "alignment": 0.45,
+    "spread": 5,
+    "bends": 0.48,
+    "bias": 0.98,
+    "hint": "Three storeys around a spiral stair, with a sky observatory at the crown"
+  },
+  "layouts": [
+    {
+      "name": "Solitary spire",
+      "style": "drum"
+    },
+    {
+      "name": "Bridge of wonders",
+      "style": "bridge"
+    },
+    {
+      "name": "Twin wings",
+      "style": "twin"
+    }
+  ],
+  "storeys": [
+    {
+      "name": "Threshold halls",
+      "hub": "Hall of Borrowed Faces",
+      "gate": "Ward Chamber",
+      "priority": ["Kitchen", "Apprentice Quarters"]
+    },
+    {
+      "name": "Arcane workshops",
+      "hub": "Summoning Circle",
+      "priority": ["Laboratory", "Spell Library", ["Hourglass Nursery", "Gravity Loom", "Clockwork Aviary"], "Study"]
+    },
+    {
+      "name": "Celestial crown",
+      "hub": "Observatory",
+      "sample": ["Moon Orchard", "Gallery of Lost Doors", "Storm Bottlery", "Whale Choir", "Shadow Theatre", "Map of Unmade Roads"],
+      "count": 3
+    }
+  ],
+  "unique": ["Ward Chamber", "Observatory", "Summoning Circle"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Ward Chamber",
+      "zone": "defense",
+      "assets": [],
+      "base": "Guard Hall",
+      "recipe": "Guard Hall",
+      "station": ["scrying", "keys"],
+      "wonder": {
+        "scene": "A brass mouth recites the names of everyone who has yet to arrive.",
+        "action": "Give a false name",
+        "effect": "A silver key drops out with the real name of its next owner."
+      }
+    },
+    {
+      "slot": 1,
+      "name": "Observatory",
+      "zone": "worship",
+      "assets": [],
+      "base": "Root Cathedral",
+      "recipe": "Observatory",
+      "station": ["telescope", "globe"],
+      "wonder": {
+        "scene": "A brass orrery tracks a city moving between the stars.",
+        "action": "Stop the smallest planet",
+        "effect": "Its shadow projects a street plan across the ceiling.",
+        "motif": "orbits"
+      }
+    },
+    {
+      "slot": 2,
+      "name": "Spell Library",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium",
+      "station": ["quill", "scrying"],
+      "wonder": {
+        "scene": "Books flock to the rafters when a reader speaks.",
+        "action": "Whisper an unfinished sentence",
+        "effect": "A book lands open at the missing words."
+      }
+    },
+    {
+      "slot": 3,
+      "name": "Laboratory",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop",
+      "station": ["retort", "mortar"],
+      "wonder": {
+        "scene": "An unfinished copy of the room grows inside a glass jar.",
+        "action": "Move a tool in the model",
+        "effect": "Its full-sized twin slides across the workbench."
+      }
+    },
+    {
+      "slot": 4,
+      "name": "Summoning Circle",
+      "zone": "worship",
+      "assets": [],
+      "base": "Sanctuary",
+      "recipe": "Summoning Circle",
+      "station": ["censer", "scrying"],
+      "wonder": {
+        "scene": "Two eclipses slide past each other under glass. Something knocks from beneath.",
+        "action": "Align the black moons",
+        "effect": "The reflection of the last visitor steps out for one minute.",
+        "motif": "eclipse"
+      }
+    },
+    {
+      "slot": 5,
+      "name": "Crystal Store",
+      "zone": "resource",
+      "assets": [],
+      "base": "Crystal Hollow",
+      "recipe": "Crystal Hollow",
+      "wonder": {
+        "scene": "The crystals ring with the voices of sleeping apprentices.",
+        "action": "Strike a chord",
+        "effect": "A shared dream plays across the largest facet."
+      }
+    },
+    {
+      "slot": 6,
+      "name": "Apprentice Quarters",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory",
+      "wonder": {
+        "scene": "A pair of slippers waits upside down on the ceiling above each bed.",
+        "action": "Put on the slippers",
+        "effect": "Gravity reverses for the wearer until both shoes come off."
+      }
+    },
+    {
+      "slot": 7,
+      "name": "Study",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Abbot’s Study",
+      "recipe": "Abbot’s Study",
+      "station": ["globe", "quill"],
+      "wonder": {
+        "scene": "An invisible pen is writing tomorrow’s diary.",
+        "action": "Cross out a sentence",
+        "effect": "The pen writes a different outcome in furious capitals."
+      }
+    },
+    {
+      "slot": 8,
+      "name": "Familiar Roost",
+      "zone": "growth",
+      "assets": [],
+      "base": "Bat Roost",
+      "recipe": "Bat Roost",
+      "wonder": {
+        "scene": "Several cats share a single shadow with enormous wings.",
+        "action": "Feed the shadow",
+        "effect": "It carries a whispered message up the stair."
+      }
+    },
+    {
+      "slot": 9,
+      "name": "Reagent Store",
+      "zone": "storage",
+      "assets": [],
+      "base": "Pantry",
+      "recipe": "Pantry",
+      "wonder": {
+        "scene": "Corks bob above bottles labelled with colours nobody can see.",
+        "action": "Unstopper the palest bottle",
+        "effect": "Hidden writing becomes legible until the colour evaporates."
+      }
+    },
+    {
+      "slot": 10,
+      "name": "Vault",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury",
+      "wonder": {
+        "scene": "The only lock is in the reflection of the door.",
+        "action": "Turn a key in the mirror",
+        "effect": "The reflected vault opens onto a staircase of coins."
+      }
+    },
+    {
+      "slot": 11,
+      "name": "Kitchen",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Kitchen",
+      "recipe": "Kitchen",
+      "wonder": {
+        "scene": "Soup rains upward from six bowls into a hovering cauldron.",
+        "action": "Catch a spoonful",
+        "effect": "You taste the last meal eaten by the person you seek."
+      }
+    },
+    {
+      "slot": 12,
+      "name": "Washhouse",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Washhouse",
+      "recipe": "Washhouse",
+      "wonder": {
+        "scene": "Discarded disguises float like skins on the water.",
+        "action": "Wash your face",
+        "effect": "You wear a previous visitor’s features until you laugh."
+      }
+    },
+    {
+      "slot": 13,
+      "name": "Roof Garden",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "recipe": "Stone Garden",
+      "wonder": {
+        "scene": "The plants grow roots into passing clouds.",
+        "action": "Tug a root",
+        "effect": "A pocket shower falls in the room directly below."
+      }
+    },
+    {
+      "slot": 14,
+      "name": "Hall of Borrowed Faces",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Great Hall",
+      "recipe": "Great Hall",
+      "wonder": {
+        "scene": "The masks on the walls blink in time with the visitors.",
+        "action": "Trade a reflection with a mask",
+        "effect": "The mask answers one question in the voice of its former owner.",
+        "motif": "rose"
+      }
+    },
+    {
+      "slot": 15,
+      "name": "Hourglass Nursery",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop",
+      "wonder": {
+        "scene": "Tiny hourglasses hatch in nests of silver wire.",
+        "action": "Turn a hatchling over",
+        "effect": "A dropped object retraces its fall into your hand.",
+        "motif": "hours"
+      }
+    },
+    {
+      "slot": 16,
+      "name": "Moon Orchard",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "recipe": "Stone Garden",
+      "wonder": {
+        "scene": "Porcelain trees bear the moon in eight phases.",
+        "action": "Pick a crescent",
+        "effect": "An arc of light cuts a doorway through the nearest shadow.",
+        "motif": "moons"
+      }
+    },
+    {
+      "slot": 17,
+      "name": "Gallery of Lost Doors",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Memorial Gallery",
+      "recipe": "Memorial Gallery",
+      "wonder": {
+        "scene": "Painted doors rattle in frames too thin for a key.",
+        "action": "Knock from inside a frame",
+        "effect": "One door opens onto the place where its painter disappeared.",
+        "motif": "knots"
+      }
+    },
+    {
+      "slot": 18,
+      "name": "Storm Bottlery",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop",
+      "wonder": {
+        "scene": "A bank of thunderheads churns inside green glass.",
+        "action": "Release a cloud",
+        "effect": "Lightning picks out a copper circuit hidden in the floor.",
+        "motif": "storm"
+      }
+    },
+    {
+      "slot": 19,
+      "name": "Whale Choir",
+      "zone": "worship",
+      "assets": [],
+      "base": "Sanctuary",
+      "recipe": "Sanctuary",
+      "wonder": {
+        "scene": "Three translucent whales swim through the stone, singing in harmony.",
+        "action": "Hum the missing note",
+        "effect": "The smallest whale surfaces carrying a sunken bell."
+      }
+    },
+    {
+      "slot": 20,
+      "name": "Map of Unmade Roads",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium",
+      "wonder": {
+        "scene": "Ink roads branch out whenever a traveller changes their mind.",
+        "action": "Trace a dead end",
+        "effect": "The map names the person who blocked the way.",
+        "motif": "atlas"
+      }
+    },
+    {
+      "slot": 21,
+      "name": "Gravity Loom",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop",
+      "wonder": {
+        "scene": "A loom weaves loose objects into slow orbits.",
+        "action": "Cut a silver thread",
+        "effect": "One orbit unwinds into a floating path across the room.",
+        "motif": "orbits"
+      }
+    },
+    {
+      "slot": 22,
+      "name": "Museum of Tuesdays",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury",
+      "wonder": {
+        "scene": "A century of Tuesdays stands bottled in chronological order.",
+        "action": "Open a dusty vial",
+        "effect": "You hear one minute of conversation from its date."
+      }
+    },
+    {
+      "slot": 23,
+      "name": "Star Hatchery",
+      "zone": "resource",
+      "assets": [],
+      "base": "Crystal Hollow",
+      "recipe": "Crystal Hollow",
+      "wonder": {
+        "scene": "A cracked star leaks points of cold light.",
+        "action": "Cup a spark",
+        "effect": "It points north even through solid stone.",
+        "motif": "stars"
+      }
+    },
+    {
+      "slot": 24,
+      "name": "Rain Archive",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Underground Pool",
+      "recipe": "Underground Pool",
+      "wonder": {
+        "scene": "Each raindrop holds the image of a different roof.",
+        "action": "Gather the falling rain",
+        "effect": "The drops assemble into a model of the lost city.",
+        "motif": "fountain"
+      }
+    },
+    {
+      "slot": 25,
+      "name": "Clockwork Aviary",
+      "zone": "growth",
+      "assets": [],
+      "base": "Bat Roost",
+      "recipe": "Bat Roost",
+      "wonder": {
+        "scene": "Brass swallows wind one another with their beaks.",
+        "action": "Offer a watch",
+        "effect": "The flock returns it set to the hour of the next alarm."
+      }
+    },
+    {
+      "slot": 26,
+      "name": "Tea Room of Giants",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Refectory",
+      "recipe": "Refectory",
+      "wonder": {
+        "scene": "A single teacup holds a staircase of sugar cubes.",
+        "action": "Sip from the cup",
+        "effect": "The drinker shrinks to the height of a teaspoon until the tea cools."
+      }
+    },
+    {
+      "slot": 27,
+      "name": "Greenhouse of Teeth",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "recipe": "Stone Garden",
+      "wonder": {
+        "scene": "Ivory vines chatter in several dead languages.",
+        "action": "Plant a tooth",
+        "effect": "A new vine repeats the last secret its owner told.",
+        "motif": "roots"
+      }
+    },
+    {
+      "slot": 28,
+      "name": "Shadow Theatre",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Great Hall",
+      "recipe": "Great Hall",
+      "wonder": {
+        "scene": "Shadows rehearse a play without their owners.",
+        "action": "Step into the empty spotlight",
+        "effect": "The players act out your most recent lie."
+      }
+    },
+    {
+      "slot": 29,
+      "name": "Well of Falling Stars",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Underground Pool",
+      "recipe": "Underground Pool",
+      "wonder": {
+        "scene": "Reflections fall into the well seconds before their owners lean over it.",
+        "action": "Drop a coin",
+        "effect": "A constellation marks the safest path to the observatory.",
+        "motif": "stars"
+      }
+    }
+  ]
+}

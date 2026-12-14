@@ -1,0 +1,73 @@
+{
+  "presets": {
+    "torch": {
+      "name": "Torch",
+      "color": "#ffae53",
+      "bright": 10,
+      "dim": 25
+    },
+    "candle": {
+      "name": "Candles",
+      "color": "#ffd694",
+      "bright": 5,
+      "dim": 15
+    },
+    "hearth": {
+      "name": "Fire",
+      "color": "#ff793c",
+      "bright": 15,
+      "dim": 35
+    },
+    "lantern": {
+      "name": "Lantern",
+      "color": "#ffe1a1",
+      "bright": 15,
+      "dim": 30
+    },
+    "arcane": {
+      "name": "Arcane",
+      "color": "#b18aff",
+      "bright": 10,
+      "dim": 30
+    },
+    "frost": {
+      "name": "Cold glow",
+      "color": "#7ddcff",
+      "bright": 10,
+      "dim": 25
+    },
+    "ghost": {
+      "name": "Ghost light",
+      "color": "#90e6e3",
+      "bright": 5,
+      "dim": 20
+    },
+    "wisp": {
+      "name": "Magic wisp",
+      "color": "#bd9cff",
+      "bright": 5,
+      "dim": 25
+    },
+    "spores": {
+      "name": "Foxfire",
+      "color": "#7df5ba",
+      "bright": 5,
+      "dim": 25
+    }
+  },
+  "groups": [
+    "Settlements",
+    "Sanctums",
+    "Holds",
+    "Wilds",
+    "Dens",
+    "Trades"
+  ],
+  "environments": [
+    "Above ground",
+    "Underground",
+    "Caverns",
+    "Lairs",
+    "Workshops"
+  ]
+}

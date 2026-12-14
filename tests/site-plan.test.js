@@ -70,11 +70,11 @@ test('tower contents and chamber dimensions remain editable',()=>{
 test('process layouts put successive workstations on public routes',()=>{
   for(const [theme,line] of Object.entries({
     foundry:['Receiving Bay','Furnace Hall','Casting Floor','Quench Baths'],
-    brewery:['Loading Dock','Mash House','Fermentation Hall','Cold Cellar'],
+    cellars:['Cellar Steps','Vaulted Undercroft','Wine Vault'],
     mine:['Shift Office','Haulage Station','Ore Sorting Floor','Extraction Face'],
     temple:['Pilgrim Hall','Processional Hall','Inner Sanctum'],
     library:['Registry','Reading Hall','Closed Stacks','Restricted Collection'],
-    inn:['Entry Counter','Common Room','Kitchen','Pantry'],
+    inn:['Common Room','Kitchen','Pantry'],
     alchemy:['Decontamination Room','Mixing Lab','Distillation Hall','Still Room']
   })){
     const d=generateDungeon({theme,rooms:14,seed:'Copper'});

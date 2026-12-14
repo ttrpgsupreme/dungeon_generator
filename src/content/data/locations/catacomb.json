@@ -1,0 +1,268 @@
+{
+  "id": "catacomb",
+  "name": "Catacombs",
+  "group": "Sacred & funerary",
+  "profile": "cells",
+  "natural": false,
+  "names": ["The Thousand Niches", "The Hollow Mile"],
+  "resource": "the burial rolls",
+  "factions": ["Bone Counters", "Pale Kin"],
+  "truth": "The oldest gallery conceals an escape road for condemned families.",
+  "evidence": ["A burial list includes living children.", "Footprints lead into empty niches.", "An old fugitive recognizes the mason marks."],
+  "environment": {"groups":["Sanctums"],"environments":["Underground"],"exterior":false,"river":"none"},
+  "lighting": {"phase":"ambient","type":"ghost","alternate":"candle","chance":0.55},
+  "architecture": {
+    "plan": "comb",
+    "floor": "slate",
+    "wall": "brick",
+    "alignment": 0.88,
+    "spread": 5,
+    "bends": 0.24,
+    "bias": -0.35,
+    "hint": "Funeral galleries with branching burial aisles"
+  },
+  "layouts": [
+    {
+      "name": "Niche galleries",
+      "style": "comb",
+      "changes": [
+        {
+          "role": 6,
+          "parent": 2,
+          "sides": "E"
+        },
+        {
+          "role": 8,
+          "parent": 6,
+          "sides": "E"
+        },
+        {
+          "role": 11,
+          "parent": 8,
+          "sides": "N"
+        },
+        {
+          "role": 13,
+          "parent": 1,
+          "sides": "N"
+        }
+      ]
+    },
+    {
+      "name": "Family chambers",
+      "style": "cluster",
+      "changes": [
+        {
+          "role": 3,
+          "parent": 1,
+          "sides": "S"
+        },
+        {
+          "role": 4,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 5,
+          "parent": 3,
+          "sides": "S"
+        },
+        {
+          "role": 6,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 8,
+          "parent": 4,
+          "sides": "N"
+        },
+        {
+          "role": 11,
+          "parent": 4,
+          "sides": "E"
+        }
+      ]
+    },
+    {
+      "name": "Lower labyrinth",
+      "style": "branch",
+      "changes": [
+        {
+          "role": 2,
+          "parent": 1,
+          "sides": "S"
+        },
+        {
+          "role": 3,
+          "parent": 2,
+          "sides": "E"
+        },
+        {
+          "role": 4,
+          "parent": 2,
+          "sides": "W"
+        },
+        {
+          "role": 6,
+          "parent": 3,
+          "sides": "S"
+        },
+        {
+          "role": 8,
+          "parent": 6,
+          "sides": "E"
+        },
+        {
+          "role": 9,
+          "parent": 1,
+          "sides": "N"
+        }
+      ]
+    }
+  ],
+  "repeat": ["Niche Gallery", "Family Vault", "Ossuary", "Undercroft"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Funeral Stair",
+      "zone": "worship",
+      "assets": [],
+      "base": "Mourning Hall",
+      "recipe": "Mourning Hall",
+      "station": ["lantern", "wreath"]
+    },
+    {
+      "slot": 1,
+      "name": "Hall of Names",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Memorial Gallery",
+      "recipe": "Memorial Gallery",
+      "station": ["wreath", "quill"]
+    },
+    {
+      "slot": 2,
+      "name": "Niche Gallery",
+      "zone": "burial",
+      "assets": [],
+      "base": "Urn Chamber",
+      "recipe": "Urn Chamber",
+      "station": ["wreath", "lantern"]
+    },
+    {
+      "slot": 3,
+      "name": "Ossuary",
+      "zone": "burial",
+      "assets": [],
+      "base": "Ossuary",
+      "recipe": "Ossuary"
+    },
+    {
+      "slot": 4,
+      "name": "Family Vault",
+      "zone": "burial",
+      "assets": [],
+      "base": "Family Vault",
+      "recipe": "Family Vault",
+      "station": ["wreath", "perfume"]
+    },
+    {
+      "slot": 5,
+      "name": "Bone Well",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Bone Well",
+      "recipe": "Bone Well",
+      "station": ["bucket", "skull"]
+    },
+    {
+      "slot": 6,
+      "name": "Processional Hall",
+      "zone": "authority",
+      "assets": [],
+      "base": "Processional Hall",
+      "recipe": "Processional Hall"
+    },
+    {
+      "slot": 7,
+      "name": "Undercroft",
+      "zone": "storage",
+      "assets": [],
+      "base": "Undercroft",
+      "recipe": "Undercroft"
+    },
+    {
+      "slot": 8,
+      "name": "Chapel",
+      "zone": "worship",
+      "assets": [],
+      "base": "Chapel",
+      "recipe": "Chapel"
+    },
+    {
+      "slot": 9,
+      "name": "Embalming Room",
+      "zone": "industry",
+      "assets": [],
+      "base": "Embalming Room",
+      "recipe": "Embalming Room"
+    },
+    {
+      "slot": 10,
+      "name": "Offering Room",
+      "zone": "worship",
+      "assets": [],
+      "base": "Offering Room",
+      "recipe": "Offering Room"
+    },
+    {
+      "slot": 11,
+      "name": "Sealed Treasury",
+      "zone": "storage",
+      "assets": [],
+      "base": "Sealed Treasury",
+      "recipe": "Sealed Treasury"
+    },
+    {
+      "slot": 12,
+      "name": "Preparation Room",
+      "zone": "industry",
+      "assets": [],
+      "base": "Preparation Room",
+      "recipe": "Preparation Room"
+    },
+    {
+      "slot": 13,
+      "name": "Keeper Cell",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Gravekeeper’s Room",
+      "recipe": "Gravekeeper’s Room"
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Hall of Names",
+      "motif": "tablets",
+      "name": "Memorial tablets",
+      "action": "Read the oldest line",
+      "effect": "Several names recur centuries apart in the same hand."
+    },
+    {
+      "room": "Niche Gallery",
+      "motif": "tombs",
+      "name": "Burial slots",
+      "action": "Inspect the gaps between stones",
+      "effect": "A draught carries the scent of fresh incense."
+    },
+    {
+      "room": "Ossuary",
+      "motif": "bones",
+      "name": "Bone circles",
+      "action": "Study the innermost circle",
+      "effect": "The central ring contains carved ivory copies."
+    }
+  ]
+}

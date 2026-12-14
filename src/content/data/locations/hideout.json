@@ -1,0 +1,269 @@
+{
+  "id": "hideout",
+  "name": "Smugglers’ hideout",
+  "group": "Settlements & hideouts",
+  "profile": "vein",
+  "natural": false,
+  "names": ["The Hollow Keel", "Lantern Cut"],
+  "resource": "the contraband ledger",
+  "factions": ["Tide Runners", "Customs Exiles"],
+  "truth": "The harbour master finances both the smugglers and their pursuit.",
+  "evidence": ["Seizures are entered as sales.", "Customs wax seals a hidden crate.", "A courier collects two wages."],
+  "environment": {
+    "groups": ["Dens"],
+    "environments": ["Underground"],
+    "exterior": false,
+    "river": "none"
+  },
+  "architecture": {
+    "plan": "vein",
+    "floor": "boards",
+    "wall": "rubble",
+    "alignment": 0.26,
+    "spread": 8,
+    "bends": 0.77,
+    "bias": 0.14,
+    "hint": "A hidden rock passage opens into cargo caves with cut-stone living quarters",
+    "floors": ["boards", "gravel", "slate"],
+    "walls": ["rock", "rubble"]
+  },
+  "layouts": [
+    {
+      "name": "Dockside caches",
+      "style": "terrace",
+      "changes": [
+        {
+          "role": 1,
+          "parent": 2,
+          "sides": "E"
+        },
+        {
+          "role": 4,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 5,
+          "parent": 4,
+          "sides": "E"
+        },
+        {
+          "role": 8,
+          "parent": 1,
+          "sides": "N"
+        }
+      ]
+    },
+    {
+      "name": "Split refuge",
+      "style": "split",
+      "changes": [
+        {
+          "role": 1,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 3,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 5,
+          "parent": 4,
+          "sides": "N"
+        },
+        {
+          "role": 8,
+          "parent": 1,
+          "sides": "W"
+        },
+        {
+          "role": 9,
+          "parent": 3,
+          "sides": "S"
+        }
+      ]
+    },
+    {
+      "name": "Hollow complex",
+      "style": "branch",
+      "changes": [
+        {
+          "role": 1,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 3,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 4,
+          "parent": 1,
+          "sides": "S"
+        },
+        {
+          "role": 5,
+          "parent": 4,
+          "sides": "W"
+        },
+        {
+          "role": 8,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 12,
+          "parent": 4,
+          "sides": "E"
+        }
+      ]
+    }
+  ],
+  "repeat": ["Bunks", "Workshop", "Sorting Bay", "Pantry"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Lookout",
+      "zone": "defense",
+      "assets": [],
+      "base": "Guard Hall",
+      "recipe": "Guard Hall",
+      "station": ["spyglass", "lantern"]
+    },
+    {
+      "slot": 1,
+      "name": "Cargo Cavern",
+      "zone": "storage",
+      "assets": [],
+      "base": "Smuggler’s Cache",
+      "recipe": "Cargo Cavern",
+      "station": ["handcart", "anchor"]
+    },
+    {
+      "slot": 2,
+      "name": "Sorting Bay",
+      "zone": "storage",
+      "assets": [],
+      "base": "Provision Store",
+      "recipe": "Provision Store",
+      "station": ["scalespan", "rope"]
+    },
+    {
+      "slot": 3,
+      "name": "Bunks",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Barracks",
+      "recipe": "Barracks"
+    },
+    {
+      "slot": 4,
+      "name": "Counting Room",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Abbot’s Study",
+      "recipe": "Abbot’s Study",
+      "station": ["scalespan", "ledger"]
+    },
+    {
+      "slot": 5,
+      "name": "Escape Tunnel",
+      "zone": "authority",
+      "assets": [],
+      "base": "Echo Chamber",
+      "recipe": "Echo Chamber"
+    },
+    {
+      "slot": 6,
+      "name": "Mess Hall",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Refectory",
+      "recipe": "Refectory"
+    },
+    {
+      "slot": 7,
+      "name": "Workshop",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop"
+    },
+    {
+      "slot": 8,
+      "name": "Hidden Dock",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Underground Pool",
+      "recipe": "Underground Pool",
+      "station": ["anchor", "planks"]
+    },
+    {
+      "slot": 9,
+      "name": "Infirmary",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Infirmary",
+      "recipe": "Infirmary"
+    },
+    {
+      "slot": 10,
+      "name": "Armory",
+      "zone": "defense",
+      "assets": [],
+      "base": "Armory",
+      "recipe": "Armory"
+    },
+    {
+      "slot": 11,
+      "name": "Pantry",
+      "zone": "storage",
+      "assets": [],
+      "base": "Pantry",
+      "recipe": "Pantry"
+    },
+    {
+      "slot": 12,
+      "name": "Captains Vault",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury"
+    },
+    {
+      "slot": 13,
+      "name": "Kitchen",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Kitchen",
+      "recipe": "Kitchen"
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Cargo Cavern",
+      "motif": "pontoon",
+      "name": "Timber landing",
+      "action": "Lift the loose end plank",
+      "effect": "Waxed canvas conceals a manifest with a second set of cargo weights."
+    },
+    {
+      "room": "Cargo Cavern",
+      "motif": "hatch",
+      "name": "False cargo floor",
+      "action": "Undo the recessed catches",
+      "effect": "A shallow crawlspace holds enough dry sacks to hide a person."
+    },
+    {
+      "room": "Hidden Dock",
+      "motif": "pontoon",
+      "name": "Floating quay",
+      "action": "Pull the submerged line",
+      "effect": "A tarred message tube rises against the pilings."
+    }
+  ]
+}

@@ -1,10 +1,12 @@
 import {details} from './details-icons.js';
+import {illustrated,paints,wash} from './illustrated.js';
 export const SETS={
+  illustrated:'Illustrated',
   atlas:'Cartographer',keep:'Ironhold',chapel:'Cathedral',grove:'Wildwood',
   tomb:'Catacombs',arcane:'Astral',plain:'Minimal',original:'Original ink'
 };
 export const DOORS={classic:'Outline',oak:'Planked oak',iron:'Ironbound',twin:'Double door',rune:'Wardstone',plan:'Swing arc'};
-export const defaultDoor={atlas:'classic',keep:'iron',chapel:'twin',grove:'oak',tomb:'iron',arcane:'rune',plain:'plan',original:'classic'};
+export const defaultDoor={illustrated:'oak',atlas:'classic',keep:'iron',chapel:'twin',grove:'oak',tomb:'iron',arcane:'rune',plain:'plan',original:'classic'};
 export function setFor(settings){
   return Object.hasOwn(SETS,settings.iconSet)?settings.iconSet:'atlas';
 }
@@ -14,11 +16,13 @@ export function doorFor(settings){
 
 // Dimensions are in a 32-unit square. Use strong exterior strokes and lighter
 // incisions so the silhouette survives a small grid and high-resolution export.
-export function symbol(ctx,type,set,p,variant=0){
+export function symbol(ctx,type,set,p,variant=0,context){
   ctx.save();ctx.scale(1/32,1/32);
-  const ink=p.ink,base=p.floor,shade=p.faint;
+  const paint=set==='illustrated'?paints(type,p,variant%3,context):null;
+  const ink=p.ink,base=paint?.base??p.floor,shade=paint?.pigment('stone')??p.faint;
   const simple=set==='plain',iron=set==='keep',wood=set==='grove',magic=set==='arcane',holy=set==='chapel',dead=set==='tomb';
   ctx.lineCap='round';ctx.lineJoin='round';
+  if(paint&&illustrated(ctx,type,variant%3,p,paint)){ctx.restore();return;}
   // Use the object's profile for a small cast shadow and an engraved
   // lower edge. Never add a rectangular backing to round or broken props.
   let first=true;
@@ -26,11 +30,12 @@ export function symbol(ctx,type,set,p,variant=0){
     if(typeof path==='string')path=new Path2D(path);
     const profile=first&&fill&&!simple;
     if(profile){
-      ctx.save();ctx.translate(1.2,1.85);ctx.globalAlpha*=.25;
+      ctx.save();ctx.translate(paint?paint.dx:1.2,paint?paint.dy:1.85);ctx.globalAlpha*=.25;
       ctx.fillStyle=ink;ctx.fill(path);ctx.strokeStyle=ink;ctx.lineWidth=2.3;ctx.stroke(path);
       ctx.restore();
     }
     if(fill){ctx.fillStyle=fill;ctx.fill(path);first=false;}
+    if(profile&&paint)wash(ctx,path,paint,16);
     if(profile){
       ctx.save();ctx.clip(path);
       ctx.translate(-1.65,-2.15);ctx.globalAlpha*=iron?.34:.22;
@@ -70,12 +75,59 @@ export function symbol(ctx,type,set,p,variant=0){
     for(const y of [-h/3,h/3])cut('M'+(-w)+' '+y+'h'+(2*w),1);
     if(wood)cut('M-8 -4q4 -2 8 0t7 0M-6 4q5 -2 12 0',.85);
   }
+  // Dedicated top-down fixtures. Keep the masonry, water and coals legible at map scale.
+  if(type==='forge'||type==='hearth'){
+    const warm=paint&&!paint.mono;
+    draw('M-14 13V-8L-9 -14H9L14 -8V13H8V9H-8V13Z',shade);
+    draw('M-9 7V-6L-5 -9H5L9 -6V7Z',ink,1);
+    cut('M-14 -3H-9M9 -3H14M-14 5H-9M9 5H14M-5 -14V-9M5 -14V-9M-12 -10L-8 -7M12 -10L8 -7',1.25);
+    for(let i=0;i<3;i++)for(let j=0;j<4;j++){
+      disk(-6+j*4+(i%2),5-i*4-j%2,2.15,warm?['#bc4024','#eb762a','#ffbd41'][(j+i)%3]:shade,.65);
+    }
+    draw('M-4 5Q-9 1 -4 -6L-2 -2Q2 -5 0 -10Q7 -5 5 3Q2 8 -4 5Z',warm?'#fc9030':p.floor,1.1);
+    draw('M-2 5Q-4 2 1 -3Q5 5 -2 5Z',warm?'#fff2a2':shade,0);
+    if(type==='forge'){
+      slab(-8,8,16,5,paint?.pigment('iron')??base,1.4);
+      cut('M-6 9V12M-3 9V12M0 9V12M3 9V12M6 9V12',1);
+    }
+    ctx.restore();return;
+  }
+  if(type==='font'){
+    const water=paint&&!paint.mono;
+    draw('M-6 -14H6L14 -6V6L6 14H-6L-14 6V-6Z',shade);
+    for(let i=0;i<8;i++){
+      ctx.rotate(Math.PI/4);cut('M-5 -13L-3 -9',1.2);
+    }
+    disk(0,0,11,water?'#ece1be':base,1.3);
+    disk(0,0,8.4,water?'#549397':shade,1.4);
+    draw('M-7 0Q0 -3 7 -1Q5 8 -2 7Q-6 6 -7 0',water?'#91c9bf':base,0);
+    draw('M-6 -2Q-4 -6 1 -6M0 5Q4 5 5 2',null,1.5,water?'#f6ffe7':ink);
+    disk(0,0,2.2,paint?.pigment('gold')??base,1);
+    for(const x of [-9,9])for(const y of [-9,9])disk(x,y,1.05,ink,0);
+    ctx.restore();return;
+  }
+  if(type==='counter'){
+    const oak=paint?.pigment('wood')??base,ratio=Math.max(1,Math.min(12,context?.aspect??1));
+    const depth=ratio>1?13:10;
+    ctx.scale(1,depth/10);
+    slab(-15,-10,30,20,oak,1.65);
+    slab(-14,6,28,3,paint?.pigment('gold')??shade,.95);
+    cut('M-14 -5H14M-14 1H14',.9);
+    const sections=Math.ceil(ratio/1.6);
+    for(let i=0;i<sections;i++){
+      ctx.save();ctx.translate(-15+(i+.5)*30/sections,0);ctx.scale(1/sections,1);
+      cut('M-12 -9V6M12 -9V6M-8 -2Q-3 -3 5 -2M-2 4H9',.8);
+      for(const x of [-12,12])disk(x,7.5,.85,ink,0);
+      ctx.restore();
+    }
+    ctx.restore();return;
+  }
   if(Object.hasOwn(details,type)){
     const [outline,lines,solid]=details[type];
     draw(outline,base,iron?2.8:simple?2.1:2.24);
     if(!simple){
       ctx.save();ctx.clip(new Path2D(outline));
-      ctx.globalAlpha*=.34;
+      ctx.globalAlpha*=paint?.18:.34;
       const step=wood?4:iron?3:5;
       for(let i=-26;i<26;i+=step){
         const y=wood?2:holy?-24:24;
@@ -83,7 +135,7 @@ export function symbol(ctx,type,set,p,variant=0){
       }
       ctx.restore();
     }
-    if(lines)cut(lines,iron?1.95:simple?1.24:1.55);
+    if(lines)cut(lines,paint?1.14:iron?1.95:simple?1.24:1.55);
     if(solid)draw(solid,ink,0);
     ctx.restore();return;
   }

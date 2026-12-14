@@ -11,6 +11,7 @@ const distance=(p,q)=>Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1]);
 
 // Cheap enough to run at every snapped position. Touching a full tile edge
 // fuses the rooms, while diagonal contact leaves their walls independent.
+import {footprint,overlaps} from './footprint.js';
 export function previewDrop(d,id,dx,dy){
   const source=d.rooms.find(r=>r.id===id);
   if(!source||![dx,dy].every(Number.isInteger))throw new Error('Choose a room and a whole-tile offset.');
@@ -173,10 +174,9 @@ export function refit(d,r){
   }
   const kept=[],retry=[];
   function place(a,x,y){
-    const across=!!a.vertical!==(a.rotation%180===0);
-    const tiles=(a.span===2?[-.5,.5]:[0]).map(n=>key(Math.floor(x+(across?n:0)),Math.floor(y+(across?0:n))));
+    const tiles=footprint({...a,x,y}).map(at);
     if(tiles.some(k=>!floor.has(k)||busy.has(k)))return false;
-    for(const k of tiles)busy.add(k);
+    if(kept.some(b=>overlaps({...a,x,y},b)))return false;
     kept.push({...a,x,y});return true;
   }
   for(const a of r.assets)if(!place(a,a.x,a.y))retry.push(a);

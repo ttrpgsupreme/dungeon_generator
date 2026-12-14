@@ -1,0 +1,41 @@
+{
+  "palettes": {
+    "ink": {
+      "name": "Black ink",
+      "paper": "#faf9f4",
+      "floor": "#fffefa",
+      "ink": "#181715",
+      "faint": "#c8c6bd",
+      "water": "#909699",
+      "accent": "#45433e"
+    },
+    "parchment": {
+      "name": "Antique parchment",
+      "paper": "#d6c39e",
+      "floor": "#fbf1d9",
+      "ink": "#30281f",
+      "faint": "#b9aa8c",
+      "water": "#9daead",
+      "accent": "#8e5b37"
+    },
+    "ivory": {
+      "name": "Ivory & charcoal",
+      "paper": "#dddcd4",
+      "floor": "#f4f2e8",
+      "ink": "#383c39",
+      "faint": "#b1b1a6",
+      "water": "#a8bcc2",
+      "accent": "#617565"
+    },
+    "midnight": {
+      "name": "Moonlit vellum",
+      "paper": "#7c8586",
+      "floor": "#d3d8cf",
+      "ink": "#26383d",
+      "faint": "#9aa8a4",
+      "water": "#7c9da5",
+      "accent": "#526a7a"
+    }
+  },
+  "assetIds": ["table", "bed", "bookshelf", "barrel", "crate", "chest", "altar", "sarcophagus", "statue", "pillar", "forge", "anvil", "fungi", "root", "rock", "skull", "throne", "wheel"]
+}

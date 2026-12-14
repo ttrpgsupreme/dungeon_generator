@@ -1,3 +1,4 @@
+import {field} from './field.js';
 import {rng,key} from '../core/random.js';
 import {approachPlan} from '../core/approach.js';
 import {riverCourse} from './river.js';
@@ -48,7 +49,8 @@ export function villageSites(d,floor,walls){
     }
     if(c.roomId){
       const {x,y,dx,dy,path}=approachPlan(d,c);
-      for(const [a,b] of path)box(x+a*dx-b*dy,y+a*dy+b*dx,pad,pad);
+      const margin=d.settings.theme==='settlement'?pad:4.5;
+      for(const [a,b] of path)box(x+a*dx-b*dy,y+a*dy+b*dx,margin,margin);
     }
   }
   for(const wall of walls)if(wall.perimeter){
@@ -247,21 +249,7 @@ function scenery(ctx,site,p,mono,rand,set){
       break;
     }
     case 'field':{
-      const shape=new Path2D();
-      shape.moveTo(-a+.6,-b+rand()*1.4);shape.lineTo(a-.4,-b+.4);
-      shape.lineTo(a-.4-rand(),b-.6);shape.lineTo(-a+.3,b-.5-rand());shape.closePath();
-      ctx.fillStyle=colour(rand.pick(['#c9aa60','#b0b56e','#cebc77']));
-      ctx.globalAlpha=.72;ctx.fill(shape);ctx.stroke(shape);
-      ctx.save();ctx.clip(shape);ctx.rotate(rand()*.34-.17);
-      const rows=rand()<.6;
-      ctx.globalAlpha=.46;
-      for(let u=-a-1;u<=a+1;u+=.63){
-        line(u,-b-3,u,b+3,.08);line(u+.12,-b-3,u+.12,b+3,.03);
-        if(rows)for(let v=-b-2;v<b+2;v+=.52){
-          line(u-.17,v-.16,u,v,.047);line(u,v,u+.16,v-.2,.047);
-        }
-      }
-      ctx.restore();ctx.globalAlpha=1;
+      field(ctx,a,b,p,mono,rand);
       for(let u=-a+1;u<a-1;u+=.76)if(rand()<.86)shrub(u,b-.6-rand()*.32,.38+rand()*.25);
       break;
     }

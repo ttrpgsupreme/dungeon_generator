@@ -1,0 +1,171 @@
+{
+  "id": "ghoul",
+  "name": "Ghoul warren",
+  "group": "Monster dens",
+  "profile": "wild",
+  "natural": true,
+  "names": ["The Hollow Parish", "Carrion Court"],
+  "resource": "the burial register",
+  "factions": ["Pale Choir", "Grave Robbers"],
+  "truth": "The choir returns a stolen name for each body left untouched.",
+  "evidence": ["Fresh ink crosses out an epitaph.", "A skull hums a forgotten hymn.", "A sexton remembers two burials under one name."],
+  "environment": {"groups":["Dens"],"environments":["Lairs"],"exterior":false,"river":"underground"},
+  "lighting": {"phase":"native","type":"ghost"},
+  "architecture": {
+    "plan": "wild",
+    "floor": "flags",
+    "wall": "rock",
+    "alignment": 0.13,
+    "spread": 6,
+    "bends": 0.95,
+    "bias": 0.41,
+    "hint": "Broken brick vaults and worn flagstones give way to fresh grave tunnels",
+    "walls": ["brick", "rubble", "ashlar"],
+    "floors": ["flags", "earth", "tiles"]
+  },
+  "layouts": [
+    {
+      "name": "Grave breach",
+      "style": "branch"
+    },
+    {
+      "name": "Sepulchral cells",
+      "style": "terrace"
+    },
+    {
+      "name": "Ossuary maze",
+      "style": "braid"
+    }
+  ],
+  "wild": true,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Grave Breach",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["skull", "root"]
+    },
+    {
+      "slot": 1,
+      "name": "Carrion Court",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["effigy", "ribs", "skull"]
+    },
+    {
+      "slot": 2,
+      "name": "Processional Crawl",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["bones", "candles"]
+    },
+    {
+      "slot": 3,
+      "name": "Ossuary",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["skull", "bones"]
+    },
+    {
+      "slot": 4,
+      "name": "Burial Niche",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["urn", "wreath"]
+    },
+    {
+      "slot": 5,
+      "name": "Feeding Trench",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["offal", "ribs"]
+    },
+    {
+      "slot": 6,
+      "name": "Defiled Shrine",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["shrine", "skull"]
+    },
+    {
+      "slot": 7,
+      "name": "Shroud Store",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["pelt", "basket"]
+    },
+    {
+      "slot": 8,
+      "name": "Marrow Pit",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["ribs", "bones"]
+    },
+    {
+      "slot": 9,
+      "name": "Grave Goods",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["urn", "coins"]
+    },
+    {
+      "slot": 10,
+      "name": "Lost Names",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["ledger", "candles"]
+    },
+    {
+      "slot": 11,
+      "name": "Mourning Bench",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["bench", "wreath"]
+    },
+    {
+      "slot": 12,
+      "name": "Bone Choir",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["skull", "urn"]
+    },
+    {
+      "slot": 13,
+      "name": "Root Cellar",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["root", "bones"]
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Carrion Court",
+      "motif": "tombs",
+      "name": "Opened tombs",
+      "action": "Inspect the lids",
+      "effect": "The inscriptions have been scraped away from inside."
+    },
+    {
+      "room": "Ossuary",
+      "motif": "tablets",
+      "name": "Names on slate",
+      "action": "Read the names aloud",
+      "effect": "A second voice answers beneath the floor."
+    }
+  ]
+}

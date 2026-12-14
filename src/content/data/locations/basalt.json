@@ -1,0 +1,153 @@
+{
+  "id": "basalt",
+  "name": "Lava tubes",
+  "group": "Natural formations",
+  "profile": "wild",
+  "natural": true,
+  "names": ["The Cinder Vein", "The Hollow Mountain"],
+  "resource": "the ember pearls",
+  "factions": ["Glass Divers", "Cinder Choir"],
+  "truth": "The furnace beneath the mountain draws breath through the vents.",
+  "evidence": ["A tally marks the pauses between breaths.", "Ash settles in concentric bands.", "A diver heard the mountain cough."],
+  "environment": {"groups":["Wilds"],"environments":["Caverns"],"exterior":false,"river":"none"},
+  "lighting": {"phase":"terrain","type":"hearth"},
+  "architecture": {
+    "plan": "wild",
+    "floor": "gravel",
+    "wall": "rock",
+    "alignment": 0.13,
+    "spread": 8,
+    "bends": 0.95,
+    "bias": 0.41,
+    "hint": "A broad lava conduit with side vents, crusted pools and cooling chambers"
+  },
+  "layouts": [
+    {
+      "name": "Feeder tube",
+      "style": "fracture"
+    },
+    {
+      "name": "Stepped vents",
+      "style": "terrace"
+    },
+    {
+      "name": "Braided flows",
+      "style": "braid"
+    }
+  ],
+  "wild": true,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Cinder Mouth",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["cinders", "basalt", "rock"]
+    },
+    {
+      "slot": 1,
+      "name": "Magma Vault",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["caldera", "basalt", "cinders"]
+    },
+    {
+      "slot": 2,
+      "name": "Flow Channel",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["lavaropes", "cinders"]
+    },
+    {
+      "slot": 3,
+      "name": "Steam Vent",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["fumarole", "sulfur", "rock"]
+    },
+    {
+      "slot": 4,
+      "name": "Obsidian Shelf",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["obsidian", "basalt"]
+    },
+    {
+      "slot": 5,
+      "name": "Cooling Columns",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["basalt", "basalt", "rock"]
+    },
+    {
+      "slot": 6,
+      "name": "Sulphur Bank",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["sulfur", "fumarole"]
+    },
+    {
+      "slot": 7,
+      "name": "Lava Blister",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["caldera", "lavaropes"]
+    },
+    {
+      "slot": 8,
+      "name": "Glassfall",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["obsidian", "cinders"]
+    },
+    {
+      "slot": 9,
+      "name": "Ash Sink",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["cinders", "rock"]
+    },
+    {
+      "slot": 10,
+      "name": "Burnt Chimney",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["fumarole", "basalt"]
+    },
+    {
+      "slot": 11,
+      "name": "Glass Beach",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["obsidian", "sulfur"]
+    },
+    {
+      "slot": 12,
+      "name": "Cooled Spill",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["lavaropes", "basalt"]
+    },
+    {
+      "slot": 13,
+      "name": "Crater Lip",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["caldera", "cinders"]
+    }
+  ]
+}

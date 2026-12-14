@@ -1,0 +1,189 @@
+{
+  "id": "watch",
+  "name": "Border outpost",
+  "group": "Military & civic",
+  "profile": "keep",
+  "natural": false,
+  "names": ["Highwatch", "The Amber March"],
+  "resource": "the beacon network",
+  "factions": ["March Riders", "Torch Keepers"],
+  "truth": "The garrison deliberately sent a false all-clear.",
+  "evidence": ["The signal code was altered.", "The lookout slit faces a burned village.", "A rider saw green fire during the raid."],
+  "environment": {"groups":["Settlements","Holds"],"environments":["Above ground"],"exterior":true,"river":"surface"},
+  "architecture": {
+    "plan": "stockade",
+    "floor": "boards",
+    "wall": "timber",
+    "alignment": 0.7,
+    "spread": 4,
+    "bends": 0.27,
+    "bias": -0.45,
+    "hint": "Detached buildings around a muster yard inside a palisade"
+  },
+  "layouts": [
+    {
+      "name": "Road station",
+      "style": "ridge"
+    },
+    {
+      "name": "Muster green",
+      "style": "bailey"
+    },
+    {
+      "name": "Patrol compounds",
+      "style": "wards"
+    }
+  ],
+  "program": ["Guard Hall", "Beacon Chamber", "Muster Yard", "Barracks", "Supply Depot", "Map Room", "Armory", "Cistern", "Mess Kitchen", "Infirmary", "Workshop", "Courier Quarters", "Signal Stores", "Strongroom", "Shrine"],
+  "repeat": ["Barracks", "Supply Depot", "Courier Quarters", "Workshop"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Guard Hall",
+      "zone": "defense",
+      "assets": [],
+      "base": "Guard Hall",
+      "recipe": "Guard Hall",
+      "station": ["horn", "keys"]
+    },
+    {
+      "slot": 1,
+      "name": "Beacon Chamber",
+      "zone": "worship",
+      "assets": [],
+      "base": "Offering Room",
+      "recipe": "Beacon Chamber",
+      "station": ["horn", "spyglass"]
+    },
+    {
+      "slot": 2,
+      "name": "Barracks",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Barracks",
+      "recipe": "Barracks"
+    },
+    {
+      "slot": 3,
+      "name": "Map Room",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium",
+      "station": ["compass", "spyglass"]
+    },
+    {
+      "slot": 4,
+      "name": "Supply Depot",
+      "zone": "storage",
+      "assets": [],
+      "base": "Provision Store",
+      "recipe": "Provision Store"
+    },
+    {
+      "slot": 5,
+      "name": "Armory",
+      "zone": "defense",
+      "assets": [],
+      "base": "Armory",
+      "recipe": "Armory"
+    },
+    {
+      "slot": 6,
+      "name": "Cistern",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Cistern",
+      "recipe": "Cistern"
+    },
+    {
+      "slot": 7,
+      "name": "Mess Kitchen",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Mess Kitchen",
+      "recipe": "Mess Kitchen"
+    },
+    {
+      "slot": 8,
+      "name": "Infirmary",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Infirmary",
+      "recipe": "Infirmary"
+    },
+    {
+      "slot": 9,
+      "name": "Workshop",
+      "zone": "industry",
+      "assets": [],
+      "base": "Workshop",
+      "recipe": "Workshop"
+    },
+    {
+      "slot": 10,
+      "name": "Courier Quarters",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory"
+    },
+    {
+      "slot": 11,
+      "name": "Signal Stores",
+      "zone": "storage",
+      "assets": [],
+      "base": "Pantry",
+      "recipe": "Pantry"
+    },
+    {
+      "slot": 12,
+      "name": "Strongroom",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury"
+    },
+    {
+      "slot": 13,
+      "name": "Shrine",
+      "zone": "worship",
+      "assets": [],
+      "base": "Chapel",
+      "recipe": "Chapel"
+    },
+    {
+      "slot": 14,
+      "name": "Muster Yard",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Muster Yard",
+      "station": ["standard", "drum"]
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Muster Yard",
+      "motif": "drill",
+      "name": "Drill lanes",
+      "action": "Compare the boot tracks",
+      "effect": "Only half the marked ranks have seen recent use."
+    },
+    {
+      "room": "Beacon Chamber",
+      "motif": "kiln",
+      "name": "Beacon hearth",
+      "action": "Probe the cold flue",
+      "effect": "A cloth plug has been used to suppress the smoke."
+    },
+    {
+      "room": "Map Room",
+      "motif": "atlas",
+      "name": "Frontier survey",
+      "action": "Inspect the boundary stones",
+      "effect": "A second crossing is scratched into the border."
+    }
+  ]
+}

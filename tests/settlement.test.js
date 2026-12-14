@@ -83,3 +83,13 @@ test('village scenery occupies free ground, with large fields only at the fringe
     }
   }
 });
+
+test('livestock overrides follow the pen through save and reload',()=>{
+  for(const livestock of ['horses','pigs','cattle','goats','sheep','giant beetles','auto']){
+    const d=generateDungeon({theme:'settlement',rooms:16,landscape:'caves',livestock,seed:'herder'});
+    const pen=importDungeon(JSON.stringify(d)).rooms.find(r=>r.herd);
+    if(livestock==='auto')assert.ok(['goats','pigs'].includes(pen.herd));
+    else assert.equal(pen.herd,livestock);
+    assert.ok(pen.description.includes(pen.herd));
+  }
+});

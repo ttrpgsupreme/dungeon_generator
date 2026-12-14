@@ -247,10 +247,9 @@
 /* Map tools stay in place while the selection and inspector change. */
 .da-app:not([data-work=edit]) .df-tool-help,
 .da-app .da-room-index:has(.df-objects:not([hidden]))>:not(.df-objects),
-.da-app[data-work=edit] .da-switch [data-side],
 .da-app[data-tool=move] .da-mini{display:none}
-.da-app[data-work=edit] .da-switch{justify-content:space-between;align-items:center;padding:10px 18px;min-height:48px}
-.da-app[data-work=edit] .da-switch:before{content:"Inspector";font:600 15px "Segoe UI",sans-serif;color:var(--da-gold)}
+.da-app .da-left .da-switch{justify-content:space-between;align-items:center;padding:10px 18px;min-height:48px}
+.da-app .da-switch .df-inspector-title{margin:0;font:600 15px "Segoe UI",sans-serif;color:var(--da-gold)}
 .da-app .df-map-overlay>.da-tools{flex:none;align-self:center;margin:10px 8px 3px;max-width:calc(100% - 16px);gap:3px;padding:4px;background:#1e1e20bf;border-color:#66583f;box-shadow:0 3px 8px #2f1f1333}
 .da-app .df-map-overlay>.da-tools button{color:#eee6da;padding:8px 11px;min-height:36px;font-size:14px}
 .da-app .df-map-overlay>.da-tools button:hover{background:#403d37}
@@ -312,11 +311,7 @@
 .da-app .da-map-panel:has(.dragging,.da-carrying) .df-map-overlay :is(.da-map-heading,.df-tool-help){opacity:.24}
 .da-app[data-work=edit][data-tab=map] .da-workspace{--rail:0px;padding-bottom:0}
 .da-app[data-work=edit][data-tab=map] .df-rail{display:none}
-.da-app[data-work=edit] .da-left:has(.da-edit-bar:not([hidden])) .da-switch:before{content:"Selection"}
-.da-app .da-left:has(.da-edit-bar:not([hidden])) .da-switch{display:none}
-@container forge (max-width:950px){
- .da-app .da-left:has(.da-edit-bar:not([hidden])) .da-switch{display:flex}
-}
+
 
 
 .da-app .df-widths{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
@@ -337,3 +332,10 @@
 .da-app .df-groups select{width:100%;min-height:36px;font-size:14px}
 .da-app .da-town[hidden]{display:none}
 .da-app .da-config[data-site="settlement"] .da-site-hint{font-size:13px;line-height:1.4}
+
+.da-app .df-item-tabs:not([hidden]),.da-app .df-item-grid:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.da-app .df-objects .df-item-grid button{display:block;width:100%;min-width:0;text-align:center;height:auto;padding:6px;font-size:13px;white-space:normal;overflow-wrap:anywhere;cursor:grab;text-transform:capitalize}
+.da-app .df-objects .df-item-grid canvas{display:block;width:100%;height:64px;object-fit:contain;border-radius:4px;background:#e9ddc1;margin-bottom:5px;pointer-events:none}
+.da-app :is(.df-item-grid,.df-item-tabs) button[aria-pressed=true]{border-color:#d8af70;color:#f2d19b;background:#d8af701c}
+.da-app .df-item-size{display:grid;grid-template-columns:1fr 38px 38px;gap:6px;align-items:center;margin:6px 0;font-variant-numeric:tabular-nums}
+.da-app .df-item-size button{padding:4px;font-size:19px}

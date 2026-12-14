@@ -1,0 +1,264 @@
+{
+  "id": "monastery",
+  "name": "Monastery",
+  "material": "weathered limestone",
+  "names": ["The Hollow Bell", "Saints Beneath the Stone", "The Last Vigil", "Abbey of the Drowned Sun"],
+  "truth": "The abbot sealed a living prisoner beneath the sanctuary to keep the sacred spring flowing.",
+  "factions": ["The Lantern Vigil", "The Pale Choir"],
+  "resource": "the sacred spring",
+  "group": "Sacred & funerary",
+  "profile": "ordered",
+  "evidence": [
+    "The abbot ordered a meal sent below the sanctuary every dawn.",
+    "An iron collar lies beside a pipe bearing the seal of the spring.",
+    "\"When the prisoner held his breath, the fountain stopped.\""
+  ],
+  "environment": {"groups":["Sanctums"],"environments":["Above ground"],"exterior":true,"river":"surface"},
+  "architecture": {
+    "plan": "court",
+    "floor": "tiles",
+    "wall": "ashlar",
+    "alignment": 0.73,
+    "spread": 6,
+    "bends": 0.29,
+    "bias": -0.35,
+    "hint": "Cloister between gate and sanctuary, with residential and kitchen wings"
+  },
+  "layouts": [
+    {
+      "name": "Cloister garth",
+      "style": "court",
+      "changes": [
+        {
+          "role": 5,
+          "parent": 3,
+          "sides": "W"
+        },
+        {
+          "role": 6,
+          "parent": 4,
+          "sides": "W"
+        },
+        {
+          "role": 7,
+          "parent": 1,
+          "sides": "N"
+        },
+        {
+          "role": 8,
+          "parent": 7,
+          "sides": "W"
+        },
+        {
+          "role": 12,
+          "parent": 4,
+          "sides": "E"
+        }
+      ]
+    },
+    {
+      "name": "Infirmary court",
+      "style": "split",
+      "changes": [
+        {
+          "role": 5,
+          "parent": 3,
+          "sides": "E"
+        },
+        {
+          "role": 6,
+          "parent": 4,
+          "sides": "E"
+        },
+        {
+          "role": 9,
+          "parent": 5,
+          "sides": "S"
+        },
+        {
+          "role": 12,
+          "parent": 4,
+          "sides": "N"
+        },
+        {
+          "role": 13,
+          "parent": 12,
+          "sides": "E"
+        },
+        {
+          "role": 10,
+          "parent": 6,
+          "sides": "N"
+        }
+      ]
+    },
+    {
+      "name": "Hillside abbey",
+      "style": "terrace",
+      "changes": [
+        {
+          "role": 5,
+          "parent": 3,
+          "sides": "E"
+        },
+        {
+          "role": 6,
+          "parent": 4,
+          "sides": "E"
+        },
+        {
+          "role": 7,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 8,
+          "parent": 7,
+          "sides": "E"
+        },
+        {
+          "role": 9,
+          "parent": 5,
+          "sides": "E"
+        },
+        {
+          "role": 12,
+          "parent": 6,
+          "sides": "E"
+        },
+        {
+          "role": 13,
+          "parent": 12,
+          "sides": "N"
+        }
+      ]
+    }
+  ],
+  "program": ["Gatehouse", "Sanctuary", "Cloister", "Refectory", "Dormitory", "Kitchen", "Scriptorium", "Reliquary", "Ossuary", "Cistern", "Abbot’s Study", "Pantry", "Infirmary", "Washhouse"],
+  "repeat": ["Dormitory", "Scriptorium", "Infirmary", "Washhouse"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Gatehouse",
+      "zone": "defense",
+      "assets": ["crate", "barrel"],
+      "recipe": "Gatehouse",
+      "station": ["alms", "keys"]
+    },
+    {
+      "slot": 1,
+      "name": "Cloister",
+      "zone": "worship",
+      "assets": ["pillar", "statue"],
+      "recipe": "Cloister",
+      "station": ["sundial", "herbs"]
+    },
+    {
+      "slot": 2,
+      "name": "Sanctuary",
+      "zone": "worship",
+      "assets": ["altar", "pillar"],
+      "recipe": "Sanctuary",
+      "station": ["censer", "chalice"]
+    },
+    {
+      "slot": 3,
+      "name": "Scriptorium",
+      "zone": "knowledge",
+      "assets": ["bookshelf", "table"],
+      "recipe": "Scriptorium",
+      "station": ["quill", "seal"]
+    },
+    {
+      "slot": 4,
+      "name": "Refectory",
+      "zone": "domestic",
+      "assets": ["table", "barrel"],
+      "recipe": "Refectory",
+      "station": ["bread", "pitcher"]
+    },
+    {
+      "slot": 5,
+      "name": "Dormitory",
+      "zone": "domestic",
+      "assets": ["bed", "bed"],
+      "recipe": "Dormitory"
+    },
+    {
+      "slot": 6,
+      "name": "Reliquary",
+      "zone": "burial",
+      "assets": ["sarcophagus", "statue"],
+      "recipe": "Reliquary"
+    },
+    {
+      "slot": 7,
+      "name": "Cistern",
+      "zone": "infrastructure",
+      "assets": ["wheel", "barrel"],
+      "recipe": "Cistern"
+    },
+    {
+      "slot": 8,
+      "name": "Abbot’s Study",
+      "zone": "knowledge",
+      "assets": ["bookshelf", "table"],
+      "recipe": "Abbot’s Study"
+    },
+    {
+      "slot": 9,
+      "name": "Ossuary",
+      "zone": "burial",
+      "assets": ["sarcophagus", "skull"],
+      "recipe": "Ossuary"
+    },
+    {
+      "slot": 10,
+      "name": "Kitchen",
+      "zone": "domestic",
+      "recipe": "Kitchen"
+    },
+    {
+      "slot": 11,
+      "name": "Pantry",
+      "zone": "storage",
+      "recipe": "Pantry"
+    },
+    {
+      "slot": 12,
+      "name": "Infirmary",
+      "zone": "domestic",
+      "recipe": "Infirmary"
+    },
+    {
+      "slot": 13,
+      "name": "Washhouse",
+      "zone": "infrastructure",
+      "recipe": "Washhouse"
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Cloister",
+      "motif": "garden",
+      "name": "Four herb beds",
+      "action": "Part the medicinal herbs",
+      "effect": "A small bundle of fresh cuttings is wrapped in a prayer sheet."
+    },
+    {
+      "room": "Cloister",
+      "motif": "fountain",
+      "name": "Cloister spring",
+      "action": "Cover the small overflow",
+      "effect": "Water briefly reveals a carved inscription around the basin."
+    },
+    {
+      "room": "Sanctuary",
+      "motif": "rose",
+      "name": "Rose pavement",
+      "action": "Follow the worn petals",
+      "effect": "Only the petals facing the old processional aisle are worn smooth."
+    }
+  ]
+}

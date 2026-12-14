@@ -1,3 +1,4 @@
+import {isPremises,premisesPlan} from './premises.js';
 import {spirePlan} from './spire.js';
 import {formFor} from '../content/forms.js';
 import {plannedName} from './purpose.js';
@@ -13,7 +14,6 @@ const wings={
   // Audience axis with ceremonial and domestic suites on opposite sides.
   palace:[[1,0,'E'],[2,1,'S'],[3,1,'N'],[4,1,'E'],[5,4,'EN'],[6,2,'W'],[7,0,'N'],[8,2,'ES'],[9,8,'ES'],[10,4,'N'],[11,8,'SE'],[12,0,'S'],[13,3,'NE']],
   // The front counter serves a common room, kitchen and quieter bedroom wing.
-  inn:[[1,0,'E'],[2,1,'S'],[3,1,'N'],[4,2,'W'],[5,2,'ES'],[6,3,'E'],[7,3,'NW'],[8,7,'W'],[9,0,'N'],[10,2,'S'],[11,0,'S'],[12,1,'E'],[13,4,'S']],
   // The treasury and ancestral vault lie beyond the audience hall.
   fortress:[[5,0,'E'],[1,5,'E'],[2,0,'N'],[3,0,'S'],[4,2,'ES'],[6,1,'E'],[7,3,'S'],[8,6,'EN'],[9,5,'S'],[10,9,'SE'],[11,10,'E'],[12,2,'N'],[13,3,'ES']],
   // Purification at the threshold, offerings before the inner sanctum.
@@ -27,7 +27,6 @@ const wings={
   library:[[1,0,'E'],[2,1,'E'],[3,1,'N'],[4,2,'N'],[5,3,'W'],[6,2,'E'],[7,3,'N'],[8,5,'N'],[9,1,'S'],[10,2,'S'],[11,0,'S'],[12,10,'S'],[13,6,'ES']],
   // Receiving, heat, casting and quenching form a continuous production line.
   foundry:[[1,0,'E'],[2,1,'E'],[3,2,'E'],[4,1,'N'],[5,3,'S'],[6,2,'S'],[7,2,'N'],[8,0,'N'],[9,0,'S'],[10,9,'S'],[11,10,'E'],[12,5,'ES'],[13,3,'E']],
-  brewery:[[1,0,'E'],[2,1,'E'],[3,0,'S'],[4,1,'N'],[5,2,'S'],[6,2,'E'],[7,1,'S'],[8,7,'S'],[9,4,'EW'],[10,3,'S'],[11,0,'N'],[12,5,'ES'],[13,6,'E']],
   alchemy:[[2,0,'E'],[1,2,'E'],[3,2,'N'],[4,2,'S'],[5,1,'E'],[6,5,'N'],[7,3,'E'],[8,4,'E'],[9,1,'S'],[10,4,'S'],[11,7,'N'],[12,0,'N'],[13,9,'S']],
   // Trunks carry ore, water or cargo. Subsidiary runs serve the trunk.
   mine:[[3,0,'E'],[2,3,'E'],[1,2,'E'],[4,1,'S'],[5,3,'N'],[6,2,'N'],[7,2,'S'],[8,0,'N'],[9,8,'N'],[10,1,'E'],[11,6,'E'],[12,0,'S'],[13,1,'N']],
@@ -36,7 +35,7 @@ const wings={
 };
 
 const offsets={E:[1,0],W:[-1,0],N:[0,-1],S:[0,1]};
-const compact=new Set(['monastery','inn','palace','brewery','alchemy','library','prison']);
+const compact=new Set(['monastery','palace','alchemy','library','prison']);
 // Bay dimensions belong to the room. A chapel no longer forces every
 // storeroom above and below it to have the same width.
 function dimensions(theme,role,style,adjust,random){
@@ -66,9 +65,11 @@ export function sitePlan(settings,level,count){
   const theme=settings.theme,form=formFor(settings,level);
   const random=rng(settings.seed+'/building/'+theme+'/'+level);
   if(theme==='tower')return spirePlan(settings,level,count);
+  if(isPremises(settings))return premisesPlan(settings,level,count);
   const rules=wings[theme];
   if(!rules)return null;
   const {style,changes}=form;
+  const size=role=>dimensions(theme,role,style,adjust,random);
   const mirror=random.pick([-1,1]),dense=compact.has(theme);
   const adjust=settings.space==='tight'?-2:settings.space==='open'?2:0;
   const rooms=[],edges=[],roles=new Map();
@@ -87,12 +88,12 @@ export function sitePlan(settings,level,count){
     }
     rooms.push(r);
   }
-  place(0,0,...dimensions(theme,0,style,adjust,random),0);
+  place(0,0,...size(0),0);
 
   function extend(role,anchor,sides){
     const preferred=roles.get(anchor);
     const order=random.shuffle([...sides]);
-    const [w,h]=dimensions(theme,role,style,adjust,random);
+    const [w,h]=size(role);
     const cloister=theme==='monastery'&&[1,2,3,4].includes(role);
     const early=role!==undefined;
     const hub=center();
@@ -123,7 +124,10 @@ export function sitePlan(settings,level,count){
       if(style==='branch')score+=Math.abs(slide)*.86-dist*.18-degree*7+(parent===rooms.at(-1)?10:0);
       if(!early)score-=dist*.11;
       if(best&&score<=best.score)return;
-      if(rooms.some(r=>Math.abs(x-r.cx)<(w+r.w)/2+minGap&&Math.abs(y-r.cy)<(h+r.h)/2+minGap))return;
+      if(rooms.some(r=>{
+        const gap=r===parent?Math.min(space,minGap):minGap;
+        return Math.abs(x-r.cx)<(w+r.w)/2+gap&&Math.abs(y-r.cy)<(h+r.h)/2+gap;
+      }))return;
       best={x,y,parent,score};
     }
     function search(parent){

@@ -1,29 +1,23 @@
+import {isCellar,inRock} from './premises.js';
+import {siteFor,catalog} from '../content/catalog.js';
 import {key,neighbors,rng} from './random.js';
 import {nearRift} from './rift.js';
 
-export const exterior=new Set(['settlement','monastery','temple','palace','tower','library','alchemy','brewery','foundry','prison','castle','watch']);
-const underground=new Set(['fortress','crypt','catacomb','cult','sewer','mine','hideout','inn','cavern','caves','basalt','tide','glacier','dragon','spider','troll','wolf','kobold','basilisk','ghoul']);
-const denWalls={
-  wolf:['rock','rubble'],
-  kobold:['timber','brick','rock'],
-  basilisk:['cyclopean','rubble','rock'],
-  ghoul:['brick','rubble','ashlar'],
-  dragon:['rock','cyclopean','ashlar'],
-  spider:['rock','brick','ashlar'],
-  troll:['rock','timber','cyclopean']
-};
-
-const denFloors={
-  dragon:['gravel','granite','mosaic'],troll:['earth','boards','gravel'],spider:['earth','slate','flags'],
-  wolf:['earth','gravel'],kobold:['boards','earth','tiles'],basilisk:['slate','granite','gravel'],ghoul:['flags','earth','tiles']
-};
+export const exterior=new Set([...catalog.sites.keys()].filter(id=>siteFor(id).environment.exterior));
 export function floorMaterial(d,index,fallback){
-  const choices=denFloors[d.settings.theme];
+  if(isCellar(d.settings,index))return index>1?'slate':'flags';
+  if(d.settings.theme==='inn'&&d.settings.innSetting==='mountains')return 'slate';
+  const choices=siteFor(d.settings.theme).architecture.floors;
   return choices?rng(d.seed+'/den-floor/'+index).pick(choices):fallback;
 }
 
 export function wallMaterial(d,index,fallback){
-  const choices=denWalls[d.settings.theme];
+  if(isCellar(d.settings,index))return index>1?'rock':'rubble';
+  if(d.settings.theme==='inn'){
+    if(inRock(d.settings,index))return 'rock';
+    if(d.settings.innSetting==='mountains')return 'ashlar';
+  }
+  const choices=siteFor(d.settings.theme).architecture.walls;
   return choices?rng(d.seed+'/den-walls/'+index).pick(choices):fallback;
 }
 
@@ -31,7 +25,7 @@ export function wallMaterial(d,index,fallback){
 // A branch must touch the live network at just one square, away from doors.
 export function collapsedTunnels(d,index,floor){
   const level=d.levels[index],falls=[];
-  if(level.drum||level.enclosure||(!index&&!underground.has(d.settings.theme)))return falls;
+  if(isCellar(d.settings,index)||level.drum||level.enclosure||(!index&&exterior.has(d.settings.theme)))return falls;
   const rand=rng(d.seed+'/rockfall/'+index);
   if(rand()>.54)return falls;
   const rooms=new Set(d.rooms.filter(r=>r.level===index).flatMap(r=>r.cells.map(p=>key(...p))));
@@ -67,7 +61,7 @@ export function collapsedTunnels(d,index,floor){
 // blocks movement. Internal partitions, ramparts and passages stay solid.
 export function placeWindows(d,index,geometry){
   const theme=d.settings.theme;
-  if((index&&!d.levels[index].storey&&!d.levels[index].drum)||!exterior.has(theme))return;
+  if(inRock(d.settings,index)||(index&&!d.levels[index].storey&&!d.levels[index].drum)||!exterior.has(theme))return;
   const random=rng(d.seed+'/fenestration');
   if(random()>.82)return;
   const rooms=new Map();

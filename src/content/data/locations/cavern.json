@@ -1,0 +1,170 @@
+{
+  "id": "cavern",
+  "name": "Fungal caverns",
+  "material": "eroded bedrock",
+  "natural": true,
+  "names": ["The Breathing Dark", "Roots of the World", "The Mycelium Crown", "Hollows of the Sleeping Giant"],
+  "truth": "The colony’s shared dreams are memories of an ancient captive; destroying it would free the captive.",
+  "factions": ["The Rootspeakers", "The Cinder Delvers"],
+  "resource": "the luminous heartroot",
+  "group": "Natural formations",
+  "profile": "wild",
+  "evidence": [
+    "Separate dream journals show the same view through iron bars.",
+    "A root torn loose from the rock reveals a manacle cast around it.",
+    "\"We burned one grove. That night the sleeper lifted a finger.\""
+  ],
+  "environment": {"groups":["Wilds"],"environments":["Caverns"],"exterior":false,"river":"underground"},
+  "lighting": {"phase":"terrain","type":"spores"},
+  "architecture": {
+    "plan": "wild",
+    "floor": "earth",
+    "wall": "rock",
+    "alignment": 0.06,
+    "spread": 9,
+    "bends": 1,
+    "bias": 0.46,
+    "hint": "Root cathedral with a pool-fed nursery and harvest chambers"
+  },
+  "layouts": [
+    {
+      "name": "Flooded shelves",
+      "style": "terrace"
+    },
+    {
+      "name": "Root colonies",
+      "style": "cluster"
+    },
+    {
+      "name": "Old quarry beds",
+      "style": "fracture"
+    }
+  ],
+  "program": ["Spore Grotto", "Root Cathedral", "Underground Pool", "Fungal Nursery", "Hunter’s Den", "Crystal Hollow", "Fossil Gallery", "Smuggler’s Cache", "Stone Garden", "Echo Chamber", "Dripstone Hollow", "Bat Roost", "Harvest Camp", "Glowcap Grove"],
+  "repeat": ["Glowcap Grove", "Fungal Nursery", "Dripstone Hollow", "Stone Garden"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Spore Grotto",
+      "zone": "growth",
+      "assets": ["fungi", "fungi"],
+      "recipe": "Spore Grotto",
+      "station": ["shelfcap", "spores"]
+    },
+    {
+      "slot": 1,
+      "name": "Root Cathedral",
+      "zone": "worship",
+      "assets": ["root", "statue"],
+      "recipe": "Root Cathedral",
+      "station": ["spores", "shelfcap"]
+    },
+    {
+      "slot": 2,
+      "name": "Crystal Hollow",
+      "zone": "resource",
+      "assets": ["rock", "rock"],
+      "recipe": "Crystal Hollow"
+    },
+    {
+      "slot": 3,
+      "name": "Hunter’s Den",
+      "zone": "domestic",
+      "assets": ["bed", "skull"],
+      "recipe": "Hunter’s Den"
+    },
+    {
+      "slot": 4,
+      "name": "Underground Pool",
+      "zone": "infrastructure",
+      "assets": ["rock", "wheel"],
+      "recipe": "Underground Pool"
+    },
+    {
+      "slot": 5,
+      "name": "Fossil Gallery",
+      "zone": "knowledge",
+      "assets": ["skull", "rock"],
+      "recipe": "Fossil Gallery"
+    },
+    {
+      "slot": 6,
+      "name": "Fungal Nursery",
+      "zone": "growth",
+      "assets": ["fungi", "root"],
+      "recipe": "Fungal Nursery",
+      "station": ["shelfcap", "spores"]
+    },
+    {
+      "slot": 7,
+      "name": "Smuggler’s Cache",
+      "zone": "storage",
+      "assets": ["chest", "crate"],
+      "recipe": "Smuggler’s Cache"
+    },
+    {
+      "slot": 8,
+      "name": "Stone Garden",
+      "zone": "growth",
+      "assets": ["rock", "fungi"],
+      "recipe": "Stone Garden"
+    },
+    {
+      "slot": 9,
+      "name": "Echo Chamber",
+      "zone": "authority",
+      "assets": ["pillar", "rock"],
+      "recipe": "Echo Chamber"
+    },
+    {
+      "slot": 10,
+      "name": "Dripstone Hollow",
+      "zone": "growth",
+      "recipe": "Dripstone Hollow"
+    },
+    {
+      "slot": 11,
+      "name": "Bat Roost",
+      "zone": "growth",
+      "recipe": "Bat Roost"
+    },
+    {
+      "slot": 12,
+      "name": "Harvest Camp",
+      "zone": "domestic",
+      "recipe": "Harvest Camp",
+      "station": ["basket", "lantern"]
+    },
+    {
+      "slot": 13,
+      "name": "Glowcap Grove",
+      "zone": "growth",
+      "recipe": "Glowcap Grove",
+      "station": ["spores"]
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Root Cathedral",
+      "motif": "roots",
+      "name": "Exposed heartroot",
+      "action": "Press an ear against the trunk",
+      "effect": "Slow pulses travel up from a buried chamber."
+    },
+    {
+      "room": "Root Cathedral",
+      "motif": "caps",
+      "name": "Foxfire colony",
+      "action": "Shade the tallest caps",
+      "effect": "A wave of light ripples out to the youngest growth."
+    },
+    {
+      "room": "Fungal Nursery",
+      "motif": "caps",
+      "name": "Spore beds",
+      "action": "Brush a young cap",
+      "effect": "Luminous dust clings to the hand and marks everything it touches."
+    }
+  ]
+}

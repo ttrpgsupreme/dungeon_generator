@@ -19,6 +19,22 @@ export function tree(ctx,x,y,r,p,mono,rand){
   ctx.globalAlpha=1;ctx.strokeStyle=ink;ctx.lineWidth=.045;
   ctx.fillStyle=mono?p.floor:rand.pick(['#bbc096','#a4b28c','#bdc49e','#c5bf8e']);
   ctx.fill(crown);ctx.stroke(crown);ctx.clip(crown);
+  if(p.illustrated){
+    // Use the existing crown seed without advancing the scenery stream.
+    ctx.save();
+    const evergreen=lobes<=10;
+    for(let i=0;i<9;i++){
+      const angle=i*2.4,d=.67-i*.067;
+      ctx.beginPath();
+      const u=Math.cos(angle)*d,v=Math.sin(angle)*d;
+      if(evergreen){
+        ctx.moveTo(u*1.7,v*1.7);ctx.lineTo(u*.25-.3,v*.35);ctx.lineTo(u*.25+.3,v*.35);ctx.closePath();
+      }else ctx.arc(u,v,.32+i*.009,0,Math.PI*2);
+      ctx.globalAlpha=.46;ctx.fillStyle=mono?(i<5?'#aaa':'#eee'):evergreen?'#42735e':i<5?'#627748':'#c4cf83';
+      ctx.fill();ctx.lineWidth=.016;ctx.stroke();
+    }
+    ctx.restore();
+  }
   ctx.lineCap='round';ctx.lineJoin='round';
   for(let i=0;i<20;i++){
     const t=i*2.4,s=Math.sqrt(i/20)*.85;

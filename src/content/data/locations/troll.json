@@ -1,0 +1,171 @@
+{
+  "id": "troll",
+  "name": "Troll den",
+  "group": "Monster dens",
+  "profile": "wild",
+  "natural": true,
+  "names": ["The Knuckle Caves", "Old Gristle"],
+  "resource": "the bridge toll",
+  "factions": ["Bog Brothers", "Ferry Folk"],
+  "truth": "The ferryman pays the trolls to keep the bridge closed.",
+  "evidence": ["A ledger lists meat as a crossing fee.", "A ferry token lies in a soup bone.", "A traveller saw the ferryman deliver an ox."],
+  "environment": {"groups":["Dens"],"environments":["Lairs"],"exterior":false,"river":"underground"},
+  "lighting": {"phase":"ambient","type":"spores"},
+  "architecture": {
+    "plan": "wild",
+    "floor": "earth",
+    "wall": "rock",
+    "alignment": 0.13,
+    "spread": 6,
+    "bends": 0.95,
+    "bias": 0.41,
+    "hint": "A butcher’s passage leads to a communal hearth with sleeping hollows and refuse pits",
+    "walls": ["rock", "timber", "cyclopean"],
+    "floors": ["earth", "boards", "gravel"]
+  },
+  "layouts": [
+    {
+      "name": "Butcher’s run",
+      "style": "branch"
+    },
+    {
+      "name": "Family dens",
+      "style": "cluster"
+    },
+    {
+      "name": "Raiding trails",
+      "style": "braid"
+    }
+  ],
+  "wild": true,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Toll Mouth",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["effigy", "skull", "tusk"]
+    },
+    {
+      "slot": 1,
+      "name": "Feasting Cave",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["stewpot", "ribs", "bones"]
+    },
+    {
+      "slot": 2,
+      "name": "Butchery",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["block", "ribs", "tusk"]
+    },
+    {
+      "slot": 3,
+      "name": "Refuse Pit",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["offal", "bones", "skull"]
+    },
+    {
+      "slot": 4,
+      "name": "Hide Bed",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["pelt", "straw", "bones"]
+    },
+    {
+      "slot": 5,
+      "name": "Trophy Alcove",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["effigy", "hornhelm"]
+    },
+    {
+      "slot": 6,
+      "name": "Fish Cache",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["fishrack", "basket"]
+    },
+    {
+      "slot": 7,
+      "name": "Bone Heap",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["ribs", "skull"]
+    },
+    {
+      "slot": 8,
+      "name": "Sleeping Hollow",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["straw", "pelt"]
+    },
+    {
+      "slot": 9,
+      "name": "Raider Cache",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["pelt", "chest", "coins"]
+    },
+    {
+      "slot": 10,
+      "name": "Boiling Nook",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["stewpot", "bones"]
+    },
+    {
+      "slot": 11,
+      "name": "Knuckle Shrine",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["effigy", "tusk"]
+    },
+    {
+      "slot": 12,
+      "name": "Skinning Shelf",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["block", "pelt"]
+    },
+    {
+      "slot": 13,
+      "name": "Scrap Heap",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["offal", "skull"]
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Feasting Cave",
+      "motif": "hearth",
+      "name": "Blackened cook pit",
+      "action": "Inspect the drippings",
+      "effect": "An intact silver buckle lies just beyond the hot coals."
+    },
+    {
+      "room": "Hide Bed",
+      "motif": "wallow",
+      "name": "Reed-lined sleeping pit",
+      "action": "Lift the dry reeds",
+      "effect": "A shallow depression holds a carefully hidden purse."
+    }
+  ]
+}

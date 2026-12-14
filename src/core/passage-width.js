@@ -29,12 +29,19 @@ export function widen(d,c,width,owners){
         if(step>1&&neighbors(u,v).some(q=>neighbors(...q).some(t=>owners.has(key(...t)))))continue;
         if(c.roomId){
           const [endX,endY]=c.path.at(-1);
-          if(c.opening[0][0]===c.opening[1][0]?(u-endX)*(c.opening[0][0]===endX?-1:1)>=0:v<=endY)continue;
+          if(c.opening[0][0]===c.opening[1][0]?(u-endX)*(c.opening[0][0]===endX?-1:1)>0:v<endY)continue;
         }
         seen.add(id);next.push(p);
       }
     }
     c.shoulders.push(...next);
     frontier=next;
+  }
+  // Keep the full main threshold clear even where the route tapers near a room.
+  if(c.roomId && c.opening[0][0]===c.path.at(-1)[0] && c.opening[1][0]===c.opening[0][0]){
+    const [[x,y],[,bottom]]=c.opening;
+    for(let v=y;v<bottom;v++)for(let u=x;u<=x+1;u++){
+      if(!seen.has(key(u,v))&&!owners.has(key(u,v)))c.shoulders.push([u,v]);
+    }
   }
 }

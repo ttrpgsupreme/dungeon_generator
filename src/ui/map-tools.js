@@ -2,7 +2,8 @@ import {editIndex,editEntries} from './edit-index.js';
 import {itemName} from '../content/item-names.js';
 import {changeLight,lightsFor,presets,darknessFor} from '../core/lighting.js';
 import {floorSet,doorways} from '../core/geometry.js';
-import {layout,editPath,setPathWidth,setDoorCount,planPath,setDoor,doorTypes,removeItem,moveItem,placeItem,footprint,freeTiles} from '../core/map-edit.js';
+import {dimensions,bounds} from '../core/footprint.js';
+import {newItem,addItem,resizeItem,layout,editPath,setPathWidth,setDoorCount,planPath,setDoor,doorTypes,removeItem,moveItem,placeItem,footprint,freeTiles} from '../core/map-edit.js';
 import {openYard} from '../core/geometry.js';
 
 const green='#08695a',gold='#af5e13',red='#b83830';
@@ -64,7 +65,7 @@ export function mapTools(root,{read,floor,save,status,focus}){
       if(item)for(const p of item.free)tile(p,green,.21);
       for(const r of graph.rooms)r.assets.forEach((a,i)=>{
         const on=item?.id===r.id&&item.index===i;
-        if(on)for(const p of footprint(a))tile(p,gold,.38);
+        if(on)node('rect',{...bounds(a),fill:gold,'fill-opacity':.16,stroke:gold,'stroke-width':2,'vector-effect':'non-scaling-stroke'});
         const rad=Math.max(2.4,Math.min(8,unit()*.39));
         dot(a,rad,on?gold:green,'none').setAttribute('opacity',on?1:.63);
       });
@@ -92,6 +93,33 @@ export function mapTools(root,{read,floor,save,status,focus}){
       }
     }
   }
+  let stamp=null;
+  function arm(type,native=false){
+    if(!type&&!stamp)return;
+    stamp=type;
+    if(type)item=null;
+    if(type&&!native)root.classList.remove('df-browse','da-side-open');
+    for(const b of root.querySelectorAll('[data-prop]'))b.setAttribute('aria-pressed',b.dataset.prop===type);
+    toolbar();paint();
+    if(type)status('Place '+itemName(type)+' on a free room square.');
+  }
+  function drop(e,commit){
+    if(!stamp||mode!=='items')return;
+    const {x,y}=position(e),type=stamp;
+    paint();
+    try{
+      const {id,index,asset}=newItem(model,level,type,x,y);
+      tile(footprint(asset)[0],green,.55);
+      status('Place '+itemName(type)+' in '+room(id).name);
+      if(commit){
+        arm(null);
+        save(()=>{
+          const next=addItem(model,level,type,x,y);
+          item={id,index,free:[]};return model=next;
+        },'Item placed.');
+      }
+    }catch(err){tile([Math.floor(x),Math.floor(y)],red,.54);status(err.message,true);}
+  }
   const indexPanel=editIndex(root,entry=>{
     if(drag||model!==read()||root.classList.contains('da-busy'))return;
     adding=false;
@@ -99,13 +127,24 @@ export function mapTools(root,{read,floor,save,status,focus}){
     if(mode==='items')item={id:entry.id,index:entry.index,free:freeTiles(model,entry.id,entry.index)};
     if(mode==='lights')selectedLight=entry.id;
     toolbar();paint();focus(entry.bounds);
-  });
+  },arm,()=>model.settings);
   function clear(){
     if(drag)return;
+    if(stamp)arm(null);
     active=item=selectedLight=null;adding=false;
     toolbar();paint();status('');
   }
   let turns=Promise.resolve();
+  function sizeSelected(direction,axis='both'){
+    const target=item;
+    if(!target||drag)return;
+    turns=turns.then(()=>{
+      if(target!==item||model!==read()||drag)return;
+      const {id,index}=target,[w,h]=dimensions(room(id).assets[index]);
+      const step=direction*.25;
+      return save(()=>model=resizeItem(model,id,index,w+(axis==='depth'?0:step),h+(axis==='width'?0:step)),'Item resized.');
+    });
+  }
   function rotateSelected(direction){
     const target=item;
     if(!target||drag)return;
@@ -254,8 +293,21 @@ export function mapTools(root,{read,floor,save,status,focus}){
       add('p','Drag a lettered endpoint to reconnect it. Drag the line to bend the path. Purple marks a secret door.');
       if(['secret','locked'].includes(p.c.kind)&&p.c.required)add('span','Required route');
     }else if(mode==='items'){
-      if(!item){add('p','Choose an item on the map or in the list. Drag it within its room or move it one square at a time.');return;}
+      if(!item){add('p',stamp?'Click a free room square to place '+itemName(stamp)+'. Esc cancels.':'Open Add items to drag furniture onto a room floor, or select an existing item on the map.');return;}
       const {id,index}=item,a=room(id).assets[index];
+      const [width,depth]=dimensions(a);
+      add('h3','Size in squares');
+      for(const [label,n] of [['Width',width],['Depth',depth]]){
+        const row=add('div','');row.className='df-item-size';
+        const value=document.createElement('span');value.textContent=label+'  '+n;row.append(value);
+        for(const sign of [-1,1]){
+          const b=add('button',sign<0?'−':'+');row.append(b);
+          b.title=(sign<0?'Decrease ':'Increase ')+label.toLowerCase()+' by ¼ square';
+          b.disabled=sign<0?n<=.25:n>=12;
+          b.onclick=()=>sizeSelected(sign,label.toLowerCase());
+        }
+      }
+      add('p','Shift + scroll to resize · Ctrl + scroll to rotate');
       add('h3','Move one square');
       const pad=add('div','');pad.className='df-step';
       for(const [direction,dx,dy] of [['North',0,-1],['West',-1,0],['East',1,0],['South',0,1]]){
@@ -302,6 +354,7 @@ export function mapTools(root,{read,floor,save,status,focus}){
   }
   function start(e){
     drag=null;
+    if(stamp){drop(e,true);return true;}
     const {x,y}=position(e);
     if(mode==='lights'){
       const l=lights.filter(l=>distance(x,y,l)*unit()<10).sort((a,b)=>distance(x,y,a)-distance(x,y,b))[0];
@@ -312,8 +365,10 @@ export function mapTools(root,{read,floor,save,status,focus}){
       let best=Infinity;
       for(const r of graph.rooms)r.assets.forEach((a,index)=>{
         const d=distance(x,y,a);
-        if(d<best&&(d<Math.max(.64,7/unit())||footprint(a).some(([i,j])=>i===Math.floor(x)&&j===Math.floor(y)))){
-          best=d;drag={id:r.id,index,a,x,y};
+        const box=bounds(a);
+        const hit=x>=box.x&&x<box.x+box.width&&y>=box.y&&y<box.y+box.height;
+        if((hit?d-20:d)<best&&(hit||d<Math.max(.4,7/unit()))){
+          best=hit?d-20:d;drag={id:r.id,index,a,x,y};
         }
       });
       if(drag)item={id:drag.id,index:drag.index,free:freeTiles(model,drag.id,drag.index)};
@@ -356,7 +411,7 @@ export function mapTools(root,{read,floor,save,status,focus}){
       }else if(a){
         const {id,index}=drag,u=a.x+x-drag.x,v=a.y+y-drag.y;
         const next=placeItem(model,id,index,u,v);
-        for(const t of footprint(next))tile(t,green,.64);
+        node('rect',{...bounds(next),fill:green,'fill-opacity':.38,stroke:green,'stroke-width':.08});
         dot(next,5,green);
         if(next.x!==a.x||next.y!==a.y)drag.apply=()=>moveItem(model,id,index,u,v);
         status('Place '+a.type+' · Esc to cancel');
@@ -408,5 +463,5 @@ export function mapTools(root,{read,floor,save,status,focus}){
       },mode==='lights'?'Light placed.':mode==='items'?'Item moved.':'Path updated.');
     }
   }
-  return {get mode(){return mode;},get pathId(){return mode==='paths'?active:null;},get hasItem(){return mode==='items'&&!!item;},rotateSelected,clear,set(value){indexPanel.reset();mode=value;adding=false;selectedLight=null;item=null;active=null;sync();},sync,paint,start,preview,finish,removeSelected};
+  return {get mode(){return mode;},get pathId(){return mode==='paths'?active:null;},get stamping(){return !!stamp;},drop,sizeSelected,get hasItem(){return mode==='items'&&!!item;},rotateSelected,clear,set(value){stamp=null;indexPanel.reset();mode=value;adding=false;selectedLight=null;item=null;active=null;sync();},sync,paint,start,preview,finish,removeSelected};
 }

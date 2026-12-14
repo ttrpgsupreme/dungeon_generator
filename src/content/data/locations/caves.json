@@ -1,0 +1,183 @@
+{
+  "id": "caves",
+  "name": "Limestone caves",
+  "group": "Natural formations",
+  "profile": "wild",
+  "natural": true,
+  "names": ["The Chalk Maw", "The White Galleries"],
+  "resource": "the hidden aquifer",
+  "factions": ["Spring Keepers", "Stonecutters"],
+  "truth": "The springs run dry whenever the deep chambers are opened.",
+  "evidence": ["A carving warns against breaking the calcite seal.", "Water marks stop at a fresh cut.", "A guide recalls the spring failing at the first blast."],
+  "environment": {"groups":["Wilds"],"environments":["Caverns"],"exterior":false,"river":"underground"},
+  "lighting": {"phase":"ambient","type":"spores"},
+  "architecture": {
+    "plan": "wild",
+    "floor": "gravel",
+    "wall": "rock",
+    "alignment": 0.1,
+    "spread": 10,
+    "bends": 1,
+    "bias": 0.35,
+    "hint": "Great cavern with branching wet and dry passages"
+  },
+  "layouts": [
+    {
+      "name": "Stream branches",
+      "style": "branch"
+    },
+    {
+      "name": "Fracture network",
+      "style": "fracture"
+    },
+    {
+      "name": "Braided passages",
+      "style": "braid"
+    }
+  ],
+  "repeat": ["Dry Shelf", "Stalagmite Forest", "Mineral Shelf", "Root Chamber"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Cave Mouth",
+      "zone": "growth",
+      "assets": [],
+      "base": "Dripstone Hollow",
+      "recipe": "Cave Mouth",
+      "station": ["stalactites", "gravel"]
+    },
+    {
+      "slot": 1,
+      "name": "Great Cavern",
+      "zone": "authority",
+      "assets": [],
+      "base": "Echo Chamber",
+      "recipe": "Echo Chamber",
+      "station": ["stalactites", "gravel"]
+    },
+    {
+      "slot": 2,
+      "name": "Underground Pool",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Underground Pool",
+      "recipe": "Underground Pool"
+    },
+    {
+      "slot": 3,
+      "name": "Stalagmite Forest",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "recipe": "Stone Garden",
+      "station": ["stalactites"]
+    },
+    {
+      "slot": 4,
+      "name": "Bat Roost",
+      "zone": "growth",
+      "assets": [],
+      "base": "Bat Roost",
+      "recipe": "Bat Roost",
+      "station": ["bats"]
+    },
+    {
+      "slot": 5,
+      "name": "Fossil Gallery",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Fossil Gallery",
+      "recipe": "Fossil Gallery",
+      "station": ["ribs", "tusk"]
+    },
+    {
+      "slot": 6,
+      "name": "Crystal Hollow",
+      "zone": "resource",
+      "assets": [],
+      "base": "Crystal Hollow",
+      "recipe": "Crystal Hollow"
+    },
+    {
+      "slot": 7,
+      "name": "Scree Slope",
+      "zone": "growth",
+      "assets": [],
+      "base": "Dripstone Hollow",
+      "recipe": "Dripstone Hollow",
+      "station": ["gravel"]
+    },
+    {
+      "slot": 8,
+      "name": "Root Chamber",
+      "zone": "worship",
+      "assets": [],
+      "base": "Root Cathedral",
+      "recipe": "Root Cathedral"
+    },
+    {
+      "slot": 9,
+      "name": "Sinkhole",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Underground Pool",
+      "recipe": "Underground Pool"
+    },
+    {
+      "slot": 10,
+      "name": "Mineral Shelf",
+      "zone": "resource",
+      "assets": [],
+      "base": "Crystal Hollow",
+      "recipe": "Crystal Hollow"
+    },
+    {
+      "slot": 11,
+      "name": "Dry Shelf",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "recipe": "Stone Garden"
+    },
+    {
+      "slot": 12,
+      "name": "Roosting Chamber",
+      "zone": "growth",
+      "assets": [],
+      "base": "Bat Roost",
+      "recipe": "Bat Roost"
+    },
+    {
+      "slot": 13,
+      "name": "Resonant Passage",
+      "zone": "authority",
+      "assets": [],
+      "base": "Echo Chamber",
+      "recipe": "Echo Chamber"
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Great Cavern",
+      "motif": "terraces",
+      "name": "Calcite terraces",
+      "action": "Tap the rim of each basin",
+      "effect": "The lowest basin rings hollow above a second watercourse."
+    },
+    {
+      "room": "Great Cavern",
+      "motif": "columns",
+      "name": "Dripstone pillars",
+      "action": "Listen between the pillars",
+      "effect": "A returning echo reveals footsteps in the nearest passage."
+    },
+    {
+      "room": "Stalagmite Forest",
+      "motif": "columns",
+      "name": "Stone organ",
+      "action": "Strike the slender spires gently",
+      "effect": "Each answers at a different pitch. One contains a loose pebble of clear quartz."
+    }
+  ]
+}

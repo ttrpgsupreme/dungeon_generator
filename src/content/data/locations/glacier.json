@@ -1,0 +1,153 @@
+{
+  "id": "glacier",
+  "name": "Glacier caves",
+  "group": "Natural formations",
+  "profile": "wild",
+  "natural": true,
+  "names": ["The Blue Cathedral", "Winterglass"],
+  "resource": "the winter spring",
+  "factions": ["Ice Cutters", "White Pilgrims"],
+  "truth": "A buried caravan is moving upstream inside the ice.",
+  "evidence": ["A date cut into a runner is next winter’s.", "A harness strap trails against the current.", "A guide marks the wagons farther uphill every day."],
+  "environment": {"groups":["Wilds"],"environments":["Caverns"],"exterior":false,"river":"none"},
+  "lighting": {"phase":"native","type":"frost"},
+  "architecture": {
+    "plan": "wild",
+    "floor": "gravel",
+    "wall": "rock",
+    "alignment": 0.13,
+    "spread": 10,
+    "bends": 0.95,
+    "bias": 0.41,
+    "hint": "A meltwater channel under a vaulted ice dome with frozen side pockets"
+  },
+  "layouts": [
+    {
+      "name": "Meltwater chutes",
+      "style": "branch"
+    },
+    {
+      "name": "Icefall terraces",
+      "style": "terrace"
+    },
+    {
+      "name": "Split crevasse",
+      "style": "braid"
+    }
+  ],
+  "wild": true,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Snow Arch",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["icicles", "windcrust", "rock"]
+    },
+    {
+      "slot": 1,
+      "name": "Blue Dome",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["iceflower", "icicles", "frost"]
+    },
+    {
+      "slot": 2,
+      "name": "Melt Channel",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["icefloes", "frost", "rock"]
+    },
+    {
+      "slot": 3,
+      "name": "Icefall",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["serac", "icicles", "windcrust"]
+    },
+    {
+      "slot": 4,
+      "name": "Frozen Caravan",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["sledge", "frost", "crate"]
+    },
+    {
+      "slot": 5,
+      "name": "Mirror Shelf",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["iceflower", "frost"]
+    },
+    {
+      "slot": 6,
+      "name": "Hoarfrost Pocket",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["frost", "icicles"]
+    },
+    {
+      "slot": 7,
+      "name": "Crevasse Lip",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["serac", "windcrust"]
+    },
+    {
+      "slot": 8,
+      "name": "Trapped Herd",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["ribs", "frost", "tusk"]
+    },
+    {
+      "slot": 9,
+      "name": "Brine Sink",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["icefloes", "iceflower"]
+    },
+    {
+      "slot": 10,
+      "name": "Ice Lens",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["iceflower", "frost"]
+    },
+    {
+      "slot": 11,
+      "name": "Snow Bridge",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["windcrust", "icicles"]
+    },
+    {
+      "slot": 12,
+      "name": "Black Ice",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["icefloes", "rock"]
+    },
+    {
+      "slot": 13,
+      "name": "Frozen Cascade",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["icicles", "serac"]
+    }
+  ]
+}

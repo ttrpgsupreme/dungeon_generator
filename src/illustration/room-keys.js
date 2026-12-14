@@ -1,7 +1,9 @@
+import {stairPlan} from '../core/stairs.js';
 import {key} from '../core/random.js';
+import {curiositySite} from './curiosity-site.js';
 
-export function roomKeys(dungeon,level){
-  const stairs=new Set(dungeon.connections.filter(c=>c.kind==='stairs').flatMap(c=>[c.a,c.b]));
+export function roomKeys(dungeon,level,lights){
+  const stairs=stairPlan(dungeon);
   return dungeon.rooms.filter(r=>r.level===level).map(room=>{
     const cells=new Set(room.cells.map(p=>key(...p)));
     const xs=room.cells.map(p=>p[0]),ys=room.cells.map(p=>p[1]);
@@ -26,7 +28,9 @@ export function roomKeys(dungeon,level){
       if(![c.a,c.b,c.roomId].includes(room.id))continue;
       for(const door of c.doors??[])blocked.push([(door.a[0]+door.b[0])/2,(door.a[1]+door.b[1])/2,.47]);
     }
-    if(stair)blocked.push([x,y,.91]);
+    for(const s of stairs.get(room.id)??[])for(const [i,j] of s.cells)blocked.push([i+.5,j+.5,.6]);
+    const curiosity=curiositySite(dungeon,room,lights);
+    if(curiosity)blocked.push([curiosity.x,curiosity.y,curiosity.radius]);
     const space=(u,v)=>{
       let radius=1.8;
       for(const [a,b,r] of blocked)radius=Math.min(radius,Math.hypot(u-a,v-b)-r);
@@ -35,7 +39,7 @@ export function roomKeys(dungeon,level){
       }
       return radius;
     };
-    if(stair){
+    if(stair||curiosity){
       let best=-Infinity,location;
       for(const [i,j] of room.cells){
         const u=i+.5,v=j+.5;

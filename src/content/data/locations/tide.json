@@ -1,0 +1,153 @@
+{
+  "id": "tide",
+  "name": "Tidal grottoes",
+  "group": "Natural formations",
+  "profile": "wild",
+  "natural": true,
+  "names": ["The Singing Strand", "Saltglass"],
+  "resource": "the drowned bell",
+  "factions": ["Reef Pilots", "Wreckers"],
+  "truth": "The bell calls ships onto the rocks when the tide turns.",
+  "evidence": ["A chart circles the same reef six times.", "The bell rope is still wet.", "A pilot heard the toll through the hull."],
+  "environment": {"groups":["Wilds"],"environments":["Caverns"],"exterior":false,"river":"none"},
+  "lighting": {"phase":"water","type":"wisp"},
+  "architecture": {
+    "plan": "wild",
+    "floor": "gravel",
+    "wall": "rock",
+    "alignment": 0.13,
+    "spread": 9,
+    "bends": 0.95,
+    "bias": 0.41,
+    "hint": "A surf passage opens into a tidal basin with stranded wreckage above the wash"
+  },
+  "layouts": [
+    {
+      "name": "Surge tunnel",
+      "style": "branch"
+    },
+    {
+      "name": "Stranded shelves",
+      "style": "terrace"
+    },
+    {
+      "name": "Sea arches",
+      "style": "braid"
+    }
+  ],
+  "wild": true,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Surf Gate",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["kelp", "shells", "driftwood"]
+    },
+    {
+      "slot": 1,
+      "name": "Tide Basin",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["tidepool", "coral", "kelp"]
+    },
+    {
+      "slot": 2,
+      "name": "Wave Cut",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["barnacles", "driftwood"]
+    },
+    {
+      "slot": 3,
+      "name": "Wreck Shelf",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["anchor", "planks", "rope"]
+    },
+    {
+      "slot": 4,
+      "name": "Pearl Hollow",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["clam", "shells", "coral"]
+    },
+    {
+      "slot": 5,
+      "name": "Salt Garden",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["coral", "barnacles"]
+    },
+    {
+      "slot": 6,
+      "name": "Wrack Line",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["driftwood", "kelp", "shells"]
+    },
+    {
+      "slot": 7,
+      "name": "Rock Pool",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["tidepool", "clam"]
+    },
+    {
+      "slot": 8,
+      "name": "Broken Hull",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["planks", "anchor"]
+    },
+    {
+      "slot": 9,
+      "name": "Mussel Bed",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["barnacles", "shells"]
+    },
+    {
+      "slot": 10,
+      "name": "Crab Shelf",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["shells", "kelp"]
+    },
+    {
+      "slot": 11,
+      "name": "Tangled Mooring",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["rope", "anchor"]
+    },
+    {
+      "slot": 12,
+      "name": "Reef Garden",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["coral", "tidepool"]
+    },
+    {
+      "slot": 13,
+      "name": "Sunken Cargo",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["crate", "planks"]
+    }
+  ]
+}

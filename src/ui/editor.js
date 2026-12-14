@@ -1,6 +1,8 @@
-import {landscapes,trades,peoples,sizes as townSizes,scaleOf} from '../content/settlement.js';
+import {innSettings} from '../core/premises.js';
+import {innCuriosities} from '../content/landmarks.js';
+import {livestock,landscapes,trades,peoples,sizes as townSizes,scaleOf} from '../content/settlement.js';
 const dungeonSizes=[[6,'Small'],[12,'Medium'],[24,'Large'],[48,'Huge']];
-import {riverSite,surfaceRiver} from '../core/rift.js';
+import {channelSite,riverSite,surfaceRiver} from '../core/rift.js';
 import {mapCamera} from './camera.js';
 import {mark,rail,library,variations} from './forge.js';
 import {itemName} from '../content/item-names.js';
@@ -52,17 +54,18 @@ const option=(value,label,current)=>`<option value="${h(value)}" ${value===curre
 const select=(name,values,current)=>`<select name="${name}">${Object.entries(values).map(([id,v])=>option(id,v.name??v,current)).join('')}</select>`;
 const download=(blob,name)=>{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
 
-export async function mountEditor(root,{onCompile,initialModel,storageKey='dungeon-architect:standalone:v1'}={}) {
+import {loadDraft,saveDraft} from './drafts.js';
+
+export async function mountEditor(root,{onCompile,initialModel,defaultModel,storageKey='dungeon-architect:standalone:v1'}={}) {
   root.classList.add('da-app');
-  let model=initialModel;
-  if(!model)try{const saved=localStorage.getItem(storageKey);if(saved)model=importDungeon(saved);}catch{/* A stale local draft must never prevent opening the editor. */}
+  const model=initialModel??await loadDraft(storageKey)??defaultModel;
   const history=new History(model??generateDungeon({...DEFAULT_SETTINGS,palette:'parchment'}));
   const inKeyOrder=model=>model.rooms.slice().sort((a,b)=>a.number-b.number);
   let selected=inKeyOrder(history.model)[0].id,level=0,tab='map',gm=true,grid=false,roofs=true,busy=false,disposed=false,renderToken=0,resetCamera=true,mapReady=false;
   const d=()=>history.model;
   let statusTimer;
   const setStatus=(message,error=false)=>{const el=root.querySelector('.da-status');if(el){clearTimeout(statusTimer);el.textContent=message;if(!error)statusTimer=setTimeout(()=>{el.textContent='';},3600);el.classList.toggle('error',error);}};
-  const persist=()=>{try{localStorage.setItem(storageKey,JSON.stringify(d()));}catch{setStatus('Draft could not be saved locally. Export JSON to keep a copy.',true);}};
+  const persist=async()=>{if(disposed)return;try{await saveDraft(storageKey,d());}catch{setStatus('Draft could not be saved locally. Export JSON to keep a copy.',true);}};
   const grouped=(field,items,current)=>{
     const groups=[...new Set(Object.values(items).map(item=>item.group))];
     return `<select name="${field}">${groups.map(group=>{
@@ -83,9 +86,12 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
         <div class="df-section-title">Generation</div>
         <label>Location${grouped('theme',THEMES,s.theme)}</label>
         <label>Layout<select name="planForm"></select></label>
+        <label class="da-inn-setting">Inn setting${select('innSetting',innSettings,s.innSetting??'fields')}</label>
+        <label class="da-inn-setting">Inn curiosity${select('curiosity',{auto:'Vary with seed',...innCuriosities},s.curiosity??'auto')}</label>
         <div class="da-town">
           <label>Environment${select('landscape',landscapes,s.landscape??'fields')}</label>
           <label>Livelihood${select('trade',trades,s.trade??'market')}</label>
+          <label>Livestock${select('livestock',livestock,s.livestock??'auto')}</label>
           <label>Residents${select('people',peoples,s.people??'mixed')}</label>
         </div>
         <p class="da-site-hint"></p>
@@ -105,6 +111,12 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
         <label>Route layout${select('complexity',{simple:'Branching paths',branching:'Connected loops',labyrinth:'Labyrinth'},s.complexity)}</label>
         <label class="da-shape">Room shape <output></output><input type="range" name="roundness" min="0" max="100" step="5" value="${s.roundness??50}"><span>Square corners <span>Rounded</span></span></label>
         <details><summary>Rooms & passages</summary>
+          <label class="df-stair">Stair shape${select('stairStyle',{auto:'By location',straight:'Straight',spiral:'Spiral'},s.stairStyle??'auto')}</label>
+          <label class="df-stair">Stair size${select('stairSize',{compact:'Compact',standard:'Standard',large:'Large',grand:'Grand'},s.stairSize??'standard')}</label>
+          <label>Main entrance${select('entranceStyle',{auto:'By location',narrow:'Narrow (1 square)',open:'Open (3 squares)',grand:'Grand (5 squares)'},s.entranceStyle??'auto')}</label>
+          <label class='df-span'>Crossings${select('bridgeStyle',{walled:'Standard bridge',open:'Open-sided bridge',none:'No bridge — open banks'},s.bridgeStyle??'walled')}</label>
+          <label class="df-crossing">Bridge width${select('bridgeWidth',{auto:'By route',1:'1 square',2:'2 squares',3:'3 squares',4:'4 squares',5:'5 squares'},String(s.bridgeWidth??'auto'))}</label>
+          <label class="df-crossing">Bridge material${select('bridgeMaterial',{auto:'By location',wood:'Timber',stone:'Stone'},s.bridgeMaterial??'auto')}</label>
           <label>Room size${select('space',{tight:'Small chambers',varied:'Mixed sizes',open:'Large chambers'},s.space??'varied')}</label>
           <label>Corridors${select('passages',{direct:'Straight runs and corners',mixed:'Follow the dungeon type',winding:'Winding passages'},s.passages??'mixed')}</label>
           <label>Surface entrances${select('entrances',{'1':'1 entrance','2':'2 entrances','3':'3 entrances'},String(s.entrances))}</label>
@@ -143,6 +155,9 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
       f.elements.rooms.min=tower?12:5;
       for(const opt of f.elements.levels.options)opt.disabled=tower&&opt.value!=='3';
       f.querySelector('.da-town').hidden=!town;
+      const inn=f.elements.theme.value==='inn';
+      for(const field of f.querySelectorAll('.da-inn-setting'))field.hidden=!inn;
+      if(f.dataset.site&&inn&&d().settings.theme!=='inn')f.elements.levels.value=Number(f.elements.rooms.value)>=10?2:1;
       const open=f.elements.defences.querySelector('[value=open]');
       open.disabled=open.hidden=!town;
       f.querySelectorAll('[data-count]').forEach((button,i)=>{
@@ -160,6 +175,10 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     const wall=fortification(f.elements.theme.value,f.elements.defences.value,Number(f.elements.rooms.value));
     f.querySelector('.da-defences').hidden=!wall;
     f.querySelector('.da-river').hidden=!riverSite(f.elements.theme.value);
+    const siteTheme=f.elements.theme.value;
+    const hasRiver=riverSite(siteTheme)&&f.elements.river.value!=='off';
+    f.querySelector('.df-span').hidden=!hasRiver&&(!channelSite(siteTheme)||siteTheme==='caves');
+    for(const el of f.querySelectorAll('.df-crossing'))el.hidden=!hasRiver||f.elements.bridgeStyle.value==='none';
     const river=f.elements.river;
     const surface=surfaceRiver(f.elements.theme.value);
     for(const op of river.options)if(['outside','through'].includes(op.value))op.hidden=!surface;
@@ -198,6 +217,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     f.querySelector('.da-shape>span span').textContent=site.natural?'Irregular':'Rounded';
     if(tower)f.elements.levels.value='3';
     const n=f.elements.rooms.valueAsNumber,levels=Number(f.elements.levels.value);
+    for(const el of f.querySelectorAll('.df-stair'))el.hidden=levels===1&&!town;
     const abbey=f.elements.theme.value==='monastery';
     const stacked=town||(wall||abbey)&&f.elements.floorPlan.value==='stacked';
     f.querySelector('.da-floor-plan').hidden=town||(!wall&&!abbey);
@@ -223,6 +243,9 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     if(town){
       const defence={open:'Open boundaries',curtain:'Stone curtain and towers',palisade:'Timber palisade'}[wall];
       f.querySelector('.da-site-hint').textContent=scaleOf(n)+' / '+defence+'. Each plot is a building, working yard or public space.';
+    }
+    if(f.elements.theme.value==='inn'){
+      f.querySelector('.da-site-hint').textContent=levels>1?'Public rooms downstairs. A gallery leads to guest chambers above.':'Add a second floor for a separate lodging gallery.';
     }
     if(tower){
       f.elements.rooms.setCustomValidity(small?'Choose at least 12 rooms for the three storeys.':'');
@@ -254,7 +277,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
       </div></details></div></header><div class="da-workspace">
     ${rail(icon)}
     <aside class="da-left">
-    <div class="da-switch"><button data-side="design">Refine</button><button data-side="rooms">Rooms</button><button data-side="key">Details</button><button class="da-toggle-side" aria-label="Close sidebar">${mark('close')}</button></div><div class="da-config-wrap"></div>
+    <div class="da-switch"><h2 class="df-inspector-title">Refine</h2><button class="da-toggle-side" aria-label="Close sidebar">${mark('close')}</button></div><div class="da-config-wrap"></div>
     <div class="da-room-index" hidden><input type="search" class="da-search" placeholder="Find a room or number" aria-label="Search rooms"><div class="da-eyebrow">Room index <span class="da-room-count"></span></div><div class="da-room-list"></div><p class="da-no-rooms" hidden>No matching rooms.</p></div><div class="da-edit-bar" hidden></div><div class="da-inspector" hidden></div>
       <div class="df-style" hidden><h2>Map finish</h2><div class="df-finishes">${Object.entries(PALETTES).map(([id,p])=>`<button data-finish="${id}" style="--sheet:${p.paper};--border:${p.ink};--tile:${p.floor}"><span></span>${p.name}</button>`).join('')}</div>
       <h3>Illustration</h3>
@@ -296,7 +319,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     pan:'Drag to pan. Select a room to read its key.',
     move:'Select a room to reshape it. Drag to move or overlap to preview a join.',
     paths:'Drag a line to bend it or an endpoint to reconnect it.',
-    items:'Drag to move. Ctrl + scroll to rotate. Right-click or Esc to deselect.',
+    items:'Drag from Add items. Shift + scroll resizes. Ctrl + scroll rotates. Esc deselects.',
     lights:'Select a light to adjust its range or drag to move it.'
   };
   help.textContent=hints.pan;
@@ -383,6 +406,11 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     root.querySelector('.da-room-count').textContent=matches;
     root.querySelector('.da-no-rooms').hidden=matches>0;
   }
+  function updateInspectorTitle(){
+    const tool={items:'Item',paths:'Path',lights:'Light'}[root.dataset.tool]??'Room';
+    sidebar.querySelector('.df-inspector-title').textContent=
+      root.dataset.work==='edit'?tool+' Inspector':root.dataset.work==='style'?'Finish':'Refine';
+  }
   function showSide(name,drawer=true){
     const editing=name==='rooms'||name==='key';
     root.dataset.work=editing?'edit':name==='style'?'style':'generate';
@@ -390,9 +418,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     sidebar.querySelector('.da-config-wrap').hidden=name!=='design';
     sidebar.querySelector('.da-inspector').hidden=!editing||!!tools.mode;
     preview.hidden=name!=='style';
-    for(const b of sidebar.querySelectorAll('[data-side]')){
-      b.classList.toggle('active',name===b.dataset.side);b.setAttribute('aria-pressed',String(name===b.dataset.side));
-    }
+    updateInspectorTitle();
     if(!editing&&(moving||tools.mode))switchTool('pan');
     sidebar.scrollTop=0;
     root.classList.remove('da-collapsed','df-browse','da-side-open');
@@ -656,7 +682,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     root.querySelector('[data-action="undo"]').disabled=!history.past.length;
     root.querySelector('[data-action="redo"]').disabled=!history.future.length;
     root.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
-    filterRooms();paper.value=d().settings.palette;inspector();roomControls();extras();if(resetFit)resetCamera=true;await draw();persist();
+    filterRooms();paper.value=d().settings.palette;inspector();roomControls();extras();if(resetFit)resetCamera=true;await draw();await persist();
   }
   async function chooseRoom(id,inspect=true){if(busy)return;const room=d().rooms.find(r=>r.id===id);if(!room)return;const changed=level!==room.level;selected=id;level=room.level;if(inspect){if(tools.mode)switchTool('pan');showSide('key',!moving);}await refresh({resetFit:changed&&!d().levels.some(l=>l.storey)});
     if(tab==='map'&&inspect&&!moving&&!camera.view().fitted)display(camera.focus(room));
@@ -745,7 +771,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
   listen(paper,'change',()=>task('Changing map style',async()=>{
     const palette=paper.value;
     history.commit(m=>{m.settings.palette=palette;});
-    await draw();persist();
+    await draw();await persist();
     root.querySelector('[data-action="undo"]').disabled=false;
     root.querySelector('[data-action="redo"]').disabled=true;
     syncWork();setStatus('Map style updated. Layout preserved.');
@@ -802,8 +828,6 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     if(button?.hasAttribute('data-finish')){
       paper.value=button.dataset.finish;paper.dispatchEvent(new Event('change'));return;
     }
-    const side=event.target.closest('[data-side]');
-    if(side){if(tools.mode)switchTool('pan');mapMode(side.dataset.side,true);return;}
     if(event.target.closest('.da-toggle-side')){
       root.classList.toggle('da-side-open');return;
     }
@@ -821,6 +845,9 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     if(action&&!action.disabled){const id=action.dataset.action;if(['new-seed','import','focus-room','zoom-in','zoom-out','fit'].includes(id))actions[id]();else task('Working…',actions[id]);}
   });
   listen(root,'change',event=>{
+    if(['innSetting','river','bridgeStyle'].includes(event.target.name)){
+      updateSettings();return;
+    }
     if(event.target.closest('.df-style')&&!busy){
       const field=event.target.name==='symbols'?'iconSet':event.target.name==='walls'?'wallStyle':'doorStyle';
       const value=event.target.value;
@@ -890,20 +917,26 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     const model=importDungeon(await file.text());history.commit(()=>{history.model=model;});selected=inKeyOrder(model)[0].id;level=0;await refresh({config:true,resetFit:true});event.target.value='';setStatus('Dungeon restored from JSON.');
   }));
   listen(viewport,'contextmenu',event=>{
-    if(!tools.hasItem)return;
+    if(!tools.hasItem&&!tools.stamping)return;
     event.preventDefault();
     if(!drag)tools.clear();
+  });
+  for(const name of ['dragover','drop'])listen(viewport,name,event=>{
+    if(!tools.stamping||!event.dataTransfer.types.includes('application/x-delve-item'))return;
+    event.preventDefault();event.stopPropagation();event.dataTransfer.dropEffect='copy';
+    tools.drop(event,name==='drop');
   });
   let wheelDelta=0,lastWheel=0;
   listen(viewport,'wheel',event=>{
     event.preventDefault();if(drag?.room||drag?.edit)return;const rect=viewport.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
     const unit=event.deltaMode===1?16:event.deltaMode===2?rect.height:1;
-    if(event.ctrlKey&&tools.hasItem){
+    if((event.ctrlKey||event.shiftKey)&&tools.hasItem){
       if(event.timeStamp-lastWheel>180||Math.sign(wheelDelta)!==Math.sign(event.deltaY))wheelDelta=0;
       lastWheel=event.timeStamp;
       wheelDelta+=event.deltaY*unit;
       if((event.deltaMode!==0&&event.deltaY)||Math.abs(wheelDelta)>=20){
-        tools.rotateSelected(wheelDelta<0?1:-1);
+        if(event.ctrlKey)tools.rotateSelected(wheelDelta<0?1:-1);
+        else tools.sizeSelected(wheelDelta<0?1:-1);
         wheelDelta=0;
       }
       return;
@@ -932,6 +965,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     if(drag)return;
     if(mode===tools.mode&&moving===(name==='move'))return;
     root.dataset.tool=name;
+    updateInspectorTitle();
     help.textContent=hints[name];
     root.classList.remove('da-collapsed','df-browse','da-side-open');
     sidebar.scrollTop=0;
@@ -1022,6 +1056,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
     drag={...gesture(),moved:pointers.size===2,panOnly,room,model:d()};
   });
   listen(viewport,'pointermove',event=>{
+    if(tools.stamping&&!drag){tools.drop(event,false);return;}
     if(!pointers.has(event.pointerId)||drag.room&&drag.model!==d())return;
     pointers.set(event.pointerId,event);
     const next=gesture(),dx=next.x-drag.x,dy=next.y-drag.y;
@@ -1087,7 +1122,7 @@ export async function mountEditor(root,{onCompile,initialModel,storageKey='dunge
       if(join.open)return;
       if(tools.mode==='lights'&&!root.classList.contains('da-side-open')&&!root.classList.contains('df-browse')){
         switchTool('pan');
-      }else if(tools.hasItem){
+      }else if(tools.hasItem||tools.stamping){
         event.preventDefault();event.stopPropagation();tools.clear();
       }else if(tools.mode&&!root.classList.contains('da-side-open')&&!root.classList.contains('df-browse'))tools.clear();
       root.classList.remove('da-side-open','df-browse');

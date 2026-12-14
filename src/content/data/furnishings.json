@@ -1,0 +1,521 @@
+{
+  "version": 1,
+  "recipes": {
+    "Cask Rack": {
+      "focus": "cask",
+      "pattern": "cooperage",
+      "extra": ["barrel", "rope"]
+    },
+    "Muster Yard": {
+      "focus": "firepit",
+      "pattern": "camp",
+      "extra": ["crate", "barrel", "rope"]
+    },
+    "Inner Bailey": {
+      "focus": "well",
+      "pattern": "stores",
+      "extra": ["barrel", "crate", "rope"]
+    },
+    "Cell Block": {
+      "focus": "drain",
+      "pattern": "cells",
+      "extra": ["basin", "stool"]
+    },
+    "Solitary Cell": {
+      "focus": "bedroll",
+      "pattern": "cells",
+      "extra": ["basin"]
+    },
+    "Exercise Yard": {
+      "focus": "well",
+      "pattern": "yard",
+      "extra": ["bench", "drain"]
+    },
+    "Extraction Face": {
+      "focus": "crystal",
+      "pattern": "mining",
+      "extra": ["rope", "basket", "workbench"]
+    },
+    "Ore Sorting Floor": {
+      "focus": "workbench",
+      "pattern": "mining",
+      "extra": ["basket", "ingots", "crate"]
+    },
+    "Reading Hall": {
+      "focus": "lectern",
+      "pattern": "writing",
+      "extra": ["bookshelf", "bookshelf", "scrolls"]
+    },
+    "Closed Stacks": {
+      "focus": "bookshelf",
+      "pattern": "library",
+      "extra": ["scrolls", "lectern"]
+    },
+    "Observatory": {
+      "focus": "orrery",
+      "pattern": "observation",
+      "extra": ["desk", "map", "crystal"]
+    },
+    "Summoning Circle": {
+      "focus": "sigil",
+      "pattern": "ritual",
+      "extra": ["candles", "scrolls"]
+    },
+    "Ritual Chamber": {
+      "focus": "sigil",
+      "pattern": "ritual",
+      "extra": ["altar", "candles"]
+    },
+    "Main Sluice": {
+      "focus": "pump",
+      "pattern": "plumbing",
+      "extra": ["drain", "drain", "wheel"]
+    },
+    "Settling Tank": {
+      "focus": "vat",
+      "pattern": "washing",
+      "extra": ["drain", "reeds"]
+    },
+    "Beacon Chamber": {
+      "focus": "brazier",
+      "pattern": "signals",
+      "extra": ["coals", "bell", "map"]
+    },
+    "Common Room": {
+      "focus": "counter",
+      "pattern": "dining",
+      "extra": ["cask", "hearth", "jars"]
+    },
+    "Cargo Cavern": {
+      "focus": "crate",
+      "pattern": "stores",
+      "extra": ["rope", "cask", "chest"]
+    },
+    "Fermentation Hall": {
+      "focus": "vat",
+      "pattern": "brew",
+      "extra": ["cask", "barrel", "sacks"]
+    },
+    "Furnace Hall": {
+      "focus": "forge",
+      "pattern": "smith",
+      "extra": ["ingots", "coals", "workbench"]
+    },
+    "Cave Mouth": {
+      "focus": "rock",
+      "pattern": "stones",
+      "extra": ["reeds", "rock"]
+    },
+    "Gatehouse": {
+      "focus": "counter",
+      "pattern": "watch",
+      "extra": ["rack", "shields", "locker", "brazier"]
+    },
+    "Guard Hall": {
+      "focus": "counter",
+      "pattern": "watch",
+      "extra": ["shields", "rack", "locker", "brazier"]
+    },
+    "Cloister": {
+      "focus": "font",
+      "pattern": "colonnade",
+      "extra": ["statue", "bench", "bell"]
+    },
+    "Sanctuary": {
+      "focus": "altar",
+      "pattern": "worship",
+      "extra": ["lectern", "font", "candles", "shrine"]
+    },
+    "Chapel": {
+      "focus": "altar",
+      "pattern": "worship",
+      "extra": ["candles", "lectern", "shrine"]
+    },
+    "Scriptorium": {
+      "focus": "lectern",
+      "pattern": "writing",
+      "extra": ["bookshelf", "scrolls", "bookshelf"]
+    },
+    "Refectory": {
+      "focus": "hearth",
+      "pattern": "dining",
+      "extra": ["cask", "jars", "counter"]
+    },
+    "Great Hall": {
+      "focus": "brazier",
+      "pattern": "dining",
+      "extra": ["statue", "cask", "shields"]
+    },
+    "Dormitory": {
+      "focus": "locker",
+      "pattern": "sleep",
+      "extra": ["chest", "basin", "locker"]
+    },
+    "Barracks": {
+      "focus": "rack",
+      "pattern": "sleep",
+      "extra": ["locker", "shields", "chest"]
+    },
+    "Reliquary": {
+      "focus": "shrine",
+      "pattern": "relics",
+      "extra": ["candles", "chest", "niches"]
+    },
+    "Cistern": {
+      "focus": "well",
+      "pattern": "plumbing",
+      "extra": ["drain", "basin", "jars"]
+    },
+    "Washhouse": {
+      "focus": "basin",
+      "pattern": "washing",
+      "extra": ["drain", "pump", "bench"]
+    },
+    "Abbot’s Study": {
+      "focus": "desk",
+      "pattern": "library",
+      "extra": ["scrolls", "map", "chest", "chair"]
+    },
+    "Ossuary": {
+      "focus": "niches",
+      "pattern": "remains",
+      "extra": ["urn", "bones", "skull", "niches"]
+    },
+    "Kitchen": {
+      "focus": "hearth",
+      "pattern": "cooking",
+      "extra": ["sacks", "jars", "barrel", "counter"]
+    },
+    "Mess Kitchen": {
+      "focus": "hearth",
+      "pattern": "cooking",
+      "extra": ["sacks", "jars", "cask", "counter"]
+    },
+    "Pantry": {
+      "focus": "counter",
+      "pattern": "stores",
+      "extra": ["basket", "jars", "sacks"]
+    },
+    "Provision Store": {
+      "focus": "locker",
+      "pattern": "stores",
+      "extra": ["cask", "sacks", "crate"]
+    },
+    "Infirmary": {
+      "focus": "basin",
+      "pattern": "medical",
+      "extra": ["jars", "locker", "desk"]
+    },
+    "Throne Hall": {
+      "focus": "throne",
+      "pattern": "colonnade",
+      "extra": ["brazier", "statue", "shields"]
+    },
+    "Forge": {
+      "focus": "forge",
+      "pattern": "smith",
+      "extra": ["coals", "ingots", "rack", "workbench"]
+    },
+    "Workshop": {
+      "focus": "workbench",
+      "pattern": "craft",
+      "extra": ["rack", "ingots", "locker"]
+    },
+    "Armory": {
+      "focus": "locker",
+      "pattern": "equipment",
+      "extra": ["chest", "workbench", "shields"]
+    },
+    "Treasury": {
+      "focus": "chest",
+      "pattern": "treasure",
+      "extra": ["locker", "crate", "coins"]
+    },
+    "Sealed Treasury": {
+      "focus": "chest",
+      "pattern": "treasure",
+      "extra": ["statue", "urn", "coins"]
+    },
+    "Ancestral Vault": {
+      "focus": "statue",
+      "pattern": "burials",
+      "extra": ["shields", "candles", "urn"]
+    },
+    "Brewhouse": {
+      "focus": "vat",
+      "pattern": "brew",
+      "extra": ["sacks", "pump", "cask"]
+    },
+    "Pump Room": {
+      "focus": "pump",
+      "pattern": "plumbing",
+      "extra": ["drain", "workbench", "barrel"]
+    },
+    "Mourning Hall": {
+      "focus": "bier",
+      "pattern": "worship",
+      "extra": ["font", "candles", "statue"]
+    },
+    "Family Vault": {
+      "focus": "shrine",
+      "pattern": "burials",
+      "extra": ["urn", "statue", "candles"]
+    },
+    "Embalming Room": {
+      "focus": "basin",
+      "pattern": "embalm",
+      "extra": ["drain", "jars", "workbench"]
+    },
+    "Preparation Room": {
+      "focus": "counter",
+      "pattern": "embalm",
+      "extra": ["jars", "drain", "basin"]
+    },
+    "Gravekeeper’s Room": {
+      "focus": "bed",
+      "pattern": "writing",
+      "extra": ["locker", "chest", "hearth"]
+    },
+    "Memorial Gallery": {
+      "focus": "statue",
+      "pattern": "memorial",
+      "extra": ["niches", "candles", "urn"]
+    },
+    "Bone Well": {
+      "focus": "well",
+      "pattern": "remains",
+      "extra": ["bones", "skull", "niches"]
+    },
+    "Processional Hall": {
+      "focus": "statue",
+      "pattern": "colonnade",
+      "extra": ["brazier", "niches"]
+    },
+    "Urn Chamber": {
+      "focus": "niches",
+      "pattern": "urns",
+      "extra": ["candles", "shrine"]
+    },
+    "Offering Room": {
+      "focus": "altar",
+      "pattern": "relics",
+      "extra": ["coins", "candles", "urn"]
+    },
+    "Undercroft": {
+      "focus": "crate",
+      "pattern": "stores",
+      "extra": ["rope", "barrel", "jars"]
+    },
+    "Spore Grotto": {
+      "focus": "caps",
+      "pattern": "growth",
+      "extra": ["root", "fungi"]
+    },
+    "Root Cathedral": {
+      "focus": "root",
+      "pattern": "roots",
+      "extra": ["caps", "stalagmite"]
+    },
+    "Crystal Hollow": {
+      "focus": "crystal",
+      "pattern": "crystals",
+      "extra": ["geode", "rock"]
+    },
+    "Hunter’s Den": {
+      "focus": "firepit",
+      "pattern": "camp",
+      "extra": ["bones", "basket", "rope"]
+    },
+    "Underground Pool": {
+      "focus": "reeds",
+      "pattern": "shore",
+      "extra": ["stalagmite", "rock"]
+    },
+    "Fossil Gallery": {
+      "focus": "fossil",
+      "pattern": "fossils",
+      "extra": ["bones", "rock"]
+    },
+    "Fungal Nursery": {
+      "focus": "caps",
+      "pattern": "growth",
+      "extra": ["basket", "fungi"]
+    },
+    "Smuggler’s Cache": {
+      "focus": "chest",
+      "pattern": "stores",
+      "extra": ["rope", "coins", "sacks"]
+    },
+    "Stone Garden": {
+      "focus": "stalagmite",
+      "pattern": "stones",
+      "extra": ["rock", "geode"]
+    },
+    "Echo Chamber": {
+      "focus": "stalagmite",
+      "pattern": "stones",
+      "extra": ["crystal", "rock"]
+    },
+    "Dripstone Hollow": {
+      "focus": "stalagmite",
+      "pattern": "shore",
+      "extra": ["reeds", "rock"]
+    },
+    "Bat Roost": {
+      "focus": "nest",
+      "pattern": "roots",
+      "extra": ["bones", "skull"]
+    },
+    "Harvest Camp": {
+      "focus": "firepit",
+      "pattern": "camp",
+      "extra": ["basket", "sacks", "caps"]
+    },
+    "Glowcap Grove": {
+      "focus": "caps",
+      "pattern": "growth",
+      "extra": ["fungi", "root"]
+    },
+    "Coach Passage": {
+      "focus": "lantern",
+      "pattern": "transit",
+      "extra": ["bucket"]
+    },
+    "Inn Yard": {
+      "focus": "well",
+      "pattern": "transit",
+      "extra": ["handcart", "trough", "bucket"]
+    },
+    "Gallery": {
+      "focus": "lantern",
+      "pattern": "transit",
+      "extra": []
+    },
+    "Stall": {
+      "focus": "trough",
+      "pattern": "stalls",
+      "extra": ["straw", "bucket"]
+    },
+    "Parlour": {
+      "focus": "hearth",
+      "pattern": "dining",
+      "extra": ["candles", "chair"]
+    },
+    "Vault Bays": {
+      "focus": "pillar",
+      "pattern": "vaults",
+      "extra": ["cask", "barrel", "crate"]
+    },
+    "Cellar Steps": {
+      "focus": "lantern",
+      "pattern": "transit",
+      "extra": ["handcart", "rope"]
+    },
+    "Dry Goods": {
+      "focus": "sacks",
+      "pattern": "stores",
+      "extra": ["crate", "basket"]
+    }
+  },
+  "groups": {
+    "cooperage": ["cask", "barrel"],
+    "cells": ["bedroll", "basin"],
+    "yard": ["bench"],
+    "mining": ["orecart", "rock"],
+    "observation": ["crystal", "scrolls"],
+    "ritual": ["candles"],
+    "signals": ["coals"],
+    "watch": ["desk", "chair"],
+    "writing": ["desk", "chair"],
+    "library": ["bookshelf"],
+    "sleep": ["bed", "chest"],
+    "dining": ["banquet", "bench", "bench"],
+    "worship": ["pew"],
+    "colonnade": ["pillar"],
+    "relics": ["chest", "candles"],
+    "plumbing": ["pump", "drain"],
+    "washing": ["vat", "basin"],
+    "remains": ["niches", "bones"],
+    "cooking": ["workbench", "cauldron"],
+    "stores": ["crate", "sacks", "barrel"],
+    "medical": ["cot", "stool"],
+    "smith": ["anvil", "basin"],
+    "craft": ["workbench", "stool"],
+    "equipment": ["rack"],
+    "treasure": ["chest", "coins"],
+    "burials": ["sarcophagus", "urn"],
+    "brew": ["vat", "cask"],
+    "embalm": ["slab", "jars"],
+    "memorial": ["statue", "candles"],
+    "urns": ["urn", "urn"],
+    "growth": ["fungi", "caps", "fungi"],
+    "roots": ["root", "fungi"],
+    "crystals": ["crystal", "geode"],
+    "camp": ["bedroll", "basket"],
+    "shore": ["reeds", "rock"],
+    "fossils": ["fossil", "bones"],
+    "stones": ["stalagmite", "rock"],
+    "transit": ["lantern"],
+    "stalls": ["trough", "straw"],
+    "vaults": ["pillar", "cask"]
+  },
+  "stations": {
+    "Kitchen": ["bread", "herbs"],
+    "Mess Kitchen": ["bread", "pitcher"],
+    "Pantry": ["malt", "bread"],
+    "Infirmary": ["bandage", "mortar"],
+    "Washhouse": ["soap", "bucket"],
+    "Barracks": ["hornhelm", "dice"],
+    "Chapel": ["censer", "wreath"],
+    "Treasury": ["crown", "scalespan"],
+    "Sealed Treasury": ["chalice", "seal"],
+    "Scriptorium": ["quill", "inkpots"],
+    "Offering Room": ["alms", "chalice"],
+    "Processional Hall": ["censer", "standard"],
+    "Bat Roost": ["bats"],
+    "Underground Pool": ["tidepool"],
+    "Fossil Gallery": ["ribs"],
+    "Provision Store": ["handcart"],
+    "Great Hall": ["standard", "harp"],
+    "Forge": ["bellows", "tongs"],
+    "Workshop": ["mallet", "tongs"],
+    "Reagent Store": ["flasks", "herbs"]
+  },
+  "affinities": {
+    "Infirmary": "Dormitory",
+    "Cloister": "Sanctuary",
+    "Refectory": "Cloister",
+    "Dormitory": "Refectory",
+    "Kitchen": "Refectory",
+    "Pantry": "Kitchen",
+    "Scriptorium": "Cloister",
+    "Abbot’s Study": "Scriptorium",
+    "Reliquary": "Sanctuary",
+    "Ossuary": "Reliquary",
+    "Washhouse": "Cistern",
+    "Barracks": "Guard Hall",
+    "Armory": "Barracks",
+    "Forge": "Barracks",
+    "Workshop": "Forge",
+    "Treasury": "Throne Hall",
+    "Great Hall": "Throne Hall",
+    "Mess Kitchen": "Great Hall",
+    "Provision Store": "Mess Kitchen",
+    "Brewhouse": "Great Hall",
+    "Ancestral Vault": "Throne Hall",
+    "Processional Hall": "Chapel",
+    "Family Vault": "Chapel",
+    "Urn Chamber": "Family Vault",
+    "Offering Room": "Chapel",
+    "Preparation Room": "Embalming Room",
+    "Memorial Gallery": "Processional Hall",
+    "Fungal Nursery": "Underground Pool",
+    "Glowcap Grove": "Fungal Nursery",
+    "Harvest Camp": "Fungal Nursery",
+    "Dripstone Hollow": "Underground Pool",
+    "Smuggler’s Cache": "Hunter’s Den",
+    "Stone Garden": "Crystal Hollow"
+  },
+  "privateRooms": ["Treasury", "Sealed Treasury", "Reliquary", "Abbot’s Study", "Family Vault", "Pantry", "Smuggler’s Cache", "Ancestral Vault", "Bat Roost", "Dormitory", "Urn Chamber"],
+  "publicRooms": ["Processional Hall", "Cloister", "Great Hall", "Memorial Gallery", "Echo Chamber", "Refectory"]
+}

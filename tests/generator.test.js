@@ -21,7 +21,11 @@ test('boundary sizes and every theme produce reachable, nonoverlapping floors',(
     assert.equal(d.rooms.length,rooms);assert.equal(d.validation.valid,true,JSON.stringify(d.validation));
     assert.equal(reachable(d.rooms,d.connections,d.rooms[0].id,true).size,rooms);
     assert.ok(d.validation.cycles>0);
-    for(let l=0;l<d.levels.length-1;l++)assert.equal(d.connections.filter(c=>c.kind==='stairs'&&d.rooms.find(r=>r.id===c.a).level===l).length,2);
+    for(let l=0;l<d.levels.length-1;l++){
+      const links=d.connections.filter(c=>c.kind==='stairs'&&d.rooms.find(r=>r.id===c.a).level===l);
+      assert.ok(links.length===1||links.length===2);
+      assert.ok(links.some(c=>c.access!=='ladder'));
+    }
   }
 });
 test('three clue sources are distinct and public; removing one is a validation error',()=>{
@@ -47,7 +51,13 @@ test('all external floor edges have matching walls except deliberate entrances',
     const dx=Math.sign(s.b[0]-s.a[0]),dy=Math.sign(s.b[1]-s.a[1]),length=Math.abs(s.b[0]-s.a[0])+Math.abs(s.b[1]-s.a[1]);
     for(let i=0;i<length;i++)units.add(edgeKey([s.a[0]+i*dx,s.a[1]+i*dy],[s.a[0]+(i+1)*dx,s.a[1]+(i+1)*dy]));
   }
-  const openings=new Set(d.entrances.map(e=>edgeKey(...e.opening)));
+  const openings=new Set();
+  for(const {opening:[a,b]} of d.entrances){
+    const dx=Math.sign(b[0]-a[0]),dy=Math.sign(b[1]-a[1]);
+    for(let i=0;i<Math.hypot(b[0]-a[0],b[1]-a[1]);i++)
+      openings.add(edgeKey([a[0]+dx*i,a[1]+dy*i],[a[0]+dx*(i+1),a[1]+dy*(i+1)]));
+  }
+  for(const edge of openings)assert.ok(!units.has(edge));
   for(const id of floor){const [x,y]=id.split(',').map(Number);for(const [n,a,b] of [[[x,y-1],[x,y],[x+1,y]],[[x+1,y],[x+1,y],[x+1,y+1]],[[x,y+1],[x,y+1],[x+1,y+1]],[[x-1,y],[x,y],[x,y+1]]]){
     if(!floor.has(n.join(',')))assert.ok(units.has(edgeKey(a,b))||openings.has(edgeKey(a,b)));
   }}
@@ -362,8 +372,9 @@ test('moving and joining rooms reroutes doors, preserves keys and round trips',(
 
 test('joins remap stairs, clues, water, factions and the entrance on a two-floor map',()=>{
   const d=generateDungeon({seed:'Hearth',theme:'monastery',levels:2,rooms:16});
-  const a=d.rooms[1],b=d.rooms[0];
-  d.clues[0].roomId=a.id;d.clues[1].roomId=b.id;d.clues[2].roomId=d.rooms[2].id;
+  const stair=d.connections.find(c=>c.kind==='stairs');
+  const a=d.rooms.find(r=>r.id===stair.a),b=d.rooms.find(r=>r.purpose==='Sanctuary'&&!r.level);
+  d.clues[0].roomId=a.id;d.clues[1].roomId=b.id;d.clues[2].roomId=d.rooms.find(r=>r!==a&&r!==b).id;
   d.environment.controlRoomId=a.id;
   d.environment.affectedRoomIds=[a.id,b.id];
   const next=relocateRoom(d,a.id,b.cx-a.cx,b.cy-a.cy);

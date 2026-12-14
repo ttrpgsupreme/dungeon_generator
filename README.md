@@ -37,7 +37,7 @@ In the room inspector, expand **Edit this room** to change its purpose, outline,
 
 Saving room edits protects the room from content regeneration. Undo and redo include generation, edits, locks, water state and exploration turns. A new full layout replaces the previous dungeon, including its locks; undo restores it.
 
-**Save JSON** creates a portable editable model; **Open JSON** restores it. Browser drafts save automatically to local storage, separately for each Foundry world and GM. PNG exports cover the selected floor; the printable HTML room key covers the whole dungeon.
+**Save JSON** creates a portable editable model; **Open JSON** restores it. Browser drafts save automatically in IndexedDB, separately for each Foundry world and GM. Existing localStorage drafts migrate on a successful save. Local storage remains available as a fallback. See the [content guide](docs/content.md) for location definitions and validation. PNG exports cover the selected floor; the printable HTML room key covers the whole dungeon.
 
 ## Doors, lighting and Foundry exports
 

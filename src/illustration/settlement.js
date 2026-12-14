@@ -1,28 +1,55 @@
+import {field} from './field.js';
 import {rng} from '../core/random.js';
 import {outdoors} from '../content/settlement.js';
 import {tree} from './woodland.js';
 
-function animal(ctx,herd,p,mono){
-  const goat=herd==='goats',bug=herd==='giant beetles',sheep=herd==='sheep';
-  function oval(x,y,w,h,color){
-    ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);
-    ctx.fillStyle=color;ctx.fill();ctx.stroke();
+// Overhead profiles face right. Keep hooves tucked under the shoulders
+// and haunches so the outline is carried by the head, ears and tail.
+export function animal(ctx,herd,p,mono,v=0){
+  ctx.save();ctx.scale(.015,.015);ctx.lineJoin='round';ctx.lineCap='round';
+  const ink=p.ink,white=p.floor,dark=mono?'#555':'#493327';
+  function pen(s,fill,w=3){
+    const path=typeof s==='string'?new Path2D(s):s;
+    if(fill){ctx.fillStyle=fill;ctx.fill(path);}
+    if(w){ctx.lineWidth=w;ctx.strokeStyle=ink;ctx.stroke(path);}
   }
-  const body=mono||sheep?p.floor:bug?'#577673':goat?'#ceaa7c':'#a86545';
-  ctx.lineWidth=.06;
-  for(const side of [-1,1]){
-    for(const x of bug?[-.31,0,.31]:[-.31,.31]){
-      ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+.09,.39*side);ctx.lineTo(x-.07,.49*side);ctx.stroke();
-    }
-    if(!bug&&!sheep){
-      ctx.beginPath();ctx.moveTo(.5,0);ctx.quadraticCurveTo(.62,.37*side,goat?.16:.7,.34*side);ctx.stroke();
-    }
+  function dot(x,y,r,c){const a=new Path2D();a.arc(x,y,r,0,Math.PI*2);pen(a,c,0)}
+  function pair(fn){ctx.save();fn();ctx.scale(1,-1);fn();ctx.restore()}
+  if(herd==='giant beetles'){
+    pair(()=>pen('M-21 10L-28 23L-23 30M-4 12L-4 33M13 9L23 23L19 30M23 3Q32 16 41 16'));
+    pen('M20 -12Q41 0 20 12Q-44 34 -39 0Q-42 -34 20 -12Z',mono?white:'#518079');
+    pen('M-39 0H10M11 -15Q4 0 11 15');ctx.restore();return;
   }
-  oval(0,0,.54,.32,body);
-  if(sheep)for(let i=0;i<8;i++)oval(Math.cos(i*.785)*.38,Math.sin(i*.785)*.21,.16,.14,body);
-  if(bug){ctx.beginPath();ctx.moveTo(-.5,0);ctx.lineTo(.46,0);ctx.stroke();}
-  else if(!sheep)oval(-.17,.07,.16,.14,p.floor);
-  oval(.52,0,.23,.19,bug||sheep?p.ink:body);
+  const pig=herd==='pigs',horse=herd==='horses',sheep=herd==='sheep',goat=herd==='goats';
+  const coat=mono?white:pig?'#e69e88':sheep?white:horse?['#ad6640','#805039','#c89963'][v]:goat?'#c69f6c':v===1?'#ae6a47':white;
+  if(sheep||goat||pig)ctx.scale(.82,.82);
+  if(pig)pen('M-30 0C-62 -17 -49 18 -39 6Q-35 -2 -49 0');
+  else if(horse)pen('M-24 -6Q-46 -11 -57 6Q-42 1 -51 13Q-36 12 -24 4Z',dark);
+  else if(goat||sheep)pen('M-26 -5L-43 -10Q-43 5 -25 6Z',white);
+  else {pen('M-27 -1Q-52 -4 -44 17');pen('M-46 13L-40 24L-39 14Z',dark)}
+  const outline=new Path2D(sheep?
+    'M-33 0Q-41 -13 -27 -16Q-25 -29 -10 -23Q0 -32 12 -22Q27 -28 29 -13Q41 -5 30 7Q34 23 18 21Q7 33 -4 24Q-19 30 -24 20Q-40 18 -33 0Z':
+    pig?'M-35 0C-35 -35 24 -33 35 -12L35 12C24 33 -35 35 -35 0Z':
+    'M-35 0Q-35 -24 -13 -20Q-3 -16 12 -19Q26 -20 32 -9V9Q26 20 12 19Q-3 16 -13 20Q-35 24 -35 0Z');
+  pen(outline,coat);
+  ctx.save();ctx.clip(outline);
+  if(sheep)pen('M-21 -4q5 -10 13 -5M-9 12q5 -10 13 -4M9 -9q6 -5 10 0',null,1.6);
+  else if(!pig&&!horse&&!goat){
+    if(v===2)ctx.scale(1,-1);
+    pen('M-36 -25L-10 -23Q1 -10 -14 -6Q-20 5 -34 0ZM3 25Q-10 9 7 6Q26 -3 20 21ZM12 -23Q5 -6 33 -9V-22Z',dark,0);
+  }else if(pig&&v===1){dot(-16,-6,9,dark);dot(4,11,6,dark)}
+  else pen('M-24 -11Q-15 -16 -7 -12',null,1.6);
+  ctx.restore();
+  if(horse){pen('M12 -12L42 -8V8L12 12',coat,2);pen('M6 -3L36 -5L40 2L12 5L17 1Z',dark,1)}
+  pair(()=>{
+    if(goat)pen('M34 7Q16 25 4 10Q21 15 32 1Z',white,2);
+    else if(!pig&&!sheep&&!horse)pen('M34 8Q33 26 48 27Q30 34 27 10Z',white,2);
+    pen(horse?'M32 6L40 16L42 6Z':pig?'M24 7L26 24L40 13Z':'M24 7Q19 23 38 16L38 7Z',sheep?dark:coat,2);
+  });
+  pen('M29 -10Q38 -16 52 -7L52 7Q38 16 29 10Z',sheep?dark:coat,2.5);
+  pen('M46 -8Q59 -12 56 0Q59 12 46 8Z',pig||(!goat&&!horse&&!sheep)?mono?white:'#e5aa90':dark,2);
+  pair(()=>{dot(52,3,1.6,ink);dot(40,8,2,sheep?white:ink)});
+  ctx.restore();
 }
 
 export function drawPlots(ctx,d,p){
@@ -57,10 +84,17 @@ export function drawPlots(ctx,d,p){
         for(const s of [-1,1])for(let x=.78;x<a;x+=.92)ctx.fillRect(s*x-.1,-b-.05,.2,.24);
         ctx.restore();
       }
-      for(let x=-w+1;x<w-.6;x+=2)for(let y=-h+1;y<h-.6;y+=2){
-        if(Math.hypot(x,y)<1.25)continue;
-        ctx.save();ctx.translate(x,y);ctx.rotate(rand()*6.28);animal(ctx,r.herd,p,mono);ctx.restore();
+      const nx=Math.max(1,Math.floor(w)),ny=Math.max(1,Math.floor(h)),heading=rand()*Math.PI*2;
+      for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
+        const x=w*((2*i+1)/nx-1),y=h*((2*j+1)/ny-1);
+        if(Math.hypot(x,y)<1.15&&nx*ny>1)continue;
+        ctx.save();ctx.translate(x+(rand()-.5)*.18,y+(rand()-.5)*.18);
+        ctx.rotate(heading+(rand()-.5)*2.3+(rand()<.2?Math.PI:0));
+        const size=.83+rand()*.14;ctx.scale(size,size);
+        animal(ctx,r.herd,p,mono,rand.int(0,2));ctx.restore();
       }
+    }else if(r.purpose==='Cropland'){
+      field(ctx,w,h,p,mono,rand);
     }else if(r.purpose==='Orchard'){
       for(let x=-w+1;x<w-.55;x+=2)for(let y=-h+1;y<h-.55;y+=2)tree(ctx,x,y,.88,p,mono,rand);
     }else{

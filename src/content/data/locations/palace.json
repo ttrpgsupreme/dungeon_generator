@@ -1,0 +1,273 @@
+{
+  "id": "palace",
+  "name": "Palace",
+  "group": "Military & civic",
+  "profile": "grand",
+  "natural": false,
+  "names": ["The Glass Court", "Ivory House"],
+  "resource": "the imperial seal",
+  "factions": ["Silk Council", "Petitioners"],
+  "truth": "Two rival courts have been issuing decrees under identical seals.",
+  "evidence": ["A decree orders its own repeal.", "Two seal boxes have matching dents.", "A scribe was paid twice for one coronation."],
+  "environment": {"groups":["Holds"],"environments":["Above ground"],"exterior":true,"river":"surface"},
+  "architecture": {
+    "plan": "court",
+    "floor": "marble",
+    "wall": "ashlar",
+    "alignment": 0.83,
+    "spread": 6,
+    "bends": 0.28,
+    "bias": 0.05,
+    "hint": "Audience hall between a private garden and banquet wing"
+  },
+  "layouts": [
+    {
+      "name": "Garden court",
+      "style": "court",
+      "changes": [
+        {
+          "role": 4,
+          "parent": 3,
+          "sides": "E"
+        },
+        {
+          "role": 5,
+          "parent": 4,
+          "sides": "S"
+        },
+        {
+          "role": 6,
+          "parent": 3,
+          "sides": "W"
+        },
+        {
+          "role": 7,
+          "parent": 0,
+          "sides": "S"
+        }
+      ]
+    },
+    {
+      "name": "State apartments",
+      "style": "axis",
+      "changes": [
+        {
+          "role": 2,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 4,
+          "parent": 2,
+          "sides": "E"
+        },
+        {
+          "role": 5,
+          "parent": 4,
+          "sides": "N"
+        },
+        {
+          "role": 6,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 8,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 9,
+          "parent": 8,
+          "sides": "W"
+        }
+      ]
+    },
+    {
+      "name": "Twin pavilions",
+      "style": "split",
+      "changes": [
+        {
+          "role": 2,
+          "parent": 1,
+          "sides": "N"
+        },
+        {
+          "role": 3,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 4,
+          "parent": 3,
+          "sides": "S"
+        },
+        {
+          "role": 6,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 8,
+          "parent": 2,
+          "sides": "W"
+        },
+        {
+          "role": 10,
+          "parent": 4,
+          "sides": "S"
+        },
+        {
+          "role": 13,
+          "parent": 3,
+          "sides": "E"
+        }
+      ]
+    }
+  ],
+  "repeat": ["Servant Quarters", "Guard Hall", "Pantry", "Washhouse"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Reception Hall",
+      "zone": "worship",
+      "assets": [],
+      "base": "Mourning Hall",
+      "recipe": "Mourning Hall",
+      "station": ["standard", "harp"]
+    },
+    {
+      "slot": 1,
+      "name": "Throne Hall",
+      "zone": "authority",
+      "assets": [],
+      "base": "Throne Hall",
+      "recipe": "Throne Hall",
+      "station": ["crown", "seal"]
+    },
+    {
+      "slot": 2,
+      "name": "Banquet Hall",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Great Hall",
+      "recipe": "Great Hall",
+      "station": ["pitcher", "chalice"]
+    },
+    {
+      "slot": 3,
+      "name": "Private Garden",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Cloister",
+      "station": ["sundial", "herbs"]
+    },
+    {
+      "slot": 4,
+      "name": "Royal Suite",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory",
+      "station": ["mirror", "perfume"]
+    },
+    {
+      "slot": 5,
+      "name": "Treasury",
+      "zone": "storage",
+      "assets": [],
+      "base": "Treasury",
+      "recipe": "Treasury"
+    },
+    {
+      "slot": 6,
+      "name": "Music Room",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Memorial Gallery",
+      "recipe": "Memorial Gallery",
+      "station": ["harp", "drum"]
+    },
+    {
+      "slot": 7,
+      "name": "Petition Office",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium"
+    },
+    {
+      "slot": 8,
+      "name": "Kitchen",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Kitchen",
+      "recipe": "Kitchen"
+    },
+    {
+      "slot": 9,
+      "name": "Servant Quarters",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Barracks",
+      "recipe": "Barracks"
+    },
+    {
+      "slot": 10,
+      "name": "Washhouse",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Washhouse",
+      "recipe": "Washhouse"
+    },
+    {
+      "slot": 11,
+      "name": "Pantry",
+      "zone": "storage",
+      "assets": [],
+      "base": "Pantry",
+      "recipe": "Pantry"
+    },
+    {
+      "slot": 12,
+      "name": "Guard Hall",
+      "zone": "defense",
+      "assets": [],
+      "base": "Guard Hall",
+      "recipe": "Guard Hall"
+    },
+    {
+      "slot": 13,
+      "name": "Chapel",
+      "zone": "worship",
+      "assets": [],
+      "base": "Chapel",
+      "recipe": "Chapel"
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Private Garden",
+      "motif": "garden",
+      "name": "Knot garden",
+      "action": "Trace the clipped hedges",
+      "effect": "The beds reproduce the outline of an older wing of the palace."
+    },
+    {
+      "room": "Throne Hall",
+      "motif": "heraldry",
+      "name": "Royal marble inlay",
+      "action": "Examine the heraldic field",
+      "effect": "A previous ruler’s colours survive under loose tesserae."
+    },
+    {
+      "room": "Reception Hall",
+      "motif": "fountain",
+      "name": "Court fountain",
+      "action": "Inspect the lowest basin",
+      "effect": "A signet ring lies among the offerings."
+    }
+  ]
+}

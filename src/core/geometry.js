@@ -1,5 +1,6 @@
 import {outdoors} from '../content/settlement.js';
 import {collapsedTunnels,placeWindows} from './site-details.js';
+import {crossings,openBanks} from './crossings.js';
 import {nearRift} from './rift.js';
 import {keepPlan} from './keep.js';
 import {ramparts,groundCells} from './ramparts.js';
@@ -101,6 +102,10 @@ export function floorSet(dungeon, level, openings=doorways(dungeon,level),falls=
   for (const room of dungeon.rooms.filter(r=>r.level===level)) for (const p of room.cells) cells.add(key(...p));
   for (const c of dungeon.connections.filter(c=>c.level===level && c.path)) for (const p of [...c.path,...(c.shoulders??[])]) cells.add(key(...p));
   for (const entrance of dungeon.entrances.filter(e=>e.level===level)) for (const p of [...entrance.path,...(entrance.shoulders??[])]) cells.add(key(...p));
+  for(const {lo,hi} of crossings(dungeon,site)){
+    const {at,axis}=site.rift;
+    for(let t=lo;t<hi;t++)for(let u=at-8;u<=at+8;u++)cells.add(axis?key(t,u):key(u,t));
+  }
   for(const group of openings.values())if(group.covered)
     for(const slot of group.slots.slice(1))cells.add(key(...slot.outside));
   if(SITE_TYPES[dungeon.settings.theme].natural)smoothCaveFloor(cells,site);
@@ -140,13 +145,14 @@ export function doorways(d,level){
       group.width=Math.max(group.width,c.width??1);
       if(c.roomId)group.entrance=true;
       if(c.doorCounts?.[m.side])group.count=c.doorCounts[m.side];
-      group.covered||=!site.enclosure||c.outdoor===false;
+      group.covered||=c.outdoor!==true&&(!site.enclosure||c.outdoor===false);
       groups.set(m.edge,group);
     }
   }
   for(const group of groups.values()){
     const {mouth:m,width,slots}=group;
-    if(width===1||owners.has(key(...m.outside)))continue;
+    const adjacent=owners.get(key(...m.outside));
+    if(width===1||adjacent&&!site.partitioned)continue;
     const vertical=m.inside[0]!==m.outside[0];
     const shift=(p,n)=>[p[0]+(vertical?0:n),p[1]+(vertical?n:0)];
     const stopped=new Set();
@@ -155,7 +161,7 @@ export function doorways(d,level){
       const inside=shift(m.inside,step*sign),outside=shift(m.outside,step*sign);
       const door=doorAt(inside,outside),edge=edgeKey(door.a,door.b);
       const [x,y]=outside;
-      if(owners.get(key(...inside))!==m.id||owners.has(key(x,y))||claimed.has(edge)||
+      if(owners.get(key(...inside))!==m.id||owners.get(key(x,y))!==adjacent||claimed.has(edge)||
         x<1||y<1||x>=site.width-1||y>=site.height-1||nearRift(site,outside)){
         stopped.add(sign);continue;
       }
@@ -201,7 +207,13 @@ function overrides(d,level,openings){
 export function gridSegments(dungeon, level, floor, spans=doorways(dungeon,level)) {
   floor??=floorSet(dungeon,level,spans);
   const segments = [];
-  const openings = new Set(dungeon.entrances.filter(e=>e.level===level).map(e=>edgeKey(...e.opening)));
+  const openings=new Set();
+  for(const e of dungeon.entrances)if(e.level===level){
+    const [a,b]=e.opening,axis=a[0]===b[0]?1:0;
+    for(let i=a[axis];i<b[axis];i++){
+      const u=a.slice(),v=a.slice();u[axis]=i;v[axis]=i+1;openings.add(edgeKey(u,v));
+    }
+  }
   for (const id of floor) {
     const [x,y] = unkey(id);
     const sides = [ [[x,y],[x+1,y],x,y-1], [[x+1,y],[x+1,y+1],x+1,y],
@@ -298,6 +310,7 @@ function compound(dungeon,level,spans){
 export function contours(dungeon,level){
   const spans=doorways(dungeon,level);
   const result=traceContours(dungeon,level,spans);
+  result.walls=openBanks(dungeon,dungeon.levels[level],result.walls);
   placeWindows(dungeon,level,result);
   const groups=[...spans.values()].filter(g=>g.count<g.slots.length);
   if(!groups.length)return result;
@@ -316,7 +329,10 @@ export function contours(dungeon,level){
 
 function traceContours(dungeon,level,spans){
   if(dungeon.levels[level].enclosure)return compound(dungeon,level,spans);
-  const falls=[],floor=floorSet(dungeon,level,spans,falls);
+  // Keep outdoor lanes in the walkable floor, outside the building outlines.
+  const yard=dungeon.connections.filter(c=>c.level===level&&c.outdoor===true);
+  const shell=yard.length?{...dungeon,connections:dungeon.connections.filter(c=>!yard.includes(c))}:dungeon;
+  const falls=[],floor=floorSet(shell,level,spans,falls);
   const raw=gridSegments(dungeon,level,floor,spans),doors=raw.filter(s=>s.door);
   const mouths=dungeon.entrances.filter(e=>e.level===level).map(e=>({a:e.opening[0],b:e.opening[1],open:true}));
   // Close incidental contact between a wide corridor and a room. Keep
@@ -332,7 +348,7 @@ function traceContours(dungeon,level,spans){
   for(const group of spans.values())if(group.entrance)
     for(const slot of group.slots.slice(1))free.add(slot.edge);
   const partitions=new Map();
-  if(dungeon.levels[level].drum)for(const room of dungeon.rooms)if(room.level===level)
+  if(dungeon.levels[level].drum||dungeon.levels[level].partitioned)for(const room of dungeon.rooms)if(room.level===level)
     for(const p of room.cells)partitions.set(key(...p),room.id);
   let jambs=[];
   for(const id of occupied){
@@ -366,6 +382,8 @@ function traceContours(dungeon,level,spans){
     jambs=jambs.filter(s=>attached.has(key(...s.a)));
   }
   const pins=new Set([...(natural?thresholds:doors),...mouths,...jambs].flatMap(s=>[key(...s.a),key(...s.b)]));
+  const outsideDoors=new Set();
+  if(yard.length)for(const door of doors)outsideDoors.add(edgeKey(door.a,door.b));
   const edges=raw.filter(s=>!s.door).concat(mouths),links=new Map();
   for(const edge of edges)for(const p of [edge.a,edge.b]){
     const id=key(...p);
@@ -411,7 +429,7 @@ function traceContours(dungeon,level,spans){
     rings.push(ring);
     for(let i=0;i<ring.length;i++){
       const a=ring.at(i-1),b=ring[i];
-      if(!mouths.some(m=>edgeKey(m.a,m.b)===edgeKey(a,b)))walls.push({a,b,door:0});
+      if(!outsideDoors.has(edgeKey(a,b))&&!mouths.some(m=>edgeKey(m.a,m.b)===edgeKey(a,b)))walls.push({a,b,door:0});
     }
   }
   return {rings,falls,walls:walls.concat(jambs,thresholds)};

@@ -1,0 +1,171 @@
+{
+  "id": "kobold",
+  "name": "Kobold burrow",
+  "group": "Monster dens",
+  "profile": "wild",
+  "natural": true,
+  "names": ["The Brass Warren", "Clatterdeep"],
+  "resource": "the clockwork seal",
+  "factions": ["Brassclaw Tinkers", "Ore Brokers"],
+  "truth": "The alarm network was built to signal a revolt against the overseer.",
+  "evidence": ["The bells share a hidden pull cord.", "A brass seal fits the master winch.", "The shift ledger lists a secret muster."],
+  "environment": {"groups":["Dens"],"environments":["Lairs"],"exterior":false,"river":"underground"},
+  "lighting": {"phase":"native","type":"lantern"},
+  "architecture": {
+    "plan": "wild",
+    "floor": "boards",
+    "wall": "rock",
+    "alignment": 0.13,
+    "spread": 5,
+    "bends": 0.95,
+    "bias": 0.41,
+    "hint": "Timber shoring and salvaged plank floors link cramped workshops and bypass tunnels",
+    "walls": ["timber", "brick", "rock"],
+    "floors": ["boards", "earth", "tiles"]
+  },
+  "layouts": [
+    {
+      "name": "Ore run",
+      "style": "branch"
+    },
+    {
+      "name": "Workshop hive",
+      "style": "terrace"
+    },
+    {
+      "name": "Escape loops",
+      "style": "braid"
+    }
+  ],
+  "wild": true,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Bell Gate",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["bell", "shields"]
+    },
+    {
+      "slot": 1,
+      "name": "Gear Hall",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["winch", "ingots"]
+    },
+    {
+      "slot": 2,
+      "name": "Cart Run",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["orecart", "rock"]
+    },
+    {
+      "slot": 3,
+      "name": "Scrap Workshop",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["workbench", "mallet"]
+    },
+    {
+      "slot": 4,
+      "name": "Hatchery",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["straw", "basket"]
+    },
+    {
+      "slot": 5,
+      "name": "Lamp Store",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["lantern", "crate"]
+    },
+    {
+      "slot": 6,
+      "name": "Bracing Station",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["planks", "rope"]
+    },
+    {
+      "slot": 7,
+      "name": "Tool Niche",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["mallet", "crate"]
+    },
+    {
+      "slot": 8,
+      "name": "Smelting Pit",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["forge", "coals"]
+    },
+    {
+      "slot": 9,
+      "name": "Ore Lockup",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["ingots", "chest"]
+    },
+    {
+      "slot": 10,
+      "name": "Coin Counter",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["ledger", "coins"]
+    },
+    {
+      "slot": 11,
+      "name": "Bunk Nook",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["bedroll", "straw"]
+    },
+    {
+      "slot": 12,
+      "name": "Fungus Beds",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["caps", "basket"]
+    },
+    {
+      "slot": 13,
+      "name": "Escape Shaft",
+      "zone": "growth",
+      "assets": [],
+      "base": "Stone Garden",
+      "cluster": ["rope", "winch"]
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Gear Hall",
+      "motif": "turntable",
+      "name": "Ratchet platform",
+      "action": "Turn the crank",
+      "effect": "A concealed bell rings in the workshop."
+    },
+    {
+      "room": "Scrap Workshop",
+      "motif": "forgeSeal",
+      "name": "Brass stamp",
+      "action": "Press the seal",
+      "effect": "Its teeth match the pattern on the muster slips."
+    }
+  ]
+}

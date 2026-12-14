@@ -17,6 +17,11 @@ export function drawFixtures(ctx,lights,p,mono){
       ctx.beginPath();ctx.arc(u,v,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
       ctx.lineWidth=width;ctx.strokeStyle=ink;ctx.stroke();
     };
+    if(p.illustrated&&['torch','lantern','candle'].includes(symbol)){
+      disc(0,0,12,mono?p.faint:'#96673c',1.4);
+      disc(0,0,10,mono?p.floor:'#e1b566',1);
+      for(const side of [-1,1])disc(10*side,0,1,paper,.7);
+    }
     const flame=()=> {
       path('M-6 3Q-9 -1 -5 -7L-4 -3Q0 -7 -1 -13Q6 -8 5 -3L8 -5Q10 1 5 5Q0 9 -6 3Z',tint);
       path('M-2 3Q-4 0 1 -5Q1 -1 4 1Q3 6 -2 3Z',paper,1);

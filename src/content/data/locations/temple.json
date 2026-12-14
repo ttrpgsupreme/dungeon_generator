@@ -1,0 +1,262 @@
+{
+  "id": "temple",
+  "name": "Temple",
+  "group": "Sacred & funerary",
+  "profile": "grand",
+  "natural": false,
+  "names": ["The Sunken Oracle", "House of the Dawn"],
+  "resource": "the oracle spring",
+  "factions": ["Sun Priests", "Veiled Petitioners"],
+  "truth": "The priests fed answers to the oracle through a speaking tube.",
+  "evidence": ["A prayer names a hidden listener.", "A copper tube ends beside the dais.", "A novice remembers rehearsing prophecies."],
+  "environment": {"groups":["Sanctums"],"environments":["Above ground"],"exterior":true,"river":"surface"},
+  "architecture": {
+    "plan": "spine",
+    "floor": "marble",
+    "wall": "ashlar",
+    "alignment": 0.88,
+    "spread": 7,
+    "bends": 0.18,
+    "bias": 0.12,
+    "hint": "Pilgrim approach, processional hall and inner sanctum"
+  },
+  "layouts": [
+    {
+      "name": "Processional axis",
+      "style": "axis",
+      "changes": [
+        {
+          "role": 3,
+          "parent": 0,
+          "sides": "N"
+        },
+        {
+          "role": 6,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 5,
+          "parent": 1,
+          "sides": "N"
+        },
+        {
+          "role": 8,
+          "parent": 2,
+          "sides": "S"
+        }
+      ]
+    },
+    {
+      "name": "Transept chapels",
+      "style": "fan",
+      "changes": [
+        {
+          "role": 3,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 4,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 5,
+          "parent": 3,
+          "sides": "N"
+        },
+        {
+          "role": 6,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 8,
+          "parent": 4,
+          "sides": "S"
+        }
+      ]
+    },
+    {
+      "name": "Pilgrim court",
+      "style": "court",
+      "changes": [
+        {
+          "role": 3,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 4,
+          "parent": 0,
+          "sides": "N"
+        },
+        {
+          "role": 5,
+          "parent": 1,
+          "sides": "S"
+        },
+        {
+          "role": 6,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 8,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 11,
+          "parent": 8,
+          "sides": "W"
+        }
+      ]
+    }
+  ],
+  "repeat": ["Dormitory", "Scriptorium", "Offering Room", "Sacristy"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Pilgrim Hall",
+      "zone": "worship",
+      "assets": [],
+      "base": "Mourning Hall",
+      "recipe": "Mourning Hall",
+      "station": ["alms", "pitcher"]
+    },
+    {
+      "slot": 1,
+      "name": "Inner Sanctum",
+      "zone": "worship",
+      "assets": [],
+      "base": "Sanctuary",
+      "recipe": "Sanctuary",
+      "station": ["censer", "chalice"]
+    },
+    {
+      "slot": 2,
+      "name": "Processional Hall",
+      "zone": "authority",
+      "assets": [],
+      "base": "Processional Hall",
+      "recipe": "Processional Hall"
+    },
+    {
+      "slot": 3,
+      "name": "Offering Room",
+      "zone": "worship",
+      "assets": [],
+      "base": "Offering Room",
+      "recipe": "Offering Room"
+    },
+    {
+      "slot": 4,
+      "name": "Purification Baths",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Washhouse",
+      "recipe": "Washhouse",
+      "station": ["soap", "perfume"]
+    },
+    {
+      "slot": 5,
+      "name": "Oracle Chamber",
+      "zone": "worship",
+      "assets": [],
+      "base": "Chapel",
+      "recipe": "Chapel",
+      "station": ["scrying", "mirror"]
+    },
+    {
+      "slot": 6,
+      "name": "Reliquary",
+      "zone": "burial",
+      "assets": [],
+      "base": "Reliquary",
+      "recipe": "Reliquary"
+    },
+    {
+      "slot": 7,
+      "name": "Sacristy",
+      "zone": "storage",
+      "assets": [],
+      "base": "Pantry",
+      "recipe": "Pantry",
+      "station": ["censer"]
+    },
+    {
+      "slot": 8,
+      "name": "Cloister",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Cloister"
+    },
+    {
+      "slot": 9,
+      "name": "Scriptorium",
+      "zone": "knowledge",
+      "assets": [],
+      "base": "Scriptorium",
+      "recipe": "Scriptorium"
+    },
+    {
+      "slot": 10,
+      "name": "Ossuary",
+      "zone": "burial",
+      "assets": [],
+      "base": "Ossuary",
+      "recipe": "Ossuary"
+    },
+    {
+      "slot": 11,
+      "name": "Dormitory",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Dormitory",
+      "recipe": "Dormitory"
+    },
+    {
+      "slot": 12,
+      "name": "Refectory",
+      "zone": "domestic",
+      "assets": [],
+      "base": "Refectory",
+      "recipe": "Refectory"
+    },
+    {
+      "slot": 13,
+      "name": "Cistern",
+      "zone": "infrastructure",
+      "assets": [],
+      "base": "Cistern",
+      "recipe": "Cistern"
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Inner Sanctum",
+      "motif": "sun",
+      "name": "Sun disk",
+      "action": "Follow the longest ray",
+      "effect": "Its end marks a narrow socket made for a ceremonial staff."
+    },
+    {
+      "room": "Purification Baths",
+      "motif": "tanks",
+      "name": "Stepped ritual baths",
+      "action": "Clear the carved drain",
+      "effect": "The water reveals a votive tablet on the lowest step."
+    },
+    {
+      "room": "Processional Hall",
+      "motif": "rose",
+      "name": "Pilgrims’ mosaic",
+      "action": "Count the petals",
+      "effect": "One stone bears a mason’s private dedication."
+    }
+  ]
+}

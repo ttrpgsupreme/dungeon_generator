@@ -1,0 +1,255 @@
+{
+  "id": "crypt",
+  "name": "Necropolis",
+  "material": "pale mortuary stone",
+  "names": ["The Quiet Below", "Necropolis of Seven Bells", "The Widow’s Sepulchre", "Graves of the Nameless"],
+  "truth": "The interred are not rising from a curse; the tomb’s protective rites are keeping something worse asleep.",
+  "factions": ["The Last Mourners", "The Bonebound Court"],
+  "resource": "the funerary flame",
+  "group": "Sacred & funerary",
+  "profile": "grand",
+  "evidence": [
+    "The burial hymn ends with an order to keep watch below.",
+    "Every stone coffin faces inward. Claw marks score the floor between them.",
+    "\"When we put the dead to rest, something under the floor began to turn.\""
+  ],
+  "environment": {"groups":["Sanctums"],"environments":["Underground"],"exterior":false,"river":"none"},
+  "lighting": {"phase":"ambient","type":"ghost","alternate":"candle","chance":0.55},
+  "architecture": {
+    "plan": "spine",
+    "floor": "slate",
+    "wall": "cyclopean",
+    "alignment": 0.81,
+    "spread": 7,
+    "bends": 0.22,
+    "bias": -0.08,
+    "hint": "Processional route to a chapel flanked by burial chambers"
+  },
+  "layouts": [
+    {
+      "name": "Tomb street",
+      "style": "axis",
+      "changes": [
+        {
+          "role": 3,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 5,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 6,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 9,
+          "parent": 3,
+          "sides": "E"
+        },
+        {
+          "role": 10,
+          "parent": 6,
+          "sides": "E"
+        }
+      ]
+    },
+    {
+      "name": "Burial mounds",
+      "style": "cluster",
+      "changes": [
+        {
+          "role": 3,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 5,
+          "parent": 2,
+          "sides": "S"
+        },
+        {
+          "role": 6,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 7,
+          "parent": 5,
+          "sides": "S"
+        },
+        {
+          "role": 9,
+          "parent": 3,
+          "sides": "N"
+        },
+        {
+          "role": 10,
+          "parent": 6,
+          "sides": "E"
+        }
+      ]
+    },
+    {
+      "name": "Chapel precinct",
+      "style": "court",
+      "changes": [
+        {
+          "role": 1,
+          "parent": 2,
+          "sides": "N"
+        },
+        {
+          "role": 3,
+          "parent": 1,
+          "sides": "E"
+        },
+        {
+          "role": 5,
+          "parent": 2,
+          "sides": "E"
+        },
+        {
+          "role": 6,
+          "parent": 1,
+          "sides": "W"
+        },
+        {
+          "role": 8,
+          "parent": 0,
+          "sides": "S"
+        }
+      ]
+    }
+  ],
+  "program": ["Mourning Hall", "Chapel", "Processional Hall", "Family Vault", "Embalming Room", "Ossuary", "Memorial Gallery", "Bone Well", "Gravekeeper’s Room", "Sealed Treasury", "Urn Chamber", "Offering Room", "Preparation Room", "Undercroft"],
+  "repeat": ["Family Vault", "Urn Chamber", "Ossuary", "Offering Room"],
+  "wild": false,
+  "rooms": [
+    {
+      "slot": 0,
+      "name": "Mourning Hall",
+      "zone": "worship",
+      "assets": ["statue", "pillar"],
+      "recipe": "Mourning Hall",
+      "station": ["wreath", "censer"]
+    },
+    {
+      "slot": 1,
+      "name": "Family Vault",
+      "zone": "burial",
+      "assets": ["sarcophagus", "sarcophagus"],
+      "recipe": "Family Vault",
+      "station": ["wreath", "seal"]
+    },
+    {
+      "slot": 2,
+      "name": "Embalming Room",
+      "zone": "industry",
+      "assets": ["table", "barrel"],
+      "recipe": "Embalming Room",
+      "station": ["perfume", "thread"]
+    },
+    {
+      "slot": 3,
+      "name": "Ossuary",
+      "zone": "burial",
+      "assets": ["skull", "sarcophagus"],
+      "recipe": "Ossuary",
+      "station": ["wreath"]
+    },
+    {
+      "slot": 4,
+      "name": "Chapel",
+      "zone": "worship",
+      "assets": ["altar", "statue"],
+      "recipe": "Chapel",
+      "station": ["censer", "chalice"]
+    },
+    {
+      "slot": 5,
+      "name": "Gravekeeper’s Room",
+      "zone": "domestic",
+      "assets": ["bed", "table"],
+      "recipe": "Gravekeeper’s Room"
+    },
+    {
+      "slot": 6,
+      "name": "Memorial Gallery",
+      "zone": "knowledge",
+      "assets": ["statue", "bookshelf"],
+      "recipe": "Memorial Gallery"
+    },
+    {
+      "slot": 7,
+      "name": "Sealed Treasury",
+      "zone": "storage",
+      "assets": ["chest", "crate"],
+      "recipe": "Sealed Treasury"
+    },
+    {
+      "slot": 8,
+      "name": "Bone Well",
+      "zone": "infrastructure",
+      "assets": ["wheel", "skull"],
+      "recipe": "Bone Well"
+    },
+    {
+      "slot": 9,
+      "name": "Processional Hall",
+      "zone": "authority",
+      "assets": ["pillar", "statue"],
+      "recipe": "Processional Hall"
+    },
+    {
+      "slot": 10,
+      "name": "Urn Chamber",
+      "zone": "burial",
+      "recipe": "Urn Chamber"
+    },
+    {
+      "slot": 11,
+      "name": "Offering Room",
+      "zone": "worship",
+      "recipe": "Offering Room"
+    },
+    {
+      "slot": 12,
+      "name": "Preparation Room",
+      "zone": "industry",
+      "recipe": "Preparation Room"
+    },
+    {
+      "slot": 13,
+      "name": "Undercroft",
+      "zone": "storage",
+      "recipe": "Undercroft"
+    }
+  ],
+  "landmarks": [
+    {
+      "room": "Mourning Hall",
+      "motif": "tombs",
+      "name": "Sunken grave covers",
+      "action": "Rub chalk across the stone",
+      "effect": "Two family names share the same date of death."
+    },
+    {
+      "room": "Chapel",
+      "motif": "rose",
+      "name": "Black marble rosette",
+      "action": "Tap the dark marble",
+      "effect": "The centre answers with a faint metallic chime."
+    },
+    {
+      "room": "Family Vault",
+      "motif": "tombs",
+      "name": "Paired ledger stones",
+      "action": "Compare the carved borders",
+      "effect": "A new stone has been set into a much older frame."
+    }
+  ]
+}
