@@ -60,22 +60,8 @@ export function drawPlots(ctx,d,p){
     const rand=rng(d.seed+'/produce/'+r.id),w=r.w/2-.26,h=r.h/2-.26;
     ctx.save();ctx.translate(r.cx+.5,r.cy+.5);
     ctx.globalAlpha=.92;ctx.lineWidth=.075;ctx.strokeStyle=p.ink;ctx.lineCap='round';
-    if(r.purpose==='Market Green'){
-      for(let i=0;i<4;i++)for(const side of [-1,1]){
-        ctx.save();ctx.rotate(i*Math.PI/2);
-        const a=i%2?h:w,b=i%2?w:h;
-        ctx.translate(side*a*.52,-b+.25);
-        const fabric=mono?p.ink:rand.pick(['#a44430','#50747b','#c89137','#6c7745']);
-        for(let j=0;j<7;j++){
-          ctx.fillStyle=j%2?p.floor:fabric;
-          ctx.fillRect((j-3.5)*a*.1,0,a*.1,1.18);
-        }
-        ctx.strokeRect(-a*.35,0,a*.7,1.18);ctx.strokeRect(-a*.35,.64,a*.7,.08);
-        ctx.fillStyle=p.ink;
-        for(let j=0;j<6;j++)ctx.fillRect((j-2.8)*a*.1,1.25,.24,.23);
-        ctx.restore();
-      }
-    }else if(r.herd){
+    if(r.purpose==='Market Green'||r.purpose==='Caravan Yard'){ctx.restore();continue;}
+    if(r.herd){
       for(let i=0;i<4;i++){
         ctx.save();ctx.rotate(i*Math.PI/2);
         const a=i%2?h:w,b=i%2?w:h;

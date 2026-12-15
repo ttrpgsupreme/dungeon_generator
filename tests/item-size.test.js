@@ -39,3 +39,32 @@ test('two quarter-sized props can share a square without overlapping',()=>{
   assert.ok(m.validation.valid);
   assert.throws(()=>moveItem(m,id,1,x+.125,y+.125));
 });
+
+import {editTop,toWorld,validTop} from '../src/core/tabletop.js';
+import {regenerateRoom} from '../src/core/generator.js';
+test('tabletop drops follow furniture through edits, regeneration and save',()=>{
+  const {d,id,x,y}=setup(),parent=m=>m.rooms.find(r=>r.id===id).assets[0];
+  const desk=resizeItem(addItem(d,0,'desk',x,y),id,0,2,1);
+  let m=addItem(desk,0,'folio',x+.5,y+.5);
+  m=addItem(m,0,'inkpot',x+1.5,y+.5);
+  assert.deepEqual(parent(m).top.map(t=>t.type),['folio','inkpot']);
+  assert.equal(parent(desk).top,undefined);
+  m=editTop(m,id,0,1,{size:.25});
+  const before=toWorld(parent(m),parent(m).top[0]);
+  m=moveItem(m,id,0,x+2,y+.5);
+  assert.equal(toWorld(parent(m),parent(m).top[0]).x,before.x+1);
+  assert.throws(()=>editTop(m,id,0,1,{u:parent(m).top[0].u,v:0}));
+  const saved=structuredClone(parent(m));
+  regenerateRoom(m,id);
+  assert.deepEqual(parent(importDungeon(JSON.stringify(m))),saved);
+  assert.equal(parent(editTop(m,id,0,1,null)).top.length,1);
+});
+
+test('generated rooms use distinct, contained tabletop props',()=>{
+  const d=generateDungeon({theme:'monastery',seed:'book',rooms:18});
+  const writing=d.rooms.find(r=>r.purpose==='Scriptorium');
+  assert.ok(writing.assets.some(a=>a.type==='desk'&&a.top?.length));
+  assert.ok(!writing.assets.some(a=>['inkpots','quill'].includes(a.type)));
+  for(const room of d.rooms)for(const item of room.assets)for(const [i,o] of (item.top??[]).entries())
+    assert.ok(validTop(item,o,item.top.slice(0,i)));
+});

@@ -2,7 +2,9 @@
 // 32-unit canvas as the original furniture. Grouped objects share a footprint.
 import {wildIcons} from './wild-icons.js';
 import {tradeIcons} from './trade-icons.js';
+import {furnitureIcons} from './furniture-icons.js';
 export const details={
+  ...furnitureIcons,
   ...wildIcons,...tradeIcons,
   orrery:['M0 -14A14 14 0 1 0 .1 -14Z','M-10 6C-15 -2 6 -16 10 -6C15 2 -6 16 -10 6ZM-8 -8L8 8M-3 0A3 3 0 1 0 3 0A3 3 0 1 0 -3 0','M6 5H10V9H6Z'],
   sigil:['M0 -14A14 14 0 1 0 .1 -14Z','M0 -11L10 6H-10ZM0 11L10 -6H-10Z','M0 -3L3 0L0 3L-3 0Z'],

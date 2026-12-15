@@ -30,7 +30,13 @@ try{
   const initialWidth=canvas.getBoundingClientRect().width;
   await click('[data-action="zoom-in"]');
   assert(canvas.getBoundingClientRect().width>initialWidth,'Zoom survives scrollbar changes.');
+  for(let i=0;i<14;i++)fixture.querySelector('[data-action="zoom-in"]').click();
+  for(let i=0;i<60&&!fixture.querySelector('.da-map-detail');i++)await delay();
+  const detail=fixture.querySelector('.da-map-detail');
+  assert(detail&&detail.width<=4096&&detail.width/detail.getBoundingClientRect().width>canvas.width/canvas.getBoundingClientRect().width,
+    'Deep zoom redraws a bounded region at higher pixel density.');
   await click('[data-action="fit"]');
+  assert(!fixture.querySelector('.da-map-detail')&&!canvas.style.opacity,'Fit restores the full map preview.');
   const beforePan=canvas.getBoundingClientRect();
   const px=beforePan.left+beforePan.width*.4,py=beforePan.top+beforePan.height*.5;
   for(const [type,dx] of [['pointerdown',0],['pointermove',32],['pointerup',32]])
@@ -45,6 +51,18 @@ try{
   assert(inspectorTitle()==='Refine','Generate shows Refine.');
   await click('button[data-work="edit"]');
   assert(inspectorTitle()==='Room Inspector','Edit shows the room inspector.');
+  await click('.df-design summary');
+  assert(fixture.querySelectorAll('.df-plan canvas').length===5,'Room design previews all five arrangements.');
+  const designRoom=()=>editor.model.rooms.find(r=>r.number===1);
+  const shapeBefore=JSON.stringify(designRoom().cells);
+  await click('.df-plan');
+  await click('.df-compose .da-primary');
+  assert(designRoom().composition.index===0&&JSON.stringify(designRoom().cells)===shapeBefore,'Applying a preview keeps room geometry.');
+  const coordinates=()=>JSON.stringify(designRoom().assets.map(a=>[a.type,a.x,a.y]));
+  const coords=coordinates();
+  await click('.df-compose [name=decor]');
+  assert(designRoom().decorationRevision===1&&coordinates()===coords,'Decorating preserves the furniture layout.');
+  await click('[data-action="undo"]');await click('[data-action="undo"]');
   const search=fixture.querySelector('.da-search');
   search.value='03';search.dispatchEvent(new Event('input'));
   assert(fixture.querySelectorAll('.da-room-list button:not([hidden])').length===1,'Room search filters by number.');
@@ -87,6 +105,10 @@ try{
   assert(editor.model.settings.doorStyle==='twin'&&editor.model.settings.iconSet==='arcane','Door style can override set matching.');
   await click('[data-action="undo"]');
   assert(editor.model.settings.doorStyle==='match','Undo restores matching doors.');
+  await click('[data-work="info"]');
+  assert(fixture.querySelector('.da-timeline')&&fixture.querySelector('[data-work="info"].active'),'Info opens History.');
+  await click('[data-tab="factions"]');
+  assert(fixture.querySelector('.df-person'),'Factions show expandable resident dossiers.');
   await click('[data-tab="routes"]');assert(fixture.querySelectorAll('.da-topology circle').length===20,'Topology displays every room.');
   const destination=fixture.querySelector('[data-path="end"]');
   destination.value=editor.model.rooms[1].id;
@@ -102,8 +124,13 @@ try{
   assert(editor.model.rooms.length===15&&editor.model.levels.length===3,'Generation creates the requested three-floor cavern.');
   fixture.querySelector('.da-floor-select').value='2';fixture.querySelector('.da-floor-select').dispatchEvent(new Event('change',{bubbles:true}));await settled();
   assert(fixture.querySelector('.da-floor-title').textContent.includes('Deep'),'Floor switching updates the visible floor.');
-  await click('[data-tab="chronicle"]');const before=editor.model.environment.state;await click('[data-action="water"]');assert(editor.model.environment.state!==before,'The sluice updates the connected water system.');
-  await click('[data-action="turn"]');assert(editor.model.turn===1&&editor.model.events.length===2,'Dungeon turns propose events without moving occupants.');
+  await click('[data-work="info"]');
+  await click('[data-tab="chronicle"]');
+  assert(fixture.querySelector('.da-timeline [data-room]')&&!fixture.querySelector('[data-action="water"],[data-action="turn"]'),'History links to rooms without simulation controls.');
+  await click('[data-action="refresh-story"]');
+  const storyRevision=editor.model.storyRevision;
+  await click('[data-action="roll-story"]');
+  assert(editor.model.storyRevision===storyRevision+1,'The refreshed adventure can be rerolled.');
   // Instrument text drawing to check the player-facing rendering boundary.
   const player=document.createElement('canvas'),ctx=player.getContext('2d',{willReadFrequently:true}),labels=[],original=ctx.fillText.bind(ctx);ctx.fillText=(...args)=>{labels.push(args[0]);return original(...args);};
   await renderMap(player,editor.model,0,{cell:12,gm:false});assert(labels.length===0,'Player rendering contains no room numbers or secret-door letters.');
@@ -172,6 +199,9 @@ try{
     await settled();
   };
   await click('button[data-work="edit"]');
+  await click('[data-action="rotate-right"]');
+  assert(fort.model.rooms.some((r,i)=>r.w!==originalPlan.rooms[i].w||r.assets.some((a,j)=>a.rotation!==originalPlan.rooms[i].assets[j]?.rotation)),'The room rotation control turns the selected room.');
+  await click('[data-action="undo"]');
   await click('[data-action="paths"]');
   assert(fixture.querySelector('.da-inspector').hidden&&fixture.querySelector('.df-object-list button'),'Paths replaces room details with a passage index.');
   await click('.df-object-list button');
@@ -197,8 +227,24 @@ try{
   await chooseDoor('none');
   assert(fixture.querySelector('[data-end=a]').value==='none'&&fort.model.connections[0].doorEnds.a===false,'A door can be removed independently.');
   for(let i=0;i<3;i++)await click('[data-action="undo"]');
+  await dragMap([17,25.5],[12.5,19.5]);
+  assert(fort.model.connections[3].bends?.some(p=>p.join()==='12,19'),'A dragged endpoint joins a neighbouring path.');
+  await click('[data-action="undo"]');
+  await click('.df-object-list button');
+  await click('[data-action="fit"]');
+  await click('[data-shortcut]');
+  await dragMap([26,10.5],[46.5,57]);
+  assert(fort.model.connections.at(-1).a==='room-1'&&fort.model.connections.at(-1).b==='room-12'&&fixture.querySelector('[data-action="delete-path"]'),'Add path connects two room walls and offers deletion.');
+  await click('[data-action="undo"]');
+  await click('[data-shortcut]');
+  await dragMap([18.5,25.5],[12.5,30.5]);
+  assert(fort.model.connections.length===originalPlan.connections.length+1,'Draw shortcut adds a branch while keeping both original paths.');
+  await click('[data-action="undo"]');
   await dragMap([18.5,25.5],[18.5,22.5]);
   assert(fort.model.connections[0].path.some(p=>p.join()==='18,22'),'Dragging a path line moves its bend.');
+  await dragMap([18.5,24.5],[19.5,21.5]);
+  assert(fort.model.connections[0].bends?.length===2,'A second drag preserves the first bend.');
+  await click('[data-action="undo"]');
   await click('[data-action="undo"]');
   await click('[data-action="items"]');
   const filter=fixture.querySelector('.df-objects input');
@@ -222,8 +268,9 @@ try{
   assert(!fixture.querySelector('[data-rotate]'),'Escape deselects the item.');
   await click('[data-action="undo"]');await click('[data-action="undo"]');
   await click('[data-action="fit"]');
-  await dragMap([26.5,13],[26.5,11]);
-  assert(fort.model.rooms[0].assets[0].y===11,'A two-square locker moves without moving its room.');
+  const locker=originalPlan.rooms[0].assets[0];
+  await dragMap([locker.x,locker.y],[27.5,13]);
+  assert(fort.model.rooms[0].assets[0].y===13&&fort.model.rooms[0].assets[0].x===27.5,'A two-square locker moves without moving its room.');
   const furnished=fort.model;
   await click('.df-item-tabs button:last-child');
   const counterButton=fixture.querySelector('[data-prop="counter"]');
@@ -358,11 +405,19 @@ try{
   const townForm=fixture.querySelector('.da-config');
   assert(!townForm.querySelector('.da-town').hidden&&townForm.elements.rooms.value==='32','Town controls include a default scale.');
   await click('[data-count="16"]');
+  townForm.elements.planForm.value='High street';
+  townForm.elements.planForm.dispatchEvent(new Event('input',{bubbles:true}));
+  assert(townForm.querySelector('.df-layout-note').textContent.includes('main road'),'Layout guidance follows the selected town plan.');
+  await click('[name=townSites][value=temple]');
+  await click('[name=townSites][value=library]');
+  townForm.elements.namedItem('rooms-library').value='9';
   townForm.elements.landscape.value='caves';
   townForm.elements.trade.value='mining';
   townForm.elements.livestock.value='horses';
   townForm.elements.people.value='dwarves';
   townForm.requestSubmit();await settled();
+  assert(fort.model.rooms.filter(r=>r.siteTheme==='library').length===9,'The town respects a custom building room count.');
+  assert(['temple','library'].every(t=>fort.model.rooms.some(r=>r.siteTheme===t)),'Multiple full buildings generate on the town map.');
   assert(fort.model.settings.people==='dwarves'&&fort.model.rooms.some(r=>r.purpose==='Mushroom Beds')&&fort.model.levels[0].enclosure==='palisade','Cavern villages generate with the chosen residents and farms.');
   assert(fort.model.rooms.some(r=>r.herd==='horses'),'Livestock selection overrides local herds.');
   const roofs=fixture.querySelector('[data-action="roofs"]');
@@ -402,5 +457,35 @@ try{
   assert(fort.model.rooms.some(r=>!r.level&&r.purpose==='Vaulted Undercroft'),'Cellars have a vaulted hall.');
   await renderMap(player,fort.model,0,{cell:12,desk:true,gm:false});
   assert(ctx.getImageData(3,3,1,1).data[3]===255,'Solid rock fills the area beyond the cellar walls.');
+  await click('button[data-work="edit"]');
+  const attach=async(theme,access)=>{
+    const form=fixture.querySelector('.da-location-form');
+    form.elements.generator.value=theme;
+    form.elements.access.value=access;
+    form.requestSubmit();await settled();
+  };
+  const initial=fort.model.levels.length;
+  await attach('inn','interior');
+  assert(fort.model.levels[initial]?.location.theme==='inn','Enter a generated inn from an existing room.');
+  await attach('cellars','down');
+  assert(fort.model.levels[initial+1]?.location.theme==='cellars','Add a cellar beneath the inn.');
+  await click('.da-inspector > .da-route-link');
+  assert(+fixture.querySelector('.da-floor-select').value===initial,'Return from cellar stairs to the inn.');
+  await click('.da-inspector > .da-route-link');
+  assert(+fixture.querySelector('.da-floor-select').value<initial,'Return from an interior to its parent.');
+  {
+  const mosaic=generateDungeon({theme:'monastery',condition:'maintained',seed:'mosaic',rooms:7,palette:'parchment',iconSet:'atlas'});
+  const hall=mosaic.rooms.find(r=>r.purpose==='Sanctuary');
+  hall.extraFeatures=[{motif:'rose'}];hall.assets=[];
+  const tile=document.createElement('canvas'),cell=40;
+  const sample=async()=>{
+    await renderMap(tile,mosaic,0,{cell,gm:false,desk:true});
+    const x=(hall.cx+2.5)*cell,y=(hall.cy+2.5)*cell;
+    return tile.getContext('2d').getImageData(x-5,y+11,10,6).data.join(',');
+  };
+  const beforeBench=await sample();
+  hall.assets.push({type:'bench',x:hall.cx+.5,y:hall.cy+.5,width:2,depth:1,rotation:0,scale:1,variant:0});
+  assert(await sample()===beforeBench,'A narrow bench leaves the mosaic visible right up to its silhouette.');
+  }
   document.title=`PASS: ${results.length} browser checks`;document.querySelector('h1').textContent=`All ${results.length} browser checks passed`;
 }catch(error){document.title='FAIL: browser checks';const p=document.createElement('p');p.className='fail';p.textContent=error.stack;checks.append(p);console.error(error);}

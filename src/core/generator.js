@@ -1,3 +1,5 @@
+import {writeHistory} from './chronicle.js';
+import {properties,unpackSites,selectedBuildings,propertyRooms} from './town-sites.js';
 import {routeStairs,stairPlan} from './stairs.js';
 import {innSettings,isPremises,floorName} from './premises.js';
 import {roomIndex} from '../content/catalog.js';
@@ -13,6 +15,7 @@ import {approachPlan} from './approach.js';
 import {architecture} from '../content/architecture.js';
 import {assignPurposes,plannedName} from './purpose.js';
 import {furnishRoom} from './furnish.js';
+import {architecturalPlan} from './room-space.js';
 import {describeRoom} from '../content/keys.js';
 import {rng,key,neighbors,clone} from './random.js';
 import {THEMES,CONDITIONS,PALETTES} from '../content/themes.js';
@@ -36,12 +39,23 @@ export function normalizeSettings(input={}) {
   }else delete s.innSetting;
   if(s.theme==='cellars')s.river='off';
   if(s.theme!=='settlement'||!Object.hasOwn(livestock,s.livestock)||s.livestock==='auto')delete s.livestock;
+  const buildings=selectedBuildings(s.townSites);
+  if(s.theme==='settlement'&&buildings.length)s.townSites=buildings;
+  else delete s.townSites;
+  delete s.townRooms;
+  delete s.castleWalls;
+  if(s.townSites){
+    s.townRooms=Object.fromEntries(buildings.map(id=>[id,bounded(input.townRooms?.[id],id==='tower'?12:5,150,propertyRooms(id))]));
+    if(buildings.includes('castle'))s.castleWalls=['shared','town','nested'].includes(input.castleWalls)?input.castleWalls:'nested';
+  }
   if(s.theme==='tower'){
     s.floorPlan='independent';s.levels=3;
     s.rooms=bounded(input.rooms,12,150,21);
   }else if(s.theme==='settlement'){
     s.floorPlan='stacked';
     s.rooms=bounded(input.rooms??32,5,72,32);
+    if(s.rooms+Object.values(s.townRooms??{}).reduce((n,v)=>n+v,0)>150)
+      throw Error('Reduce building rooms or plots to fit the 150-room map limit.');
     s.levels=bounded(input.levels??(s.rooms>=20?3:1),1,3,3);
     if(!Object.hasOwn(landscapes,s.landscape))s.landscape='fields';
     if(!Object.hasOwn(trades,s.trade))s.trade='market';
@@ -79,19 +93,24 @@ export function normalizeSettings(input={}) {
   return s;
 }
 
-function populateRoom(dungeon,room,revision=0,stairs=stairPlan(dungeon)) {
+function roomContext(d,r){
+  return r.siteTheme?{...d,settings:{...d.settings,...d.levels[r.level].location,condition:d.settings.condition,theme:r.siteTheme}}:d;
+}
+
+function populateRoom(dungeon,room,revision=0,stairs=stairPlan(dungeon),architecture) {
+  dungeon=roomContext(dungeon,room);
   const random=rng(`${dungeon.seed}/content/${room.id}/${revision}`),theme=THEMES[dungeon.settings.theme];
   const template=theme.rooms[room.templateIndex];
   if(room.purpose!==template[0])delete room.extraFeatures;
   // Only repeated spaces need a qualifier. Use a real location instead of
   // implying damage or neglect in an otherwise occupied building.
-  const same=dungeon.rooms.filter(r=>r.level===room.level&&r.templateIndex===room.templateIndex);
+  const same=dungeon.rooms.filter(r=>r.siteTheme===room.siteTheme&&r.level===room.level&&r.templateIndex===room.templateIndex);
   const floor=dungeon.levels[room.level];
   const direction=Math.abs(room.cx-floor.width/2)>Math.abs(room.cy-floor.height/2)?
     (room.cx<floor.width/2?'West':'East'):(room.cy<floor.height/2?'North':'South');
   room.name=same.length>1?direction+' '+template[0]+' '+(same.indexOf(room)+1):template[0];
   room.zone=template[1]; room.purpose=template[0];room.revision=revision;
-  furnishRoom(dungeon,room,random,stairs.get(room.id));
+  furnishRoom(dungeon,room,random,stairs.get(room.id)??[],architecture);
   describeRoom(dungeon,room,random);
   if(dungeon.settings.theme==='settlement')describePlot(dungeon,room);
 }
@@ -105,7 +124,7 @@ export function fortification(site,choice,count=32){
 function buildLevel(dungeon,index,count,offset) {
   const random=rng(`${dungeon.seed}/geometry/${index}`),theme=THEMES[dungeon.settings.theme];
   const town=dungeon.settings.theme==='settlement';
-  const {rooms,edges:selected,dense,streets}=town?townPlan(dungeon.settings,count):growFloor(dungeon.settings,theme,index,count);
+  const {rooms,edges:selected,dense,streets}=town?townPlan(dungeon.settings,count,properties(dungeon.settings,generateDungeon)):growFloor(dungeon.settings,theme,index,count);
   const margin=town?15:dungeon.settings.theme==='tower'?18:index?4:rooms.some(r=>r.structure==='keep')?15:['castle','watch'].includes(dungeon.settings.theme)?8:10;
   const rift=splitBanks(dungeon.settings,index,rooms,selected,margin);
   const west=Math.min(...rooms.map(r=>r.cx-(r.w-1)/2))-margin;
@@ -120,6 +139,7 @@ function buildLevel(dungeon,index,count,offset) {
     r.cx-=left;r.cy-=top;r.x=r.cx-(r.w-1)/2;r.y=r.cy-(r.h-1)/2;
   });
   const width=Math.max(...rooms.map(r=>r.x+r.w))+margin,height=Math.max(...rooms.map(r=>r.y+r.h))+margin;
+  if(town&&(width>300||height>300))throw Error('The town exceeds 300 squares. Reduce building sizes or plots.');
   dungeon.levels.push({...(riverBank?{riverBank}:{}),...(rift?{rift}:{}),planForm:formFor(dungeon.settings,dungeon.settings.theme==='tower'||isPremises(dungeon.settings)?0:index).name,...(dense?{compact:true}:{}),id:'level-'+index,index,name:['Upper','Lower','Deep'][index]+(theme.natural?' Hollows':' Halls'),width,height});
   if(isPremises(dungeon.settings)){
     dungeon.levels[index].partitioned=true;
@@ -135,6 +155,7 @@ function buildLevel(dungeon,index,count,offset) {
   dungeon.rooms.push(...rooms);
   const pairs=[];
   for(let i=0;i<rooms.length;i++)for(let j=i+1;j<rooms.length;j++){
+    if(rooms[i].site||rooms[j].site)continue;
     const a=rooms[i],b=rooms[j],dx=Math.abs(a.cx-b.cx),dy=Math.abs(a.cy-b.cy);
     // Prefer links across one shared bay. A room two bays along the
     // same axis is a poor shortcut if it requires bypassing a third room.
@@ -186,7 +207,7 @@ function buildLevel(dungeon,index,count,offset) {
     const main=rooms.find(r=>r.plannedRole===0)??entryRooms[0];
     // Keep secondary doors on exposed walls, with a preference for working
     // rooms. A vault or private suite should not become a public back door.
-    const candidates=entryRooms.filter(r=>r!==main&&r.plannedRole!==1);
+    const candidates=entryRooms.filter(r=>!r.site&&r!==main&&r.plannedRole!==1);
     function access(r){
       if(enclosure)return 0;
       const name=plannedName(site,r);
@@ -210,14 +231,16 @@ function buildLevel(dungeon,index,count,offset) {
 function routeLevel(dungeon,level,streets){
   const {index,width,height,enclosure}=level;
   const theme=THEMES[dungeon.settings.theme],style=architecture(dungeon.settings.theme);
+  const lots=dungeon.rooms.filter(r=>r.site);
+  shapeFloor(dungeon.rooms.filter(r=>r.level===index&&!r.site),theme,dungeon.settings,index,level.keepShape);
+  unpackSites(dungeon,lots);
   const rooms=dungeon.rooms.filter(r=>r.level===index);
-  shapeFloor(rooms,theme,dungeon.settings,index,level.keepShape);
   const owners=new Map(),halos=new Map();
   for(const room of rooms)for(const p of room.cells){owners.set(key(...p),room.id);for(const q of [p,...neighbors(...p)]){const id=key(...q);if(!halos.has(id))halos.set(id,new Set());halos.get(id).add(room.id);}}
   const existing=new Set();
   const byId=new Map(rooms.map(r=>[r.id,r]));
   const form=formFor(dungeon.settings,index).style;
-  const routes=dungeon.connections.filter(c=>c.level===index);
+  const routes=dungeon.connections.filter(c=>c.level===index&&!c.siteTheme);
   for(const [i,c] of routes.entries()){
     const pair={a:byId.get(c.a),b:byId.get(c.b),required:c.required};
     const blocked=level.compact
@@ -325,15 +348,11 @@ function routeLevel(dungeon,level,streets){
 
 function buildAdventure(dungeon) {
   const random=rng(`${dungeon.seed}/adventure`),theme=THEMES[dungeon.settings.theme],rooms=dungeon.rooms;
-  dungeon.history=[{era:'Foundation',event:theme.natural?`The earliest explorers of these ${theme.name.toLowerCase()} sought ${theme.resource}.`:`${dungeon.settings.culture} builders established this ${theme.name.toLowerCase()} around ${theme.resource}.`},
-    {era:'Rupture',event:`${CONDITIONS[dungeon.settings.condition].detail} ${theme.truth}`},
-    {era:'Present day',event:dungeon.settings.factions?`Rival groups contest ${theme.resource}.`:CONDITIONS[dungeon.settings.condition].sensory}];
-  dungeon.factions=dungeon.settings.factions?theme.factions.map((name,i)=>({id:`faction-${i}`,name,leader:random.pick(['Keeper Veska','Old Halren','Mother Nacre','Foreman Dorr']),goal:i===0?`Protect ${theme.resource}, even at the cost of isolating the lower chambers.`:`Gain control of ${theme.resource} without destroying its usefulness.`,bargain:i===0?'Will trade safe passage for the return of a lost memorial.':'Offers supplies and rumors in return for a route past the defenders.',morale:3,territory:rooms.filter((r,j)=>j%3===i).map(r=>r.id)})):[];
-  for(const room of rooms) room.factionId=dungeon.factions.find(f=>f.territory.includes(room.id))?.id??null;
+  dungeon.factions=[];
   dungeon.revelations=dungeon.settings.clues?[{id:'truth-1',text:theme.truth,essential:true}]:[];
   const witnesses=random.shuffle(rooms).slice(0,3);
   dungeon.clues=dungeon.settings.clues?witnesses.map((room,i)=>({id:`clue-${i}`,roomId:room.id,revelationId:'truth-1',medium:['Inscription','Physical evidence','Witness testimony'][i],text:theme.evidence[i],checkRequired:false})):[];
-  dungeon.environment={id:'waterworks',name:'The old waterworks',state:dungeon.settings.condition==='flooded'?'high':'low',controlRoomId:rooms.find(r=>/pump|sluice|cistern|reservoir|well|underground pool/i.test(r.purpose))?.id??rooms.find(r=>theme.rooms[r.templateIndex][1]==='infrastructure')?.id??rooms.at(-1).id,affectedRoomIds:[]};
+  dungeon.environment={id:'waterworks',name:'The old waterworks',state:dungeon.settings.condition==='flooded'?'high':'low',controlRoomId:rooms.find(r=>/pump|sluice|cistern|reservoir|well|underground pool/i.test(r.purpose))?.id??rooms.find(r=>THEMES[r.siteTheme??dungeon.settings.theme].rooms[r.templateIndex][1]==='infrastructure')?.id??rooms.at(-1).id,affectedRoomIds:[]};
   updateFloodRooms(dungeon);
   dungeon.turn=0;dungeon.events=[];
 }
@@ -439,7 +458,7 @@ export function generateDungeon(input={}) {
     assignTown(dungeon);
   }else if(settings.theme==='tower')assignSpire(dungeon);
   else if(!isPremises(settings))assignPurposes(dungeon);
-  for(const level of dungeon.levels)routeLevel(dungeon,level,streets[level.index]);
+  for(const level of dungeon.levels.slice())routeLevel(dungeon,level,streets[level.index]);
   if(settings.theme==='settlement')stackTown(dungeon);
   else if(settings.floorPlan==='stacked')stackSite(dungeon);
 
@@ -458,8 +477,10 @@ export function generateDungeon(input={}) {
   if(settings.theme==='dragon')placeHoard(dungeon);
   buildAdventure(dungeon);
   const stairs=stairPlan(dungeon);
-  for(const room of dungeon.rooms)populateRoom(dungeon,room,0,stairs);
+  const plans=dungeon.levels.map(l=>architecturalPlan(dungeon,l.index));
+  for(const room of dungeon.rooms)populateRoom(dungeon,room,0,stairs,plans[room.level]);
   placeLandmarks(dungeon);
+  writeHistory(dungeon);
   dungeon.validation=validateDungeon(dungeon);return dungeon;
 }
 
@@ -480,10 +501,6 @@ export function applyCondition(dungeon,condition){
   dungeon.settings.condition=condition;
   const state=CONDITIONS[condition];
   if(old==='flooded'||condition==='flooded')dungeon.environment.state=condition==='flooded'?'high':'low';
-  for(const entry of dungeon.history){
-    if(entry.era==='Rupture')entry.event=state.detail+' '+THEMES[dungeon.settings.theme].truth;
-    if(entry.era==='Present day'&&!dungeon.settings.factions)entry.event=state.sensory;
-  }
   const landings=stairPlan(dungeon);
   for(const room of dungeon.rooms)if(!room.locked)populateRoom(dungeon,room,room.revision,landings);
   dungeon.validation=validateDungeon(dungeon);
@@ -519,10 +536,10 @@ export class History {
 export function editRoom(model,id,change){
   const d=clone(model),r=d.rooms.find(room=>room.id===id);
   if(!r)throw new Error('Select a room first.');
-  const templates=THEMES[d.settings.theme].rooms;
+  const templates=THEMES[r.siteTheme??d.settings.theme].rooms;
   const index=Number(change.templateIndex??r.templateIndex);
   if(!Number.isInteger(index)||!templates[index])throw new Error('Unknown room purpose.');
-  if(d.settings.theme==='settlement'&&outdoors.has(templates[index][0])&&(r.level||d.rooms.some(q=>q.above===r.id)))
+  if(!r.siteTheme&&d.settings.theme==='settlement'&&outdoors.has(templates[index][0])&&(r.level||d.rooms.some(q=>q.above===r.id)))
     throw new Error('Outdoor plots need a ground site with no rooms above.');
   const w=Number(change.w??r.w),h=Number(change.h??r.h);
   const shape=change.shape??'keep';
@@ -584,9 +601,11 @@ export function editRoom(model,id,change){
   }else if(refurnish){
     const saved={description:r.description,discovery:r.discovery};
     const random=rng(d.seed+'/furniture/'+r.id+'/'+r.revision);
-    furnishRoom(d,r,random);
-    describeRoom(d,r,random);
-    if(d.settings.theme==='settlement')describePlot(d,r);
+    const context=roomContext(d,r);
+    if(r.design)r.design.density=density;
+    furnishRoom(context,r,random);
+    describeRoom(context,r,random);
+    if(context.settings.theme==='settlement')describePlot(d,r);
     if(r.locked)Object.assign(r,saved);
   }
   d.validation=validateDungeon(d);

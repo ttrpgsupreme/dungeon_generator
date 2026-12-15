@@ -1,3 +1,4 @@
+import {peopleAt,factionNotes} from '../ui/society.js';
 import {darknessFor,lightsFor,lightSummary,keyLighting,presets} from '../core/lighting.js';
 import {wallSegments} from '../core/geometry.js';
 import {escapeHTML as h,clone,key} from '../core/random.js';
@@ -14,7 +15,7 @@ export function roomJournalHTML(dungeon,room,references={},lights) {
   }).join('');
   const faction=dungeon.factions.find(f=>f.id===room.factionId);
   const clues=dungeon.clues.filter(c=>c.roomId===room.id).map(c=>`<p><strong>${h(c.medium)}:</strong> ${h(c.text)}</p>`).join('');
-  return `<h1>${room.number}. ${h(room.name)}</h1><p><em>${h(room.purpose)} · ${h(room.zone)} · Floor ${room.level+1}</em></p><blockquote>${h(room.description)}</blockquote><h2>Lighting</h2><p>${h(lightSummary(dungeon,room,lights))}</p><h2>Interact</h2>${[room.feature,...(room.extraFeatures??[])].map(f=>`<p><strong>${h(f.name)}:</strong> ${h(f.action)}. ${h(f.effect)}</p>`).join('')}<h2>Discover</h2><p>${h(room.discovery)}</p>${clues}${faction?`<h2>Inhabitants</h2><p><strong>${h(faction.name)}</strong>, led by ${h(faction.leader)}. ${h(faction.goal)} ${h(faction.bargain)}</p>`:''}<h2>Routes</h2><ul>${exits}</ul>${dungeon.environment.affectedRoomIds.includes(room.id)?`<p><strong>Waterworks:</strong> ${h(dungeon.environment.state)} water. Controlled from room ${dungeon.rooms.find(r=>r.id===dungeon.environment.controlRoomId)?.number}.</p>`:''}`;
+  return `<h1>${room.number}. ${h(room.name)}</h1><p><em>${h(room.purpose)} · ${h(room.zone)} · Floor ${room.level+1}</em></p><blockquote>${h(room.description)}</blockquote><h2>Lighting</h2><p>${h(lightSummary(dungeon,room,lights))}</p><h2>Interact</h2>${[room.feature,...(room.extraFeatures??[])].map(f=>`<p><strong>${h(f.name)}:</strong> ${h(f.action)}. ${h(f.effect)}</p>`).join('')}<h2>Discover</h2><p>${h(room.discovery)}</p>${clues}${faction?`<h2>Inhabitants</h2><p><strong>${h(faction.name)}</strong>, led by ${h(faction.leader)}. ${h(faction.goal)} ${h(faction.bargain)}</p>`:''}${peopleAt(dungeon,room,true)}${faction?.seat===room.id?factionNotes(faction):''}<h2>Routes</h2><ul>${exits}</ul>${dungeon.environment.affectedRoomIds.includes(room.id)?`<p><strong>Waterworks:</strong> ${h(dungeon.environment.state)} water. Controlled from room ${dungeon.rooms.find(r=>r.id===dungeon.environment.controlRoomId)?.number}.</p>`:''}`;
 }
 
 export function roomOutline(room,cell=50) {
@@ -67,7 +68,7 @@ export async function createFoundryDungeon(model,services=foundryServices()) {
   try{
     const lighting=dungeon.levels.map(l=>keyLighting(dungeon,l.index));
     const pages=dungeon.rooms.slice().sort((a,b)=>a.number-b.number).map(r=>({name:`${String(r.number).padStart(2,'0')}. ${r.name}`,type:'text',text:{format:1,content:roomJournalHTML(dungeon,r,{},lighting[r.level])},flags:{[MODULE_ID]:{roomId:r.id}}}));
-    pages.unshift({name:'00. Dungeon overview',type:'text',text:{format:1,content:`<h1>${h(dungeon.name)}</h1><p>Seed ${h(dungeon.seed)}. ${dungeon.rooms.length} rooms on ${dungeon.levels.length} floors.</p><h2>History</h2>${dungeon.history.map(e=>`<p><strong>${h(e.era)}:</strong> ${h(e.event)}</p>`).join('')}<h2>Surface entrances</h2>${dungeon.entrances.map(e=>`<p>${h(e.name)}: room ${dungeon.rooms.find(r=>r.id===e.roomId)?.number}.</p>`).join('')}<p>Stairs use linked room keys. The GM moves tokens between the separate floor scenes.</p>`}});
+    pages.unshift({name:'00. Dungeon overview',type:'text',text:{format:1,content:`<h1>${h(dungeon.name)}</h1><p>Seed ${h(dungeon.seed)}. ${dungeon.rooms.length} rooms on ${dungeon.levels.length} floors.</p><h2>History</h2>${dungeon.history.map(e=>`<p><strong>${h(e.era)}:</strong> ${h(e.event)}</p>${e.answer?`<p><em>GM truth</em> ${h(e.answer)} ${h(e.hook)}</p>`:""}`).join('')}<h2>Surface entrances</h2>${dungeon.entrances.map(e=>`<p>${h(e.name)}: room ${dungeon.rooms.find(r=>r.id===e.roomId)?.number}.</p>`).join('')}<p>Stairs use linked room keys. The GM moves tokens between the separate floor scenes.</p>`}});
     const journal=await services.JournalEntry.create({name:dungeon.name,ownership:{default:0},pages,flags:{[MODULE_ID]:{model:dungeon}}});created.push(journal);
     const pageByRoom=new Map([...journal.pages].map(p=>[p.getFlag(MODULE_ID,'roomId'),p]));
     const references=Object.fromEntries([...pageByRoom].filter(([id])=>id).map(([id,page])=>[id,page.uuid]));

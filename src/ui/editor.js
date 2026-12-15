@@ -1,3 +1,8 @@
+import {chroniclePanel} from './chronicle.js';
+import {factionPanel,peopleAt} from './society.js';
+import {writeHistory} from '../core/chronicle.js';
+import {townBuildings,selectedBuildings,propertyRooms} from '../core/town-sites.js';
+import {layoutHint} from '../content/forms.js';
 import {innSettings} from '../core/premises.js';
 import {innCuriosities} from '../content/landmarks.js';
 import {livestock,landscapes,trades,peoples,sizes as townSizes,scaleOf} from '../content/settlement.js';
@@ -10,14 +15,18 @@ import {forms} from '../content/forms.js';
 import {foundryBundle} from '../foundry/bundle.js';
 import {lightSummary,keyLighting,roomCoverage} from '../core/lighting.js';
 import {mapTools} from './map-tools.js';
-import {previewDrop,relocateRoom} from '../core/relocate.js';
+import {previewDrop,relocateRoom,rotateRoom} from '../core/relocate.js';
 import {architecture} from '../content/architecture.js';
 import {effects} from '../content/states.js';
 import {details} from '../illustration/details-icons.js';
 import {SETS,DOORS,setFor,doorFor,symbol,threshold} from '../illustration/symbols.js';
 import {planDeletion} from '../core/delete.js';
+import {attachLocation,passages} from '../core/locations.js';
+import {drawPassage} from '../illustration/passages.js';
+import {designPanel,initDesign,readDesign} from './room-design.js';
+import {redesign} from '../core/furnish.js';
 import {canBuildAbove} from '../core/storeys.js';
-import {addStorey,fortification,applyCondition,editRoom,generateDungeon,DEFAULT_SETTINGS,History,regenerateRoom,regenerateContents,advanceTurn,toggleWater} from '../core/generator.js';
+import {addStorey,fortification,applyCondition,editRoom,generateDungeon,DEFAULT_SETTINGS,History,regenerateRoom,regenerateContents} from '../core/generator.js';
 import {clone,escapeHTML as h} from '../core/random.js';
 import {validateDungeon,importDungeon} from '../core/validation.js';
 import {THEMES,CONDITIONS,PALETTES,ASSET_IDS} from '../content/themes.js';
@@ -85,47 +94,67 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       <div class="da-settings-scroll">
         <div class="df-section-title">Generation</div>
         <label>Location${grouped('theme',THEMES,s.theme)}</label>
-        <label>Layout<select name="planForm"></select></label>
+        <label>Layout<select name="planForm" aria-describedby="df-layout-note"></select></label>
+        <p class="df-layout-note" id="df-layout-note" aria-live="polite"></p>
+        <label class="da-keep-shape">Keep shape${select('keepShape',{auto:'Vary with seed',square:'Rectangular',round:'Round',octagon:'Octagonal'},s.keepShape??'auto')}</label>
         <label class="da-inn-setting">Inn setting${select('innSetting',innSettings,s.innSetting??'fields')}</label>
         <label class="da-inn-setting">Inn curiosity${select('curiosity',{auto:'Vary with seed',...innCuriosities},s.curiosity??'auto')}</label>
+        <div class="da-sizes">${dungeonSizes.map(([n,label])=>`<button type="button" data-count="${n}" aria-pressed="${s.rooms===n}"><b>${n}</b>${label}</button>`).join('')}</div>
+        <div class="da-row"><label><span class="da-ground-count">Rooms</span><input name="rooms" type="number" required min="5" max="150" value="${s.floorPlan==='stacked'?s.rooms:Math.max(s.rooms,5*s.levels)}"></label>
+        <label><span class="da-height-label">Floors</span>${select('levels',{'1':'1','2':'2','3':'3'},String(s.levels))}</label></div>
+        <p class="da-size-hint"></p>
         <div class="da-town">
-          <label>Environment${select('landscape',landscapes,s.landscape??'fields')}</label>
-          <label>Livelihood${select('trade',trades,s.trade??'market')}</label>
-          <label>Livestock${select('livestock',livestock,s.livestock??'auto')}</label>
-          <label>Residents${select('people',peoples,s.people??'mixed')}</label>
+        <details><summary>Town life</summary>
+        <label>Environment${select('landscape',landscapes,s.landscape??'fields')}</label>
+        <label>Livelihood${select('trade',trades,s.trade??'market')}</label>
+        <label>Residents${select('people',peoples,s.people??'mixed')}</label>
+        <label>Household size${select('familySize',{auto:'Varied',small:'Small',large:'Extended'},s.familySize??'auto')}</label>
+        <label>Livestock${select('livestock',livestock,s.livestock??'auto')}</label>
+        </details>
+        <details><summary>Town buildings <span class="df-count"></span></summary>
+        <p>Select buildings and set their room counts. A full inn replaces the coaching inn.</p>
+        ${townBuildings.slice().sort((a,b)=>THEMES[a].name.localeCompare(THEMES[b].name)).map(id=>`
+          <div class="df-property">
+            <label class="da-check"><input type="checkbox" name="townSites" value="${id}" ${selectedBuildings(s.townSites).includes(id)?'checked':''}>${h(THEMES[id].name)}</label>
+            <input type="number" aria-label="${h(THEMES[id].name)} rooms" name="rooms-${id}" required min="${id==='tower'?12:5}" max="150" value="${h(s.townRooms?.[id]??propertyRooms(id))}">
+          </div>
+          ${id==='castle'?`<label class="df-castle-walls">Castle walls${select('castleWalls',{nested:'Separate inner wall',shared:'Share the town wall',town:'Town defenses only'},s.castleWalls??'nested')}<small></small></label>`:''}`).join('')}
+        <p class="df-property-note" aria-live="polite"></p>
+        </details>
         </div>
+        <details><summary>Floors & entrances</summary>
+        <label class="da-floor-plan">Floor layout${select('floorPlan',{independent:'Separate dungeon levels',stacked:'Stack building floors'},s.floorPlan??'independent')}</label>
+        <label class="da-outbuilding-floors">Outbuildings${select('outbuildingFloors',{1:'Ground floor only',2:'Two storeys',3:'Three storeys'},String(s.outbuildingFloors??1))}</label>
+        <label class="df-stair">Stair shape${select('stairStyle',{auto:'By location',straight:'Straight',spiral:'Spiral'},s.stairStyle??'auto')}</label>
+        <label class="df-stair">Stair size${select('stairSize',{compact:'Compact',standard:'Standard',large:'Large',grand:'Grand'},s.stairSize??'standard')}</label>
+        <label>Surface entrances${select('entrances',{'1':'1 entrance','2':'2 entrances','3':'3 entrances'},String(s.entrances))}</label>
+        <label>Main entrance${select('entranceStyle',{auto:'By location',narrow:'Narrow (1 square)',open:'Open (3 squares)',grand:'Grand (5 squares)'},s.entranceStyle??'auto')}</label>
+        <label class="da-defences">Outer wall${select('defences',{auto:'Match site',open:'No wall',curtain:'Stone curtain & round towers',palisade:'Palisade & timber platforms'},s.defences??'auto')}</label>
         <p class="da-site-hint"></p>
-        <label class="da-keep-shape">Keep shape${select('keepShape',{auto:'Vary with seed',square:'Rectangular',round:'Round',octagon:'Octagonal'},s.keepShape??'auto')}</label>
+        </details>
+        <details><summary>Rooms & routes</summary>
+        <label>Room size${select('space',{tight:'Small chambers',varied:'Mixed sizes',open:'Large chambers'},s.space??'varied')}</label>
+        <label class="da-shape">Room shape <output></output><input type="range" name="roundness" min="0" max="100" step="5" value="${s.roundness??50}"><span>Square corners <span>Rounded</span></span></label>
+        <label>Route layout${select('complexity',{simple:'Branching paths',branching:'Connected loops',labyrinth:'Labyrinth'},s.complexity)}</label>
+        <p class="df-route-note"></p>
+        <label>Corridors${select('passages',{direct:'Straight runs and corners',mixed:'Follow the dungeon type',winding:'Winding passages'},s.passages??'mixed')}</label>
+        ${check('secrets','Allow secret passages')}${check('locks','Allow locked shortcuts')}
+        </details>
+        <details><summary>Water & crossings</summary>
+        <label class="da-river">Winding river${select('river',{auto:'Vary with seed',on:'Always · vary course',outside:'Along the approach',through:'Through the site',off:'Never'},s.river??'auto')}</label>
+        <label class='df-span'>Crossings${select('bridgeStyle',{walled:'Standard bridge',open:'Open-sided bridge',none:'No bridge — open banks'},s.bridgeStyle??'walled')}</label>
+        <label class="df-crossing">Bridge width${select('bridgeWidth',{auto:'By route',1:'1 square',2:'2 squares',3:'3 squares',4:'4 squares',5:'5 squares'},String(s.bridgeWidth??'auto'))}</label>
+        <label class="df-crossing">Bridge material${select('bridgeMaterial',{auto:'By location',wood:'Timber',stone:'Stone'},s.bridgeMaterial??'auto')}</label>
+        </details>
+        <details><summary>Condition & furnishings</summary>
         <label>Current condition${grouped('condition',CONDITIONS,s.condition)}</label>
         <div class="da-trace"><canvas width="112" height="112" aria-hidden="true"></canvas><p class="da-condition-hint"></p></div>
         <button type="button" data-action="condition" hidden>Apply condition to this map</button>
-        <div class="df-section-title">Floor plan</div>
-        <div class="da-sizes">${dungeonSizes.map(([n,label])=>`<button type="button" data-count="${n}" aria-pressed="${s.rooms===n}"><b>${n}</b>${label}</button>`).join('')}</div>
-        <label class="da-floor-plan">Floor layout${select('floorPlan',{independent:'Separate dungeon levels',stacked:'Stack building floors'},s.floorPlan??'independent')}</label>
-        <div class="da-row"><label><span class="da-ground-count">Rooms</span><input name="rooms" type="number" required min="5" max="150" value="${s.floorPlan==='stacked'?s.rooms:Math.max(s.rooms,5*s.levels)}"></label>
-        <label><span class="da-height-label">Floors</span>${select('levels',{'1':'1','2':'2','3':'3'},String(s.levels))}</label></div>
-        <label class="da-outbuilding-floors">Outbuildings${select('outbuildingFloors',{1:'Ground floor only',2:'Two storeys',3:'Three storeys'},String(s.outbuildingFloors??1))}</label>
-        <p class="da-size-hint"></p>
-        <label class="da-defences">Outer wall${select('defences',{auto:'Match site',open:'No wall',curtain:'Stone curtain & round towers',palisade:'Palisade & timber platforms'},s.defences??'auto')}</label>
-        <label class="da-river">Winding river${select('river',{auto:'Vary with seed',on:'Always · vary course',outside:'Along the approach',through:'Through the site',off:'Never'},s.river??'auto')}</label>
-        <label>Route layout${select('complexity',{simple:'Branching paths',branching:'Connected loops',labyrinth:'Labyrinth'},s.complexity)}</label>
-        <label class="da-shape">Room shape <output></output><input type="range" name="roundness" min="0" max="100" step="5" value="${s.roundness??50}"><span>Square corners <span>Rounded</span></span></label>
-        <details><summary>Rooms & passages</summary>
-          <label class="df-stair">Stair shape${select('stairStyle',{auto:'By location',straight:'Straight',spiral:'Spiral'},s.stairStyle??'auto')}</label>
-          <label class="df-stair">Stair size${select('stairSize',{compact:'Compact',standard:'Standard',large:'Large',grand:'Grand'},s.stairSize??'standard')}</label>
-          <label>Main entrance${select('entranceStyle',{auto:'By location',narrow:'Narrow (1 square)',open:'Open (3 squares)',grand:'Grand (5 squares)'},s.entranceStyle??'auto')}</label>
-          <label class='df-span'>Crossings${select('bridgeStyle',{walled:'Standard bridge',open:'Open-sided bridge',none:'No bridge — open banks'},s.bridgeStyle??'walled')}</label>
-          <label class="df-crossing">Bridge width${select('bridgeWidth',{auto:'By route',1:'1 square',2:'2 squares',3:'3 squares',4:'4 squares',5:'5 squares'},String(s.bridgeWidth??'auto'))}</label>
-          <label class="df-crossing">Bridge material${select('bridgeMaterial',{auto:'By location',wood:'Timber',stone:'Stone'},s.bridgeMaterial??'auto')}</label>
-          <label>Room size${select('space',{tight:'Small chambers',varied:'Mixed sizes',open:'Large chambers'},s.space??'varied')}</label>
-          <label>Corridors${select('passages',{direct:'Straight runs and corners',mixed:'Follow the dungeon type',winding:'Winding passages'},s.passages??'mixed')}</label>
-          <label>Surface entrances${select('entrances',{'1':'1 entrance','2':'2 entrances','3':'3 entrances'},String(s.entrances))}</label>
-          ${check('secrets','Allow secret passages')}${check('locks','Allow locked shortcuts')}
-          <label>Furnishing density <output class="df-density"></output><input name="density" type="range" min="10" max="100" step="5" value="${s.density}"></label>
+        <label>Furnishing density <output class="df-density"></output><input name="density" type="range" min="10" max="100" step="5" value="${s.density}"></label>
         </details>
         <details><summary>GM notes</summary>
-          ${check('clues','Include clues to a mystery')}${check('factions','Include rival factions')}
-          <label>Founders in the chronicle${select('culture',{Dwarven:'Dwarven',Human:'Human',Elven:'Elven',Unknown:'Unknown'},s.culture)}</label>
+        ${check('clues','Include clues to a mystery')}${check('factions','Include rival factions')}
+        <label>Founders in the chronicle${select('culture',{Dwarven:'Dwarven',Human:'Human',Elven:'Elven',Unknown:'Unknown'},s.culture)}</label>
         </details>
       </div>
       <div class="da-generate">
@@ -257,7 +286,35 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         'Twin wings':'North and south bays extend the main building as it grows.'
       }[layout]??'Three storeys with a shared stair. The seed chooses a solitary spire or projecting wings.');
     }
+    const layout=f.elements.planForm;
+    for(const opt of layout.options)opt.title=layoutHint(siteTheme,opt.value);
+    layout.title=layout.selectedOptions[0].title;
+    f.querySelector('.df-layout-note').textContent=layout.title;
     f.elements.complexity.title=routeHints[f.elements.complexity.value];
+    f.querySelector('.df-route-note').textContent=f.elements.complexity.title;
+    const fixed=['inn','cellars'].includes(siteTheme)||tower;
+    f.elements.complexity.closest('label').hidden=fixed;
+    f.querySelector('.df-route-note').hidden=fixed;
+    f.elements.river.closest('details').hidden=f.elements.river.closest('label').hidden&&f.querySelector('.df-span').hidden;
+    const picked=Array.from(f.querySelectorAll('[name=townSites]:checked'),el=>el.value);
+    f.querySelector('.df-count').textContent=picked.length||'';
+    for(const id of townBuildings){
+      const count=f.elements.namedItem('rooms-'+id);
+      count.disabled=count.hidden=!town||!picked.includes(id);
+    }
+    const castle=f.elements.castleWalls,field=castle.closest('label');
+    field.hidden=!picked.includes('castle');
+    field.querySelector('small').textContent=castle.value==='shared'?
+      (wall==='open'?'No outer wall. The castle gets a separate wall.':'The castle uses the town perimeter on one side.'):
+      castle.value==='nested'?'A stone curtain surrounds the castle grounds.':'No separate castle wall.';
+    const total=picked.reduce((n,id)=>n+Number(f.elements.namedItem('rooms-'+id).value),0);
+    if(town&&n+total>150){
+      hint.textContent='Remove '+(n+total-150)+' rooms or plots to fit the 150-room limit.';
+      hint.classList.add('error');f.elements.rooms.setCustomValidity(hint.textContent);
+    }
+    f.querySelector('.df-property-note').textContent=total?'Adds '+total+' rooms across '+picked.length+(picked.length===1?' building.':' buildings.')+(picked.includes('tower')?' The tower always has three floors.':''):'No extra buildings selected.';
+    f.elements.floorPlan.title='Stacked floors follow the footprint below. Separate levels get independent room layouts.';
+
     browser.sync();
   }
 
@@ -265,8 +322,9 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     <header class="da-header"><div class="da-brand"><img src="${new URL('../../assets/icon.svg',import.meta.url).href}" alt=""><div>Delve Forge</div></div>
     <nav class="da-tabs" aria-label="Workflow">
       <button data-tab="map" data-work="generate">${icon.generate}Generate</button>
+      <button data-work="info">${icon.chronicle}Info</button>
       <button data-work="edit">${mark('edit')}Edit</button>
-      <button data-work="style">${mark('style')}Style</button>
+      <button data-work="style">${mark('style')}Styles</button>
     </nav>
     <div class="da-header-actions"><button data-action="undo" title="Undo (Ctrl+Z)" aria-label="Undo">${icon.undo}</button><button data-action="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">${icon.redo}</button><span class="da-divider"></span><button data-action="import">${icon.open} Open</button><button data-action="save">${icon.save} Save</button>${onCompile?'<button data-action="compile" class="da-primary">Create scenes</button>':''}
       <details class="da-export"><summary>${icon.export} Export ${icon.down}</summary><div>
@@ -318,7 +376,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   const hints={
     pan:'Drag to pan. Select a room to read its key.',
     move:'Select a room to reshape it. Drag to move or overlap to preview a join.',
-    paths:'Drag a line to bend it or an endpoint to reconnect it.',
+    paths:'Drag to add bends. Drop ends on walls or paths. Alt-drag between paths for a shortcut.',
     items:'Drag from Add items. Shift + scroll resizes. Ctrl + scroll rotates. Esc deselects.',
     lights:'Select a light to adjust its range or drag to move it.'
   };
@@ -371,9 +429,18 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   roomIndex.prepend(objectIndex);
   const refine=root.querySelector('[data-drawer=refine]');
   const preview=root.querySelector('.df-style');
+  let infoSection='chronicle',storySection='timeline';
   function syncWork(){
+    if(['chronicle','routes','factions'].includes(tab)){
+      infoSection=tab;
+      root.dataset.work='info';
+    }else if(root.dataset.work==='info')root.dataset.work='generate';
+    for(const b of root.querySelectorAll('.df-rail [data-tab]')){
+      b.classList.toggle('active',b.dataset.tab===tab);
+      b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
+    }
     for(const b of root.querySelectorAll('[data-work]')){
-      const active=b.dataset.work===root.dataset.work&&['map','assets'].includes(tab);
+      const active=b.dataset.work===root.dataset.work;
       b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
     }
     for(const b of preview.querySelectorAll('[data-finish]'))b.setAttribute('aria-pressed',String(b.dataset.finish===d().settings.palette));
@@ -439,12 +506,57 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   let keys=[];
   const camera=mapCamera(),percent=root.querySelector('.da-percent');
   let cell=28,stageWidth,stageHeight,topInset=0;
+  // Keep the fit image for navigation and hit testing. Only rasterize a
+  // viewport-sized region at high magnification, with some slack for panning.
+  let detail,detailTimer,detailRevision=0,detailSource;
+  function clearDetail(){
+    clearTimeout(detailTimer);
+    detailRevision++;
+    if(detail){
+      detail.layer.remove();
+      detail.layer.width=0;
+      detail=null;
+      canvas.style.opacity='';
+    }
+  }
+  function sharpen({left,top,scale,width,height}){
+    const w=viewport.clientWidth,h=viewport.clientHeight;
+    const ratio=Math.min(window.devicePixelRatio||1,4096/(w+320),4096/(h+320),
+      Math.sqrt(10000000/((w+320)*(h+320))));
+    const density=scale*ratio;
+    const x=Math.max(0,-left),y=Math.max(0,-top-topInset);
+    const right=Math.min(width,w-left),bottom=Math.min(height,h-top-topInset);
+    if(detail&&detail.density===density&&x>=detail.x&&y>=detail.y&&right<=detail.right&&bottom<=detail.bottom)return;
+    clearDetail();
+    if(!detailSource||density<=cell||right<=x||bottom<=y)return;
+    const revision=detailRevision;
+    detailTimer=setTimeout(async()=>{
+      const layer=document.createElement('canvas');
+      const crop={x:Math.max(0,Math.floor((x-160)*ratio)),y:Math.max(0,Math.floor((y-160)*ratio))};
+      crop.width=Math.ceil(Math.min(width,right+160)*ratio)-crop.x;
+      crop.height=Math.ceil(Math.min(height,bottom+160)*ratio)-crop.y;
+      try{
+        await renderMap(layer,detailSource.model,detailSource.level,{...detailSource.options,cell:density,crop});
+        if(disposed||revision!==detailRevision)return;
+        layer.className='da-map-detail';
+        layer.setAttribute('aria-hidden','true');
+        layer.style.cssText='position:absolute;pointer-events:none;max-width:none';
+        Object.assign(layer.style,{left:crop.x/ratio+'px',top:crop.y/ratio+'px',
+          width:crop.width/ratio+'px',height:crop.height/ratio+'px'});
+        canvas.after(layer);
+        canvas.style.opacity='0';
+        detail={layer,density,x:crop.x/ratio,y:crop.y/ratio,
+          right:(crop.x+crop.width)/ratio,bottom:(crop.y+crop.height)/ratio};
+      }catch(error){console.warn('Could not sharpen map preview',error);}
+    },130);
+  }
   // Fit and focus clear the title, but dragging can reveal the map underneath it.
   const mapInset=()=>Math.min(overlay.offsetHeight,Math.floor(viewport.clientHeight*.45));
   function display(view){
     if(!view)return;
     const {width,height,left,top,scale}=view;
     stage.style.transform='translate3d('+left+'px,'+(top+topInset)+'px,0)';
+    sharpen(view);
     if(!keyLayer.hidden)drawKeyLayer(keyLayer,keys,view,topInset,PALETTES[d().settings.palette]??PALETTES.parchment,selected);
     if(stageWidth!==width||stageHeight!==height){
       stageWidth=width;stageHeight=height;
@@ -464,22 +576,29 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     if(!mapReady||tab!=='map')return;
     display(camera.zoomBy(factor,x,y===undefined?undefined:y-topInset));
   }
+  function townGround(){
+    const floor=d().levels[level];
+    return (floor.location??d().settings).theme==='settlement'&&level===(floor.origin??0);
+  }
   function showRoofs(){
-    return roofs&&d().settings.theme==='settlement'&&!level&&!moving&&!tools.mode;
+    return roofs&&townGround()&&!moving&&!tools.mode;
   }
   async function draw(){
     const toggle=root.querySelector('[data-action="roofs"]');
-    toggle.hidden=d().settings.theme!=='settlement'||!!level;
+    toggle.hidden=!townGround();
     toggle.classList.toggle('active',showRoofs());toggle.setAttribute('aria-pressed',String(showRoofs()));
     const token=++renderToken;
+    clearDetail();detailSource=null;
     // Draw offscreen so rapid selections cannot interleave canvas contexts.
     const floor=d().levels[level];
     root.querySelector('.da-center').classList.toggle('da-night',d().settings.palette==='midnight');
     const resolution=Math.min(64,Math.floor(3600/Math.max(floor.width+4,floor.height+4)));
     const buffer=document.createElement('canvas');
     root.querySelector('.da-center').style.setProperty('--paper',PALETTES[d().settings.palette]?.paper??'#faf9f4');
-    await renderMap(buffer,d(),level,{cell:resolution,gm,grid,roofs:showRoofs(),reveal:gm&&root.dataset.work==='edit'?selected:null,lit:tools.mode==='lights',selected,desk:true,separateKeys:true});
+    const options={cell:resolution,gm,grid,roofs:showRoofs(),reveal:gm&&root.dataset.work==='edit'?selected:null,lit:tools.mode==='lights',selected,desk:true,separateKeys:true};
+    await renderMap(buffer,d(),level,options);
     if(disposed||token!==renderToken)return;
+    detailSource={model:d(),level,options};
     keyLayer.hidden=!gm;keys=gm?roomKeys(d(),level):[];
     cell=resolution;
     canvas.width=buffer.width;canvas.height=buffer.height;canvas.getContext('2d').drawImage(buffer,0,0);mapReady=true;
@@ -500,7 +619,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   function inspector(){
     const room=d().rooms.find(r=>r.id===selected)??d().rooms[0];selected=room.id;
     const faction=d().factions.find(f=>f.id===room.factionId),clues=d().clues.filter(c=>c.roomId===room.id);
-    const purposes=Object.fromEntries(THEMES[d().settings.theme].rooms.map(([name],i)=>[i,name]));
+    const purposes=Object.fromEntries(THEMES[room.siteTheme??d().settings.theme].rooms.map(([name],i)=>[i,name]));
     const sizes=Object.fromEntries([5,7,9,11,13,15].map(n=>[n,n+' tiles']));
     const editor=room.shape==='joined'?`<p class="da-help">Joined outline · ${room.cells.length} squares. Drag this room to extend it, or undo to separate the rooms.</p>`:`<details class="da-remodel"><summary>Edit this room</summary>
       <form class="da-remodel-form">
@@ -526,17 +645,43 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         ${above?`<button data-room="${h(above.id)}">Above / Floor ${above.level+1}</button>`:''}
         ${build?`<button data-action="build-above">+ Add ${d().settings.theme==='monastery'?'abbey ':room.structure==='keep'?'keep ':''}floor above</button>`:''}
       </div>`:''}
+      ${d().connections.filter(c=>c.link&&(c.a===room.id||c.b===room.id)).map(c=>{
+        const dest=d().rooms.find(q=>q.id===(room.id===c.a?c.b:c.a));
+        const direction=c.link==='interior'?(room.id===c.a?'Enter':'Return'):room.id===c.a?'Up':'Down';
+        const label=Object.hasOwn(passages,c.passage)?direction+' via '+passages[c.passage].replace(/ (up|down)$/,'').toLowerCase():direction;
+        return `<button class="da-route-link" data-room="${h(dest.id)}">${label} · ${h(d().levels[dest.level].location?d().levels[dest.level].name:dest.name)}</button>`;
+      }).join('')}
+      ${designPanel(d(),room)}
+      <details class="da-inventory"><summary>Connect a location</summary>
+        <form class="da-location-form">
+          <label>Generator${grouped('generator',THEMES,room.purpose==='Coaching Inn'?'inn':'cellars')}</label>
+          <label>Connection${select('access',passages,room.purpose==='Coaching Inn'?'interior':'down')}</label>
+          <div class="da-passage-preview" hidden><canvas width="144" height="144" aria-hidden="true"></canvas><small></small></div>
+          <label>Requested rooms<input type="number" name="count" min="5" max="150" value="8" required></label>
+          <small>Creates a linked map from this room. Each generator keeps its minimum size and floors.</small>
+          <button type="submit">Generate and connect</button>
+        </form>
+      </details>
       <section class="da-key-section"><div class="da-eyebrow">Lighting</div>
       <div class="da-light-meter" aria-hidden="true">${coverage.map(n=>`<i style="flex:${n}"></i>`).join('')}</div>
       <p>${h(lightSummary(d(),room,data))}</p></section>
+      <div class="da-room-tools"><button data-action="rotate-left">Rotate left 90&deg;</button><button data-action="rotate-right">Rotate right 90&deg;</button></div>
       <button class="df-delete" data-action="delete-room">Delete room ${room.number}</button>
       ${editor}<details class="da-inventory"><summary>Edit room text</summary><form class="da-room-form"><label>Room name<input name="name" maxlength="160" value="${h(room.name)}"></label><label>Read aloud<textarea name="description" rows="5" maxlength="6000">${h(room.description)}</textarea></label><label>Discovery<textarea name="discovery" rows="4" maxlength="6000">${h(room.discovery)}</textarea></label><button type="submit">Save room edits</button></form></details>
       <article class="da-read"><div class="da-eyebrow">Read aloud</div><p>${h(room.description)}</p></article>
+      ${peopleAt(d(),room)}
       <section class="da-key-section"><div class="da-eyebrow">Discovery</div><p>${h(room.discovery)}</p></section>
-      <details class="da-inventory"><summary>Furnishings (${room.assets.length})</summary><p>${[...new Set(room.assets.map(a=>a.type))].map(type=>h(itemName(type))+' &times; '+room.assets.filter(a=>a.type===type).length).join(' &middot; ')}</p></details><section class="da-key-section"><div class="da-eyebrow">Interaction</div>${[room.feature,...(room.extraFeatures??[])].map(f=>`<h3>${h(f.name)}</h3><p><strong>${h(f.action)}.</strong> ${h(f.effect)}</p>`).join('')}</section>${clues.length?`<section class="da-key-section da-clue"><div class="da-eyebrow">Clue</div>${clues.map(c=>`<p><strong>${h(c.medium)}.</strong> ${h(c.text)}</p>`).join('')}<small>Available without a mandatory skill check.</small></section>`:''}<section class="da-key-section"><div class="da-eyebrow">Connected rooms</div>${d().connections.filter(c=>c.a===room.id||c.b===room.id).map(c=>{const to=d().rooms.find(r=>r.id===(c.a===room.id?c.b:c.a));return `<button class="da-route-link" data-room="${h(to.id)}"><b>${String(to.number).padStart(2,'0')}</b><span>${h(to.name)}<small>${h(c.outdoor&&c.kind==='passage'?(d().settings.theme==='settlement'?c.avenue?'main street':'local lane':'across the yard'):c.kind)}${to.level!==room.level?` · Floor ${to.level+1}`:''}</small></span><span>↗</span></button>`;}).join('')}</section><button data-action="regenerate-room" ${room.locked?'disabled':''}>Regenerate this room’s contents</button><small class="da-help">${room.locked?'This room is protected during content regeneration.':'Geometry and connections stay in place. Edits can be undone.'}</small>`;
+      <details class="da-inventory"><summary>Furnishings (${room.assets.length})</summary><p>${[...new Set(room.assets.map(a=>a.type))].map(type=>h(itemName(type))+' &times; '+room.assets.filter(a=>a.type===type).length).join(' &middot; ')}</p></details><section class="da-key-section"><div class="da-eyebrow">Interaction</div>${[room.feature,...(room.extraFeatures??[])].map(f=>`<h3>${h(f.name)}</h3><p><strong>${h(f.action)}.</strong> ${h(f.effect)}</p>`).join('')}</section>${clues.length?`<section class="da-key-section da-clue"><div class="da-eyebrow">Clue</div>${clues.map(c=>`<p><strong>${h(c.medium)}.</strong> ${h(c.text)}</p>`).join('')}<small>Available without a mandatory skill check.</small></section>`:''}<section class="da-key-section"><div class="da-eyebrow">Connected rooms</div>${d().connections.filter(c=>c.a===room.id||c.b===room.id).map(c=>{const to=d().rooms.find(r=>r.id===(c.a===room.id?c.b:c.a));return `<button class="da-route-link" data-room="${h(to.id)}"><b>${String(to.number).padStart(2,'0')}</b><span>${h(to.name)}<small>${h(Object.hasOwn(passages,c.passage)?passages[c.passage].replace(/ (up|down)$/,''):c.link==='interior'?'interior':c.outdoor&&c.kind==='passage'?(d().settings.theme==='settlement'?c.avenue?'main street':'local lane':'across the yard'):c.kind)}${to.level!==room.level?` · Floor ${to.level+1}`:''}</small></span><span>↗</span></button>`;}).join('')}</section><button data-action="regenerate-room" ${room.locked?'disabled':''}>Regenerate this room’s contents</button><small class="da-help">${room.locked?'This room is protected during content regeneration.':'Geometry and connections stay in place. Edits can be undone.'}</small>`;
   }
 
+  async function turnRoom(turn){
+    const next=rotateRoom(d(),selected,turn);
+    history.commit(()=>{history.model=next;});
+    await refresh();setStatus('Room rotated 90°.');
+  }
   function roomControls(){
+    const design=sidebar.querySelector('.df-design');
+    if(design)initDesign(design,d(),d().rooms.find(r=>r.id===selected));
     const form=sidebar.querySelector('.da-remodel');
     if(!form)return;
     form.open=moving;
@@ -612,9 +757,9 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     if(tab==='routes'){
       routePlan(panel,model);
     }else if(tab==='chronicle'){
-      panel.innerHTML=`<div class="da-panel-heading"><div class="da-eyebrow">Past & present</div><h2>Site history</h2></div><div class="da-timeline">${model.history.map(e=>`<article><div class="da-eyebrow">${h(e.era)}</div><p>${h(e.event)}</p></article>`).join('')}</div><article class="da-system"><div class="da-eyebrow">Connected environment · Editor preview</div><h3>${h(model.environment.name)}</h3><p>Controlled in room ${model.rooms.find(r=>r.id===model.environment.controlRoomId)?.number}. Affects ${model.environment.affectedRoomIds.length} connected rooms. Water is <strong>${h(model.environment.state)}</strong>.</p><button data-action="water">${model.environment.state==='high'?'Open':'Close'} the sluice</button><p class="da-help">Updates this draft and future exports. Existing Foundry scenes are snapshots.</p></article><article class="da-system"><div class="da-eyebrow">Exploration turn ${model.turn}</div><h3>The dungeon stirs</h3><p>Advance time to propose an event for the GM. Events never move tokens or change faction territory automatically.</p><button data-action="turn">Advance dungeon turn</button><ul>${model.events.map(e=>`<li><small>Turn ${e.turn}</small> ${h(e.text)}</li>`).join('')}</ul></article>`;
+      panel.innerHTML=chroniclePanel(model,storySection);
     }else if(tab==='factions'){
-      panel.innerHTML=`<div class="da-panel-heading"><div class="da-eyebrow">Ecology & conflict</div><h2>Factions & territory</h2><p>Motivations and bargaining positions give the party several ways to deal with the inhabitants.</p></div>${model.factions.length?model.factions.map(f=>`<article class="da-faction"><div class="da-eyebrow">${h(f.leader)} · Morale ${f.morale}/5</div><h2>${h(f.name)}</h2><p>${h(f.goal)}</p><h3>At the negotiating table</h3><p>${h(f.bargain)}</p><div class="da-territory">${f.territory.map(id=>{const r=model.rooms.find(r=>r.id===id);return `<button data-room="${h(id)}">Room ${r.number}</button>`;}).join('')}</div></article>`).join(''):'<p>Factions are disabled for this dungeon. Enable rival factions before generating a new layout.</p>'}`;
+      panel.innerHTML=factionPanel(model);
     }else if(tab==='assets'){
       const settings=model.settings,set=setFor(settings);
       const p=PALETTES[settings.palette]??PALETTES.ink;
@@ -674,9 +819,9 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     if(!d().rooms.some(r=>r.id===selected&&r.level===level))selected=inKeyOrder(d()).find(r=>r.level===level).id;
     const report=validateDungeon(d());d().validation=report;
     root.querySelector('h1').textContent=d().name;
-    root.querySelector('.da-floor-title').textContent=`${THEMES[d().settings.theme].name} · ${CONDITIONS[d().settings.condition].name} · ${d().levels[level].name}`;
+    root.querySelector('.da-floor-title').textContent=`${THEMES[d().levels[level].location?.theme??d().settings.theme].name} · ${CONDITIONS[d().settings.condition].name} · ${d().levels[level].name}`;
     root.querySelector('.da-floor-select').hidden=d().levels.length===1;
-    root.querySelector('.da-floor-select').innerHTML=d().levels.map(l=>option(l.index,`Floor ${l.index+1}`,level)).join('');
+    root.querySelector('.da-floor-select').innerHTML=d().levels.map(l=>option(l.index,l.location?`${l.index+1} · ${l.name}`:`Floor ${l.index+1}`,level)).join('');
     root.querySelector('.da-room-list').innerHTML=inKeyOrder(d()).map(r=>`<button class="${r.id===selected?'active':''}" data-room="${h(r.id)}"><span>${String(r.number).padStart(2,'0')}</span><span>${h(r.name)}<small>${r.district?h(r.district)+' / ':''}Floor ${r.level+1} · ${r.w*5} × ${r.h*5} ft</small></span>${r.locked?icon.lock:footprint(r)}</button>`).join('');
     root.querySelector('.da-validation').textContent=report.valid?`${report.rooms} rooms · ${report.levels} floor${report.levels>1?'s':''} · ${report.cycles} loops · ${report.entrances} entrances`:`Validation failed: ${report.errors[0]}`;
     root.querySelector('[data-action="undo"]').disabled=!history.past.length;
@@ -709,6 +854,8 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       display(camera.focus(room,true));
     },
     lights:async()=>switchTool(tools.mode==='lights'?'pan':'lights'),
+    'rotate-left':()=>turnRoom(-1),
+    'rotate-right':()=>turnRoom(1),
     'delete-room':()=>requestDeletion('room',selected),
     'delete-path':()=>requestDeletion('path',tools.pathId),
     pan:async()=>switchTool('pan'),
@@ -736,8 +883,9 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     'regenerate-room':async()=>{history.commit(m=>regenerateRoom(m,selected));await refresh();setStatus('Room contents regenerated; geometry preserved.');},
     contents:async()=>{history.commit(regenerateContents);await refresh();setStatus('Unlocked room contents regenerated.');},
     artwork:async()=>{history.commit(m=>{m.illustrationRevision++;});await refresh();setStatus('Map details re-inked; room keys and geometry preserved.');},
-    water:async()=>{history.commit(toggleWater);await refresh();},
-    turn:async()=>{history.commit(advanceTurn);await refresh();},
+    'refresh-story':async()=>{history.commit(m=>writeHistory(m));await refresh();setStatus('History updated from the current map.');},
+    'roll-past':async()=>{history.commit(m=>writeHistory(m,'history'));storySection='timeline';await refresh();setStatus('Timeline and adventure rewritten.');},
+    'roll-story':async()=>{storySection='adventure';history.commit(m=>writeHistory(m,true));await refresh();setStatus('Adventure rerolled.');},
     save:async()=>{download(new Blob([JSON.stringify(d(),null,2)],{type:'application/json'}),'delve-forge.json');setStatus('Editable dungeon saved.');},
     import:async()=>root.querySelector('.da-file-input').click(),
     'export-foundry':async()=>{
@@ -797,11 +945,19 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     }
     if(busy)return;
     const button=event.target.closest('button');
+    if(button?.dataset.story){storySection=button.dataset.story;extras();root.querySelector('.da-extra-panel').scrollTop=0;return;}
     if(button?.hasAttribute('data-library')){
       mapMode('design');browser.open(button.dataset.library);root.classList.add('df-browse');return;
     }
     if(button?.dataset.work){
       const work=button.dataset.work;
+      if(work==='info'){
+        showSide('design',false);
+        tab=infoSection;
+        extras();
+        root.querySelector('.da-extra-panel').scrollTop=0;
+        return;
+      }
       mapMode(work==='generate'?'design':work==='edit'?'rooms':'style',work==='style');
       if(work==='edit'&&!gm)task('Showing GM key',actions.gm);
       return;
@@ -837,6 +993,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     if(tabButton){
       root.classList.remove('da-side-open','df-browse');
       tab=tabButton.dataset.tab;
+      root.querySelector('.da-extra-panel').scrollTop=0;
       root.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===tabButton));
       extras();
       if(tab==='map')resizeMap();
@@ -845,6 +1002,19 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     if(action&&!action.disabled){const id=action.dataset.action;if(['new-seed','import','focus-room','zoom-in','zoom-out','fit'].includes(id))actions[id]();else task('Working…',actions[id]);}
   });
   listen(root,'change',event=>{
+    if(event.target.matches('.da-location-form [name="access"]')){
+      const choice=event.target.value,feature=choice.replace(/Up$/,'');
+      const hints={well:'Descend by rope to the bucket below.',shaft:'A timber lift and ladder connect the two floors.',
+        rift:'Cross a glowing fissure in either direction.',portal:'Step through a matching pair of rune circles.'};
+      const box=event.target.form.querySelector('.da-passage-preview');
+      box.hidden=!Object.hasOwn(hints,feature);
+      if(!box.hidden){
+        const ctx=box.querySelector('canvas').getContext('2d');
+        ctx.fillStyle=PALETTES.parchment.paper;ctx.fillRect(0,0,144,144);
+        drawPassage(ctx,{x:72,y:72,size:132,feature,up:choice.endsWith('Up')},PALETTES.parchment,false);
+        box.querySelector('small').textContent=hints[feature];
+      }
+    }
     if(['innSetting','river','bridgeStyle'].includes(event.target.name)){
       updateSettings();return;
     }
@@ -875,11 +1045,30 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   listen(root,'submit',event=>{
     event.preventDefault();if(busy)return;
     if(event.target.matches('.da-config'))task('Designing the dungeon…',async()=>{
-      const form=new FormData(event.target),input=Object.fromEntries(form);input.palette=d().settings.palette;input.iconSet=setFor(d().settings);input.wallStyle=finishFor(d().settings);input.doorStyle=d().settings.doorStyle??'match';input.secrets=form.has('secrets');input.locks=form.has('locks');input.clues=form.has('clues');input.factions=form.has('factions');
+      const form=new FormData(event.target),input=Object.fromEntries(form);input.townSites=form.getAll('townSites');
+      input.townRooms={};
+      for(const id of townBuildings){
+        if(input.townSites.includes(id))input.townRooms[id]=Number(input['rooms-'+id]);
+        delete input['rooms-'+id];
+      }
+      input.palette=d().settings.palette;input.iconSet=setFor(d().settings);input.wallStyle=finishFor(d().settings);input.doorStyle=d().settings.doorStyle??'match';input.secrets=form.has('secrets');input.locks=form.has('locks');input.clues=form.has('clues');input.factions=form.has('factions');
       const next=generateDungeon(input);tray.fresh();
       tab='map';search.value='';root.classList.remove('da-side-open');
       history.commit(()=>{history.model=next;});selected=inKeyOrder(next)[0].id;level=0;
       await refresh({config:true,resetFit:true});setStatus('Dungeon generated. Select a room to explore its key.');
+    });
+    if(event.target.matches('.df-compose'))return task('Planning furnishings',async()=>{
+      const form=event.target,decor=event.submitter?.name==='decor';
+      try{
+        const next=clone(d()),room=next.rooms.find(r=>r.id===selected);
+        redesign(next,room,readDesign(form),decor);
+        next.validation=validateDungeon(next);
+        if(!next.validation.valid)throw Error(next.validation.errors[0]);
+        history.commit(()=>{history.model=next;});
+        await refresh();
+        root.querySelector('.df-design').open=true;
+        setStatus(decor?'Decorations refreshed.':'Furnishings updated.');
+      }catch(error){form.querySelector('.da-room-error').textContent=error.message;}
     });
     if(event.target.matches('.da-remodel-form'))task('Checking room clearance',async()=>{
       const form=event.target;
@@ -901,6 +1090,14 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         form.querySelector('.da-room-error').textContent=error.message;
         setStatus(error.message,true);
       }
+    });
+    if(event.target.matches('.da-location-form'))return task('Generating location.',async()=>{
+      const form=new FormData(event.target);
+      const {model,entry}=attachLocation(d(),selected,form.get('generator'),form.get('access'),Number(form.get('count')));
+      history.commit(()=>{history.model=model;});
+      selected=entry;level=model.rooms.find(r=>r.id===entry).level;
+      await refresh({resetFit:true});
+      setStatus('Connected '+model.levels[level].name+'. Use the room link to return.');
     });
     if(event.target.matches('.da-room-form'))task('Saving room edits…',async()=>{
       const form=new FormData(event.target);history.commit(m=>{const room=m.rooms.find(r=>r.id===selected);for(const name of ['name','description','discovery'])room[name]=String(form.get(name)).trim();room.locked=true;});await refresh();setStatus('Room saved and protected from content regeneration.');
@@ -1152,5 +1349,5 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   const observer=new ResizeObserver(resizeMap);observer.observe(viewport);observer.observe(overlay);
   showSide('design',false);
   await refresh({config:true,resetFit:true});browser.open('locations');
-  return {get model(){return clone(d());},dispose(){disposed=true;clearTimeout(statusTimer);controller.abort();observer.disconnect();},async load(model){history.commit(()=>{history.model=clone(model);});selected=inKeyOrder(model)[0].id;level=0;await refresh({config:true,resetFit:true});}};
+  return {get model(){return clone(d());},dispose(){disposed=true;clearDetail();clearTimeout(statusTimer);controller.abort();observer.disconnect();},async load(model){history.commit(()=>{history.model=clone(model);});selected=inKeyOrder(model)[0].id;level=0;await refresh({config:true,resetFit:true});}};
 }

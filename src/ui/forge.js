@@ -1,5 +1,6 @@
 import {THEMES,CONDITIONS,PALETTES} from '../content/themes.js';
-import {forms} from '../content/forms.js';
+import {propertyRooms,selectedBuildings} from '../core/town-sites.js';
+import {forms,layoutHint} from '../content/forms.js';
 import {escapeHTML as h,clone} from '../core/random.js';
 import {skyline} from './skyline.js';
 
@@ -21,7 +22,7 @@ export const mark=id=>`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidd
 const panels={locations:'Locations',layout:'Layout',features:'Features',presets:'Presets'};
 export const rail=icon=>`<nav class="df-rail" aria-label="Design tools">
  ${Object.entries(panels).map(([id,name])=>`<button data-library="${id}">${mark(id)}${name}</button>`).join('')}
- <hr>${['routes','chronicle','factions'].map(id=>`<button data-tab="${id}">${icon[id]}${id==='chronicle'?'History':id==='routes'?'Routes':'Factions'}</button>`).join('')}
+ ${['routes','chronicle','factions'].map(id=>`<button data-tab="${id}">${icon[id]}${id==='chronicle'?'History':id==='routes'?'Routes':'Factions'}</button>`).join('')}
 </nav>
 <aside class="df-library"><div class="df-lib-head"><h2>Locations</h2><button data-close-drawer aria-label="Close library">${mark('close')}</button></div>
 <label class="df-search">${mark('search')}<input type="search" aria-label="Filter library" placeholder="Search locations…"></label>
@@ -75,14 +76,14 @@ export function library(root,listen,update,notify,storageKey){
     field.placeholder='Search '+panels[current].toLowerCase()+'…';
     filters.innerHTML=current==='locations'?'<select aria-label="Filter by environment or location type"><option value="">All locations</option>'+[['Environment',environments],['Location type',groups]].map(([label,set])=>`<optgroup label="${label}">${Object.keys(set).map(g=>`<option ${g===group?'selected':''}>${g}</option>`).join('')}</optgroup>`).join('')+'</select>':'';
     const rows=[];
-    const add=(value,title,caption,theme,art)=>rows.push(`<button data-pick="${h(value)}"><span class="df-art" data-scene="${theme??''}">${art??skyline(theme)}</span><span>${h(title)}<small>${h(caption)}</small></span></button>`);
+    const add=(value,title,caption,theme,art)=>rows.push(`<button data-pick="${h(value)}" ${current==='layout'?`title="${h(caption)}"`:''}><span class="df-art" data-scene="${theme??''}">${art??skyline(theme)}</span><span>${h(title)}<small>${h(caption)}</small></span></button>`);
     if(current==='locations'){
       add('settlement','Towns & cities','Hamlets, villages and small cities','settlement');
       for(const [theme,t] of Object.entries(THEMES))if(theme!=='settlement')add(theme,t.name,t.group,theme);
     }
     if(current==='layout'){
-      add('auto','Vary with seed',THEMES[id].name,id,mark('shuffle'));
-      for(const [title] of forms[id])add(title,title,THEMES[id].name,id,mark('layout'));
+      add('auto','Vary with seed',layoutHint(id,'auto'),id,mark('shuffle'));
+      for(const [title] of forms[id])add(title,title,layoutHint(id,title),id,mark('layout'));
     }
     if(current==='features')for(const [value,c] of Object.entries(CONDITIONS))add(value,c.name,c.group,null,mark('features'));
     if(current==='presets'){
@@ -104,7 +105,8 @@ export function library(root,listen,update,notify,storageKey){
     const f=form(),s=f.elements;
     if(b.matches('.df-save-preset')){
       if(!f.reportValidity())return;
-      const settings=Object.fromEntries(new FormData(f));
+      const data=new FormData(f),settings=Object.fromEntries(data);
+      settings.townSites=data.getAll('townSites');
       for(const field of ['locks','secrets','clues','factions'])settings[field]=s[field].checked;
       const next=[{name:THEMES[s.theme.value].name+' · '+CONDITIONS[s.condition.value].name,settings},...saved].slice(0,20);
       try{localStorage.setItem(key,JSON.stringify(next));saved=next;open('presets');notify('Preset saved on this device.');}
@@ -128,7 +130,14 @@ export function library(root,listen,update,notify,storageKey){
       const values=theme?{theme,condition,rooms,complexity,levels:1,planForm:'auto'}:saved[Number(id.slice(6))].settings;
       if(values.theme==='brewery')values.theme='cellars';
       s.theme.value=values.theme;update();
+      const buildings=selectedBuildings(values.townSites);
+      for(const field of f.querySelectorAll('[name=townSites]')){
+        field.checked=buildings.includes(field.value);
+        s.namedItem('rooms-'+field.value).value=propertyRooms(field.value);
+      }
+      s.castleWalls.value='nested';
       for(const [name,v] of Object.entries(values)){
+        if(name==='townSites')continue;
         const input=s.namedItem(name);
         if(input?.type==='checkbox')input.checked=v;
         else if(input&&name!=='seed')input.value=v;
@@ -136,7 +145,7 @@ export function library(root,listen,update,notify,storageKey){
     }
     update();sync();
     root.classList.remove('df-browse');root.classList.add('da-side-open');
-    if(current==='features')s.condition.scrollIntoView({block:'nearest'});
+    if(current==='features'){s.condition.closest('details').open=true;s.condition.scrollIntoView({block:'nearest'});}
     else f.querySelector('.da-settings-scroll').scrollTop=0;
     notify('Settings updated. Generate to build a new map.');
   });

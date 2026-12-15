@@ -1,8 +1,9 @@
+import {locationView} from './location-view.js';
 import {outdoors} from '../content/settlement.js';
 import {collapsedTunnels,placeWindows} from './site-details.js';
 import {crossings,openBanks} from './crossings.js';
 import {nearRift} from './rift.js';
-import {keepPlan} from './keep.js';
+import {keepPlan,townWard} from './keep.js';
 import {ramparts,groundCells} from './ramparts.js';
 import {THEMES as SITE_TYPES} from '../content/themes.js';
 import {key, unkey, neighbors} from './random.js';
@@ -97,6 +98,7 @@ function smoothCaveFloor(cells,{width,height}){
 export function floorSet(dungeon, level, openings=doorways(dungeon,level),falls=null) {
   const cells = new Set();
   const site=dungeon.levels[level];
+  if(site.origin&&site.origin<=level)return floorSet(locationView(dungeon,level),level-site.origin,openings,falls);
   if(site.storey)for(const p of keepPlan(dungeon,level).gallery??[])cells.add(key(...p));
   if(site.enclosure)return groundCells(ramparts(dungeon,level).ring,site);
   for (const room of dungeon.rooms.filter(r=>r.level===level)) for (const p of room.cells) cells.add(key(...p));
@@ -279,7 +281,7 @@ function compound(dungeon,level,spans){
   const buildings=dungeon.rooms.filter(r=>r.level===level&&!openYard(r));
   const inside=new Set(buildings.flatMap(r=>r.cells.map(p=>key(...p))));
   const plan=keepPlan(dungeon,level);
-  const {gallery=[],ward=[]}=plan;
+  const {gallery=[]}=plan;
   const shellFloor=new Set([...inside,...gallery.map(p=>key(...p))]);
   const passages=[];
   for(const c of [...dungeon.connections,...dungeon.entrances]){
@@ -290,7 +292,7 @@ function compound(dungeon,level,spans){
       if(inside.has(key(...p))!==inside.has(key(...q))||shellFloor.has(key(...p))!==shellFloor.has(key(...q)))doors.push(doorAt(p,q));
     }
     const covered=c.outdoor===false&&[c.a,c.b].every(id=>buildings.some(r=>r.id===id));
-    passages.push({id:c.id,level,kind:c.kind,doors,shoulders:c.shoulders,path:covered?c.path:undefined});
+    passages.push({id:c.id,level,kind:c.kind,doors:covered&&c.siteTheme?c.doors:doors,shoulders:c.shoulders,path:covered?c.path:undefined});
   }
   if(gallery.length)passages.push({level,path:gallery,doors:[]});
   const shell=traceContours({...dungeon,rooms:buildings,entrances:[],connections:passages,
@@ -300,6 +302,7 @@ function compound(dungeon,level,spans){
   const facades=shell.walls.filter(s=>s.door?flags.get(edgeKey(s.a,s.b))!==false:!cuts.has(edgeKey(s.a,s.b)))
     .map(s=>s.door?overrideDoor(s,flags.get(edgeKey(s.a,s.b))):s);
   const {ring,walls,towers}=ramparts(dungeon,level,plan);
+  const ward=townWard(dungeon,level,plan,walls);
   return {rings:[ring],buildings:shell.rings,towers,gallery,walls:[...walls,...facades,...ward]};
 }
 
@@ -308,6 +311,8 @@ function compound(dungeon,level,spans){
 // Carve the whole span first. Only divide the threshold after courtyard
 // walls and shared door overrides have been resolved on the square grid.
 export function contours(dungeon,level){
+  const origin=dungeon.levels[level].origin;
+  if(origin&&origin<=level)return contours(locationView(dungeon,level),level-origin);
   const spans=doorways(dungeon,level);
   const result=traceContours(dungeon,level,spans);
   result.walls=openBanks(dungeon,dungeon.levels[level],result.walls);

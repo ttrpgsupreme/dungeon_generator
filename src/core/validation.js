@@ -4,6 +4,7 @@ import {key,neighbors} from './random.js';
 import {floorSet} from './geometry.js';
 
 import {footprint,overlaps,validSize} from './footprint.js';
+import {compatible,validTop} from './tabletop.js';
 export function reachable(rooms,connections,start,publicOnly=false) {
   const seen=new Set(),queue=[start];
   const edges=publicOnly?connections.filter(c=>!['secret','locked'].includes(c.kind)):connections;
@@ -38,6 +39,10 @@ export function validateDungeon(dungeon) {
       for(const e of dungeon.entrances.filter(e=>e.roomId===r.id))for(const p of e.path)reserved.add(key(...p));
       const furniture=new Map();
       for(const a of r.assets){
+        if(a.top!==undefined&&(!Array.isArray(a.top)||a.top.length>40||a.top.some((o,i)=>
+          !o||!compatible(a,o.type)||![.25,.5,.75,1].includes(o.size)||
+          ![o.u,o.v,o.rotation].every(Number.isFinite)||![0,1,2].includes(o.variant)||
+          !validTop(a,o,a.top.slice(0,i)))))errors.push('Invalid tabletop in room '+r.number+'.');
         if((a.width!==undefined||a.depth!==undefined)&&(!validSize(a.width)||!validSize(a.depth))){
           errors.push('Invalid item size.');continue;
         }
@@ -82,9 +87,14 @@ export function importDungeon(text) {
   const d=JSON.parse(text);
   const fail=()=>{throw new Error('Invalid or unsupported Delve Forge file.');};
   if(!d||d.schemaVersion!==1||typeof d.seed!=='string'||typeof d.name!=='string'||!d.settings)fail();
-  if(!Array.isArray(d.rooms)||d.rooms.length<1||d.rooms.length>150||!Array.isArray(d.levels)||d.levels.length<1||d.levels.length>3)fail();
-  if(!Array.isArray(d.connections)||d.connections.length>700||!Array.isArray(d.entrances)||d.entrances.length>3)fail();
+  if(!Array.isArray(d.rooms)||d.rooms.length<1||d.rooms.length>150||!Array.isArray(d.levels)||d.levels.length<1||d.levels.length>24)fail();
+  if(!Array.isArray(d.connections)||d.connections.length>700||!Array.isArray(d.entrances)||d.entrances.length>26)fail();
   for(const name of ['factions','history','clues','revelations','events'])if(!Array.isArray(d[name])||d[name].length>500)fail();
+  const roster=a=>Array.isArray(a)&&a.length<=1200&&a.every(m=>m&&typeof m.name==='string'&&typeof m.room==='string'&&
+    (m.relatives===undefined||(Array.isArray(m.relatives)&&m.relatives.length<=150&&m.relatives.every(t=>t&&typeof t.name==='string'&&typeof t.room==='string'))));
+  if(d.households!==undefined&&(!Array.isArray(d.households)||d.households.length>150||
+    d.households.some(f=>!f||!roster(f.members)||!Array.isArray(f.sites)||f.sites.length>150)))fail();
+  if(d.factions.some(f=>!f||!Array.isArray(f.territory)||(f.members!==undefined&&!roster(f.members))))fail();
   const point=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isInteger(n)&&n>=0&&n<=300);
   // Keep the original art, labels and authored geometry of legacy maps.
   if(d.settings.theme==='brewery'){
@@ -94,6 +104,11 @@ export function importDungeon(text) {
   // Older inn maps predate the selector and were exclusively underground.
   if(d.settings.theme==='inn'&&d.settings.innSetting===undefined)d.settings.innSetting='caves';
   if(!Object.hasOwn(THEMES,d.settings.theme)||!Object.hasOwn(CONDITIONS,d.settings.condition))fail();
+  for(const [i,l] of d.levels.entries())if(l.origin!==undefined||l.location!==undefined){
+    if(!Number.isInteger(l.origin)||l.origin<1||l.origin>i||d.levels[l.origin].origin!==l.origin||
+      !Object.hasOwn(THEMES,l.location?.theme)||typeof l.location.seed!=='string')fail();
+  }
+  for(const r of d.rooms)if(r.siteTheme!==undefined&&(!Object.hasOwn(THEMES,r.siteTheme)||!THEMES[r.siteTheme].rooms[r.templateIndex]))fail();
   for(const l of d.levels)if(l.darknessLevel!==undefined&&(!Number.isFinite(l.darknessLevel)||l.darknessLevel<0||l.darknessLevel>1))fail();
   for(const l of d.levels)if(l.drum){
     const {x,y,radius}=l.drum;
@@ -112,6 +127,7 @@ export function importDungeon(text) {
     for(const a of r.assets)if(typeof a.type!=='string'||![a.x,a.y,a.rotation,a.scale].every(Number.isFinite)||a.scale<.1||a.scale>3)fail();
   }
   for(const c of [...d.connections,...d.entrances]){
+    if(c.bends!==undefined&&(!Array.isArray(c.bends)||c.bends.length>32||!c.bends.every(point)))fail();
     if(c.width!==undefined&&(!Number.isInteger(c.width)||c.width<1||c.width>5))fail();
     if(c.shoulders!==undefined&&(!Array.isArray(c.shoulders)||c.shoulders.length>12000||!c.shoulders.every(point)))fail();
     if(c.doorCounts!==undefined&&(!c.doorCounts||typeof c.doorCounts!=='object'||Array.isArray(c.doorCounts)||

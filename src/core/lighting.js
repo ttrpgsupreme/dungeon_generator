@@ -13,6 +13,8 @@ export function darknessFor(level){
 export {presets};
 
 export function lightsFor(d,level,walls=wallSegments(d,level),floor=floorSet(d,level)){
+  const location=d.levels[level].location;
+  if(location)d={...d,seed:location.seed,settings:{...location,condition:d.settings.condition}};
   const rooms=d.rooms.filter(r=>r.level===level);
   const cells=new Map(rooms.flatMap(r=>r.cells.map(p=>[key(...p),r.id])));
   const at=p=>cells.get(key(Math.floor(p.x),Math.floor(p.y)));

@@ -59,7 +59,7 @@ export function routeStairs(d){
   }
 }
 
-function choices(d,room,ladder,taken,spiral,length){
+function choices(d,room,ladder,taken,spiral,length,feature){
   const width=spiral?length:length>2?2:1;
   const floor=new Set(room.cells.map(p=>key(...p))),busy=new Set(taken??[]);
   for(const a of room.assets??[])for(const p of footprint(a))busy.add(key(...p));
@@ -78,11 +78,26 @@ function choices(d,room,ladder,taken,spiral,length){
     if(busy.has(id))continue;
     const distance=Math.hypot(x-room.cx,y-room.cy);
     const penalty=k=>doors.has(k)?500:traffic.has(k)?30:0;
+    if(feature){
+      for(const size of [3,2,1]){
+        const cells=[];
+        let score=size*40-distance;
+        for(let i=0;i<size;i++)for(let j=0;j<size;j++){
+          const k=key(x+i,y+j);
+          if(!floor.has(k)||busy.has(k)||doors.has(k))continue;
+          cells.push([x+i,y+j]);
+          if(traffic.has(k))score-=8;
+        }
+        if(cells.length===size*size)options.push({x:x+size/2,y:y+size/2,angle:0,cells,score,feature,size});
+      }
+      continue;
+    }
+    if(ladder&&doors.has(id))continue;
     if(ladder)options.push({x:x+.5,y:y+.5,angle:0,ladder:true,cells:[[x,y]],score:distance-penalty(id)-15});
     for(const [dx,dy] of [[1,0],[0,1]]){
       if(ladder){
         const end=key(x+dx,y+dy);
-        if(!floor.has(end)||busy.has(end))continue;
+        if(!floor.has(end)||busy.has(end)||doors.has(end))continue;
         const score=Math.min(distance,3)-penalty(id)-penalty(end)+(dy?1:0);
         options.push({x:x+.5+dx/2,y:y+.5+dy/2,angle:dy?Math.PI/2:0,ladder:true,cells:[[x,y],[x+dx,y+dy]],score});
         continue;
@@ -113,7 +128,8 @@ function choices(d,room,ladder,taken,spiral,length){
 export function stairPlan(d){
   const rooms=new Map(d.rooms.map(r=>[r.id,r])),plan=new Map(),used=new Map();
   for(const c of d.connections){
-    if(c.kind!=='stairs')continue;
+    const feature=['shaft','well','rift','portal'].includes(c.access)?c.access:null;
+    if(c.kind!=='stairs'||(c.link==='interior'&&!feature))continue;
     const pair=[rooms.get(c.a),rooms.get(c.b)].filter(Boolean);
     const settings=d.settings??{};
     const spiral=settings.stairStyle==='spiral'||(settings.stairStyle!=='straight'&&
@@ -124,8 +140,8 @@ export function stairPlan(d){
     let lists;
     for(;length>=0;length--){
       const ladder=c.access==='ladder'||!length;
-      lists=pair.map(r=>choices(d,r,ladder,used.get(r.id),spiral,length));
-      if(ladder)break;
+      lists=pair.map(r=>choices(d,r,ladder,used.get(r.id),spiral,length,feature));
+      if(ladder||feature)break;
       if(lists.some(list=>!list.length||length>1&&list[0].score< -20))continue;
       if(aligned&&length>1){
         const keys=new Set(lists[0].filter(s=>s.score>=-20).map(signature));
@@ -142,7 +158,7 @@ export function stairPlan(d){
       list.sort((a,b)=>b.score-a.score);
     }
     const selected=lists.map(list=>list[0]);
-    if(aligned){
+    if(aligned&&!feature){
       const matching=new Map(lists[1].map(s=>[signature(s),s]));
       let best=-Infinity;
       for(const a of lists[0]){
@@ -155,7 +171,7 @@ export function stairPlan(d){
     pair.forEach((r,i)=>{
       const s=selected[i];if(!s)return;
       if(!plan.has(r.id)){plan.set(r.id,[]);used.set(r.id,new Set());}
-      plan.get(r.id).push({...s,up:r.id===c.a});
+      plan.get(r.id).push({...s,up:r.id===c.a,connection:c.id});
       for(const p of s.cells)used.get(r.id).add(key(...p));
     });
   }

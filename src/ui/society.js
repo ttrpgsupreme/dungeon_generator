@@ -1,0 +1,57 @@
+import {escapeHTML as h} from '../core/random.js';
+import {storyKey} from '../core/chronicle.js';
+
+function person(m,link=()=>'',expanded=false){
+  const p=m.dossier;
+  if(!p)return `<p><strong>${h(m.name)}</strong> · ${h(m.role)}</p>`;
+  const title=`<strong>${h(m.name)}</strong> · ${h(p.age)}<br><small>${h(p.lineage)} · ${h(m.role==='Dependent'?'Child':m.role)}${m.relation&&m.role!=='Dependent'?' · '+h(m.relation):''}</small>`;
+  const row=(label,value)=>`<p><strong>${label}</strong> · ${h(value)}</p>`;
+  const body=`${row('From',p.origin)}${row('Affiliation',p.affiliation)}
+    ${row('Appearance',p.appearance)}${row('Playing them',p.trait+'. '+p.manner)}
+    ${row('Talent',p.skill)}${row('Carries',p.item)}${row('Daily life',p.routine)}
+    ${m.relatives?.length?`<h4>Family ties</h4><ul>${m.relatives.map(t=>`<li>${h(t.relation)} · ${h(t.name)} ${link(t.room)}</li>`).join('')}</ul>`:''}
+    ${row('Wants',p.desire)}<div class="df-private">${row('GM secret',p.secret)}</div>`;
+  return expanded?`<h4>${title}</h4>${body}`:`<details class="df-person"><summary>${title}</summary>${body}</details>`;
+}
+
+export function peopleAt(d,r,expanded=false){
+  const family=d.households?.find(f=>f.sites.includes(r.id));
+  const faction=d.factions.find(f=>f.id===r.factionId);
+  const occupants=(family?.members??faction?.members??[]).filter(m=>m.room===r.id);
+  if(!family&&!occupants.length)return '';
+  const link=id=>{
+    const room=d.rooms.find(q=>q.id===id);
+    return !expanded&&room&&id!==r.id?`<button data-room="${h(id)}">#${room.number}</button>`:'';
+  };
+  return `<section class="da-key-section df-occupants"><h3>${family?h(family.surname)+' household · '+family.members.length+' members':'Local contacts'}</h3>
+    ${family?`<p>${h(r.district??d.name)} · ${h(family.lineage)}</p><p>${h(family.pressure)}</p>`:''}
+    ${occupants.map(m=>person(m,link,expanded)).join('')}</section>`;
+}
+
+export function factionNotes(f){
+  if(!f.seat)return '';
+  return `<p><strong>${h(f.role)} · ${h(f.leader)}</strong> · ${h(f.site)}</p>
+    <p>${h(f.voice)}</p><h3>What they know</h3><p>${h(f.secret)} ${h(f.origin)}</p>
+    <p>${h(f.connection)} ${h(f.stake)}</p>
+    <h3>${f.rival?'Rival · '+h(f.rival):'Local pressure'}</h3>
+    <p>${h(f.tension)}</p><p><strong>Next move</strong> · ${h(f.move)}</p>`;
+}
+
+export function factionPanel(d){
+  const rooms=new Map(d.rooms.map(r=>[r.id,r]));
+  const link=id=>{const r=rooms.get(id);return r?`<button data-room="${h(id)}">#${r.number} · ${h(r.name)}</button>`:'';};
+  const families=d.households??[];
+  const count=families.reduce((n,f)=>n+f.members.length,0);
+  const roster=members=>members.map(m=>`<li>${link(m.room)}${person(m,link)}</li>`).join('');
+  return `<div class="da-panel-heading"><div class="da-eyebrow">People &amp; politics</div><h2>Factions &amp; territory</h2>
+    <p>${d.factions.length} factions${count?' · '+families.length+' households · '+count+' named residents':''}</p>
+    ${d.storyKey!==storyKey(d)?'<p>Refresh history to update local ties and territory.</p><button data-action="refresh-story">Refresh history &amp; factions</button>':''}</div>
+    ${families.length?`<details class="da-faction df-people"><summary>Household register · ${families.length} families</summary>
+    ${families.map(f=>`<details><summary>${h(f.surname)} · ${h(f.lineage)} · ${f.members.length} residents</summary>
+    <p>Originally from ${h(f.origin)} · ${f.generation} ${f.generation===1?'generation':'generations'} here. ${h(f.pressure)}</p><ul>${roster(f.members)}</ul></details>`).join('')}</details>`:''}
+    ${d.factions.length?d.factions.map(f=>`<article class="da-faction df-people"><div class="da-eyebrow">${h(f.site??f.leader)} · Morale ${f.morale}/5</div>
+      <h2>${h(f.name)}</h2><p>${h(f.goal)}</p>${link(f.seat)}
+      ${factionNotes(f)}<h3>At the negotiating table</h3><p>${h(f.bargain)}</p>
+      ${f.members?`<details><summary>Contacts · ${f.members.length}</summary><ul>${roster(f.members)}</ul></details>`:''}
+      <details><summary>Territory · ${f.territory.filter(id=>rooms.has(id)).length} rooms</summary><div class="da-territory">${f.territory.map(link).join(' ')}</div></details></article>`).join(''):'<p>Rival factions were disabled for this map.</p>'}`;
+}

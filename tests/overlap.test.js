@@ -4,7 +4,7 @@ import {detailMasks,fitInteriorProps} from '../src/illustration/renderer.js';
 import {stairPlan} from '../src/core/stairs.js';
 import {roomKeys} from '../src/illustration/room-keys.js';
 
-test('floor cutouts cover rotated furniture and separate intersecting holes',()=>{
+test('debris clearance covers rotated furniture and overlapping fixtures',()=>{
   const item={x:4,y:6,span:2,vertical:true,rotation:90,scale:.6};
   const masks=detailMasks([[item]],[{x:4.8,y:6,fixture:{symbol:'torch'}}],[]);
   assert.equal(masks.length,2);

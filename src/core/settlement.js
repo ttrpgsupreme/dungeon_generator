@@ -1,3 +1,4 @@
+import {placeProperties} from './town-sites.js';
 import {roomIndex} from '../content/catalog.js';
 import {route} from './geometry.js';
 import {rng,key} from './random.js';
@@ -5,8 +6,8 @@ import {formFor} from '../content/forms.js';
 import {THEMES} from '../content/themes.js';
 import {plots,specialties,hallmarks,outdoors,scaleOf} from '../content/settlement.js';
 
-const prefixes={mixed:'Ash Brook Fen Green Oak Mill Thorn Silver Haven Bright',dwarves:'Iron Copper Deep Ember Stone Flint Anvil Brass Coal Rune',elves:'Moon Alder Willow Mist Star Dawn Laurel Elm Silver Birch',halflings:'Apple Berry Honey Clover Barley Little Butter Wheat Bramble Pie',goblins:'Scrap Rust Grub Moss Tangle Tooth Soot Bent Rag Tin'};
-const firstNames={mixed:'Mara Jory Orin Maud Elis Len Robin Ivo',dwarves:'Dagna Brokk Hild Korr Thora Durn Gilda Bram',elves:'Eryn Thalin Liora Ael Sila Aeris Ilyen Fael',halflings:'Pip Tansy Bess Merrin Milo Poppy Ned Rosie',goblins:'Snik Rattle Puck Zip Bogg Nib Squint Kett'};
+const prefixes={humans:'Hart Wren Black Gold Hartwell High West Grey Alder Fair Red Beck',mixed:'Ash Brook Fen Green Oak Mill Thorn Silver Haven Bright',dwarves:'Iron Copper Deep Ember Stone Flint Anvil Brass Coal Rune',elves:'Moon Alder Willow Mist Star Dawn Laurel Elm Silver Birch',halflings:'Apple Berry Honey Clover Barley Little Butter Wheat Bramble Pie',goblins:'Scrap Rust Grub Moss Tangle Tooth Soot Bent Rag Tin'};
+export const firstNames={humans:'Ada Bram Clara Ellis Rowan Beatrice Hugh Kit Mabel Cedric Rhea Simon Elin Gareth Willa Nell Hester Tomas Joan Otto Silas Edric Vera Niles Freya Alden Agnes Giles Abel Edith Will Gwen',mixed:'Mara Jory Orin Maud Elis Len Robin Ivo',dwarves:'Dagna Brokk Hild Korr Thora Durn Gilda Bram',elves:'Eryn Thalin Liora Ael Sila Aeris Ilyen Fael',halflings:'Pip Tansy Bess Merrin Milo Poppy Ned Rosie',goblins:'Snik Rattle Puck Zip Bogg Nib Squint Kett'};
 const suffixes={fields:['ford','wick','bury','field'],forest:['wood','hollow','grove','vale'],mountains:['crag','pass','ridge','fell'],caves:['deep','vault','delve','halls']};
 export function townName(s){
   const rand=rng(s.seed+'/borough');
@@ -15,7 +16,7 @@ export function townName(s){
 
 // Rasterise the boundaries between irregular wards. Only the finished
 // plots and editable routes are persisted, never a second decorative map.
-export function townPlan(s,count){
+export function townPlan(s,count,lots=[]){
   const rand=rng(s.seed+'/wards'),{style}=formFor(s,0);
   const terrace=style==='terrace'||s.landscape==='mountains';
   const aspect=style==='street'?1.86:terrace?1.38:1+rand()*.25;
@@ -84,6 +85,7 @@ export function townPlan(s,count){
     const parent=rooms.slice(0,rooms.indexOf(r)).reduce((a,b)=>cost(a)<cost(b)?a:b);
     edges.push({a:parent,b:r,required:true});
   }
+  placeProperties(rooms,lots,edges,rand);
   const original=new Map(rooms.map(r=>[r,[r.cx,r.cy]]));
   function streets(level){
     // splitBanks can translate a whole district across a river.
@@ -156,7 +158,7 @@ export function assignTown(d){
   const s=d.settings,rand=rng(d.seed+'/businesses'),templates=THEMES.settlement.rooms;
   const market=d.rooms.find(r=>r.plannedRole===1),gate=d.rooms.find(r=>r.plannedRole===0);
   const dist=(a,b)=>Math.hypot(a.cx-b.cx,a.cy-b.cy);
-  const free=d.rooms.filter(r=>r!==gate&&r!==market);
+  const free=d.rooms.filter(r=>r!==gate&&r!==market&&!r.site);
   function place(r,name){
     r.templateIndex=roomIndex('settlement',name);
     if(outdoors.has(name))r.structure='court';
@@ -167,7 +169,7 @@ export function assignTown(d){
   const essentials=['Coaching Inn',crops[s.landscape],pen,specialties[s.trade][0],hallmarks[s.people],'Cottage','Farmhouse',...specialties[s.trade],'Bakehouse','Trading Post','Wayside Shrine','Smithy','Granary','Meeting Hall','Brewhouse','Weaver','Apothecary','Pottery','Livery Stable'];
   if(s.rooms>=24)essentials.push('Boarding House','Watch House','Guildhall');
   if(s.rooms>=44)essentials.push('Town Hall','Moneychanger','Temple','Pilgrim Hostel');
-  const uses=[...new Set(essentials)];
+  const uses=[...new Set(essentials)].filter(name=>name!=='Coaching Inn'||!s.townSites?.includes('inn'));
   const homes=['Cottage','Cottage','Farmhouse',...specialties[s.trade],'Cottage','Weaver','Bakehouse','Pottery'];
   let farm,inn,artisan;
   const industry=new Set(['Smithy','Smelter','Assay Office','Bowyer','Sawmill','Weaver','Pottery']);
@@ -192,7 +194,7 @@ export function assignTown(d){
   market.ward=-1;
   const names=new Map(),used=new Set();
   for(const r of [market,gate,inn,farm,artisan,...d.rooms]){
-    if(!r||names.has(r.ward))continue;
+    if(!r||r.site||names.has(r.ward))continue;
     const use=templates[r.templateIndex][0];
     const title=r===market?'Market Square':r===gate?'Westgate':r===farm?'The Holdings':
       r===artisan?'Artisans Row':r===inn?'Coach Lane':use==='Cottage'?'Hearth Row':use+' Ward';
@@ -206,16 +208,22 @@ export function assignTown(d){
 
 export function describePlot(d,r){
   const s=d.settings,rand=rng(s.seed+'/keeper/'+r.id);
-  const [,role,scene]=plots[r.purpose];
-  const surname=rand.pick(prefixes[s.people].split(' '))+rand.pick(['bell','stone','leaf','well','foot','lock','brook','wood']);
-  r.resident=rand.pick(firstNames[s.people].split(' '))+' '+surname;
+  const [,,scene]=plots[r.purpose];
+  let surname=rand.pick(prefixes[s.people].split(' '))+rand.pick(['bell','stone','leaf','well','foot','lock','brook','wood']);
+  const first=rand.pick(firstNames[s.people].split(' '));
+  const lower=r.above&&d.rooms.find(q=>q.id===r.above);
+  if(lower?.resident)surname=lower.resident.split(' ').at(-1);
+  const taken=new Set(d.rooms.filter(q=>q!==r&&q.resident).map(q=>q.resident));
+  const choices=firstNames[s.people].split(' ');
+  const available=[first,...choices].find(n=>!taken.has(n+' '+surname));
+  r.resident=(available??first+' '+r.number)+' '+surname;
   if(r.purpose==='Cottage'||r.purpose==='Farmhouse')r.name=surname+' '+r.purpose;
   if(r.purpose==='Coaching Inn')r.name='The '+rand.pick(['Brass','Silver','Red','Crooked'])+' '+rand.pick(['Stag','Key','Oak','Lantern']);
-  r.description=role+' / '+r.resident+'. '+scene+' '+r.description;
+  r.description=scene+' '+r.description;
   delete r.herd;
   if(outdoors.has(r.purpose)){
-    r.assets=[];
-    r.description=role+' / '+r.resident+'. '+scene;
+    if(r.purpose!=='Caravan Yard')r.assets=[];
+    r.description=scene;
     r.discovery='A second set of tracks leads back toward the market.';
     r.feature={name:'Tally board',action:'Check the daily tally',effect:'The last entry records a delivery without a market stamp.'};
     if(['Stock Pen','Goat Terrace'].includes(r.purpose)){
@@ -223,11 +231,11 @@ export function describePlot(d,r){
       r.herd=s.livestock??(r.purpose==='Goat Terrace'?'goats':rand.pick(local[s.landscape]??['sheep','cattle','horses','pigs']));
       if(r.purpose==='Goat Terrace'&&r.herd!=='goats'){
         r.name='Pasture Terrace';
-        r.description=r.description.replace('Goatherd','Herder');
+
       }
       r.description+=' The enclosure holds '+r.herd+'.';
     }
   }
-  if(r.district)r.description=r.district+'. '+r.description;
+
 }
 

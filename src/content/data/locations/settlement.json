@@ -51,6 +51,7 @@
     },
     "peoples": {
       "mixed": "Mixed households",
+      "humans": "Humans only",
       "dwarves": "Dwarven clans",
       "elves": "Elven families",
       "halflings": "Halfling farmers",
@@ -71,6 +72,7 @@
     },
     "hallmarks": {
       "mixed": "Bakehouse",
+      "humans": "Meeting Hall",
       "dwarves": "Smithy",
       "elves": "Bowyer",
       "halflings": "Brewhouse",
@@ -308,8 +310,8 @@
       "recipe": "Provision Store",
       "plot": {
         "owner": "Caravan master",
-        "description": "Faded route maps hang over bundles of trade goods.",
-        "outdoors": false
+        "description": "Wagon ruts curve past bundles of trade goods waiting for the next caravan.",
+        "outdoors": true
       }
     },
     {

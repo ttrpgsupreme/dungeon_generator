@@ -3,6 +3,24 @@ import {key} from './random.js';
 // Build a shared shell from live room footprints. Closing only short
 // gaps lets an edited wing detach without stretching a roof over the yard.
 export function keepPlan(d,level){
+  const plan=keepShell(d,level);
+  const mode=d.settings.castleWalls;
+  if(level||d.settings.theme!=='settlement'||!['nested','shared'].includes(mode))return plan;
+  const rooms=d.rooms.filter(r=>!r.level&&r.siteTheme==='castle');
+  if(!rooms.length)return plan;
+  const cells=rooms.flatMap(r=>r.cells);
+  const box=[0,1].map(i=>[Math.min(...cells.map(p=>p[i]))-5,Math.max(...cells.map(p=>p[i]))+6]);
+  const [[x0,x1],[y0,y1]]=box;
+  const {width,height}=d.levels[level];
+  const others=d.rooms.filter(r=>!r.level&&r.siteTheme!=='castle');
+  // Recompute after room edits. Never run a curtain through a neighbour.
+  if(x0<3||y0<3||x1>width-3||y1>height-3||others.some(r=>r.cells.some(([x,y])=>
+    x>=x0-1&&x<x1+1&&y>=y0-1&&y<y1+1)))return plan;
+  const corners=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+  return {...plan,corners,castleBox:box};
+}
+
+function keepShell(d,level){
   const rooms=d.rooms.filter(r=>r.level===level);
   const keep=rooms.filter(r=>r.structure==='keep');
   if(!keep.length)return {};
@@ -44,11 +62,48 @@ export function keepPlan(d,level){
       return [cx+rx*Math.cos(t),cy+ry*Math.sin(t)];
     });
   }
+  return {...result,ward:wardCircuit(d,level,corners),corners};
+}
+
+// Use the actual outer circuit, including its projecting towers. The two
+// free ends land on the outer wall without drawing a second wall behind it.
+export function townWard(d,level,plan,perimeter){
+  if(!plan.castleBox)return plan.ward??[];
+  const {corners,castleBox}=plan;
+  if(d.settings.castleWalls==='shared'&&perimeter.length){
+    const others=d.rooms.filter(r=>r.level===level&&r.siteTheme!=='castle');
+    for(const [i,axis,sign] of [[1,0,1],[2,1,1],[0,1,-1],[3,0,-1]]){
+      const edge=castleBox[axis][sign===1?1:0];
+      if(others.some(r=>sign>0?(axis?r.y+r.h:r.x+r.w)>edge:(axis?r.y:r.x)<edge))continue;
+      const meet=p=>{
+        const j=1-axis;
+        let best=Infinity,hit;
+        for(const {a,b,door} of perimeter){
+          if(a[j]===b[j])continue;
+          const t=(p[j]-a[j])/(b[j]-a[j]);
+          if(t<0||t>1)continue;
+          const u=a[axis]+t*(b[axis]-a[axis]),dist=(u-edge)*sign;
+          if(dist<0||dist>=best)continue;
+          best=dist;hit=door?null:p.slice();
+          if(hit)hit[axis]=u;
+        }
+        return hit;
+      };
+      const path=[1,2,3,0].map(k=>corners[(i+k)%4]);
+      path[0]=meet(path[0]);path[3]=meet(path[3]);
+      if(path[0]&&path[3])return wardCircuit(d,level,path,true);
+    }
+  }
+  const [[l,r],[t,b]]=castleBox,c=4;
+  return wardCircuit(d,level,[[l+c,t],[r-c,t],[r,t+c],[r,b-c],[r-c,b],[l+c,b],[l,b-c],[l,t+c]]);
+}
+
+function wardCircuit(d,level,corners,open=false){
   const roads=[...d.connections,...d.entrances].filter(c=>c.level===level&&c.path);
   // Measure gates by distance along the circuit, including bends. A gate
   // crossing a vertex replaces its entire span with a single threshold.
   let length=0;
-  const edges=corners.map((a,i)=>{
+  const edges=(open?corners.slice(0,-1):corners).map((a,i)=>{
     const b=corners[(i+1)%corners.length],dx=b[0]-a[0],dy=b[1]-a[1];
     const start=length,len=Math.hypot(dx,dy);
     length+=len;
@@ -63,7 +118,7 @@ export function keepPlan(d,level){
     const t=(x*v-y*u)/det,s=(x*dy-y*dx)/det;
     if(t<0||t>1||s<0||s>1)continue;
     const mid=start+t*len,half=Math.max(.6,Math.min(3,c.width??1)/2);
-    spans.push([mid-half,mid+half]);
+    spans.push(open?[Math.max(0,mid-half),Math.min(length,mid+half)]:[mid-half,mid+half]);
   }
   const gates=[];
   for(const span of spans.sort((a,b)=>a[0]-b[0])){
@@ -71,19 +126,20 @@ export function keepPlan(d,level){
     if(last&&span[0]<=last[1]+.25)last[1]=Math.max(last[1],span[1]);
     else gates.push(span);
   }
-  if(gates.length>1&&gates[0][0]+length<=gates.at(-1)[1]+.25){
+  if(!open&&gates.length>1&&gates[0][0]+length<=gates.at(-1)[1]+.25){
     const last=gates.pop();gates[0][0]=last[0]-length;
   }
   const point=t=>{
+    if(open&&t===length)return corners.at(-1);
     t=(t+length)%length;
     const e=edges.find(e=>e.start+e.len>t)??edges[0];
     const k=(t-e.start)/e.len;
     return [e.a[0]+k*e.dx,e.a[1]+k*e.dy].map(n=>Math.round(n*1000)/1000);
   };
   const cuts=edges.map(e=>e.start).filter(t=>!gates.some(([u,v])=>
-    [t-length,t,t+length].some(x=>x>=u-.05&&x<=v+.05))).map(t=>({t,door:0}));
-  for(const [u,v] of gates)cuts.push({t:(u+length)%length,door:1},{t:v%length,door:0});
+    (open?[t]:[t-length,t,t+length]).some(x=>x>=u-.05&&x<=v+.05))).map(t=>({t,door:0}));
+  for(const [u,v] of gates)cuts.push({t:open?u:(u+length)%length,door:1},{t:open?v:v%length,door:0});
+  if(open&&gates.at(-1)?.[1]!==length)cuts.push({t:length,door:0});
   cuts.sort((a,b)=>a.t-b.t);
-  const ward=cuts.map(({t,door},i)=>({a:point(t),b:point(cuts[(i+1)%cuts.length].t),ward:true,door}));
-  return {...result,ward,corners};
+  return (open?cuts.slice(0,-1):cuts).map(({t,door},i)=>({a:point(t),b:point(cuts[(i+1)%cuts.length].t),ward:true,door,...(open?{shared:true}:{})}));
 }

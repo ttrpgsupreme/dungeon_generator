@@ -25,7 +25,7 @@ function stroke(ctx,points,color,width){
 // room number and condition layers above it. Clip irregular room outlines.
 export function drawLandmark(ctx,d,r,p,mono,lights){
   const k=r.extraFeatures?.find(f=>f.motif)?.motif;
-  if(!k)return;
+  if(!k||k==='drill')return;
   const rand=rng(d.seed+'/feature/'+r.id+'/'+k);
   const ink=p.ink,paper=p.floor,tint=p.faint;
   const accent=mono?'#82817d':k==='caps'&&d.settings.theme==='spider'?'#c7becd':pigments[k]??'#986947';
@@ -223,15 +223,12 @@ export function drawLandmark(ctx,d,r,p,mono,lights){
         line([[-long,s],[long,s]],ink,.09);line([[-long,s],[long,s]],paper,.03);
       }
       break;
-    case 'boards':case 'drill':case 'tablets':case 'grilles':case 'sieves':case 'tombs':{
+    case 'boards':case 'tablets':case 'grilles':case 'sieves':case 'tombs':{
       const tiles=k==='boards',nx=tiles?8:k==='tombs'?2:4,ny=tiles?8:k==='tablets'?5:2;
       const a=(tiles?.84:long*.89)/nx,b=.84/ny;
       for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
         const x=(2*i+1-nx)*a,y=(2*j+1-ny)*b;
         if(tiles){box(x,y,a,b,(i+j)%2?accent:paper);continue;}
-        if(k==='drill'){
-          line([[x-a*.74,y-b*.44],[x-a*.74,y+b*.44],[x+a*.74,y+b*.44],[x+a*.74,y-b*.44]],accent,.046);continue;
-        }
         box(x,y,a*.85,b*.87,tint);box(x,y,a*.7,b*.74,paper);
         if(k==='tombs'){
           shape([[x-a*.48,y],[x,y-b*.5],[x+a*.48,y],[x,y+b*.5]],accent);

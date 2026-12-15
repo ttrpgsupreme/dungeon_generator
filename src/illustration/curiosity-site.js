@@ -47,7 +47,7 @@ export function curiositySite(d,r,lights){
     if(radius<=0)continue;
     const centre=Math.hypot(i-r.cx,j-r.cy);
     const near=Math.min(5,...neighbours.map(a=>Math.hypot(a.x-x,a.y-y)));
-    const score=radius*9-(wall?Math.min(4,nearest)*1.9:centre*.36)-near*.5
+    const score=radius*9-(radius<=.5?20:0)-(wall?Math.min(4,nearest)*1.9:centre*.36)-near*.5
       -(mount==='inlay'?0:Math.max(0,radius+.46-walk)*2.8);
     if(!best||score>best.score)best={id,mount,x,y,radius,angle:wall?angle:0,score};
   }

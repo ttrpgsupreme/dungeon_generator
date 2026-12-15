@@ -1,3 +1,4 @@
+import {through,insertBend} from './waypoints.js';
 import {stairPlan} from './stairs.js';
 import {widen} from './passage-width.js';
 import {spanRoute} from './rift.js';
@@ -99,7 +100,9 @@ export function toggleDoor(model,id,side){
   return setDoor(model,id,side,doorTypes(model,c.level).has(m.edge)?'none':'normal');
 }
 
-import {bounds,footprint,overlaps,validSize} from './footprint.js';
+import {bounds,dimensions,footprint,overlaps,validSize} from './footprint.js';
+import {compatible,topSlot,toLocal,validTop} from './tabletop.js';
+import {tabletop} from '../content/composition.js';
 export {footprint};
 
 function fit(d,id,index,a){
@@ -119,19 +122,43 @@ function snapped(a,x,y){
 export function newItem(d,level,type,x,y){
   const r=d.rooms.find(r=>r.level===level&&r.cells.some(([i,j])=>i===Math.floor(x)&&j===Math.floor(y)));
   if(!r)throw new Error('Drop onto a room floor.');
+  const index=r.assets.findIndex(o=>{
+    const {u,v}=toLocal(o,x,y),[w,h]=dimensions(o);
+    return compatible(o,type)&&Math.abs(u)<w/2&&Math.abs(v)<h/2;
+  });
+  if(index!==-1){
+    const host=r.assets[index],slot=topSlot(host,type,toLocal(host,x,y));
+    if(!slot||(host.top?.length??0)>=40)throw Error('No room on that surface. Move or remove a tabletop item.');
+    return {id:r.id,index,asset:host,child:host.top?.length??0,slot};
+  }
   if(r.assets.length>=(r.shape==='joined'?300:50))throw new Error('This room is full.');
-  const a={type,variant:0,rotation:0,scale:.56,width:1,depth:1,x:Math.floor(x)+.5,y:Math.floor(y)+.5};
+  const size=tabletop.has(type)?.5:1;
+  const inside=value=>Math.max(Math.floor(value)+size/2,Math.min(Math.floor(value)+1-size/2,value));
+  const a=snapped({type,variant:0,rotation:0,scale:.56,width:size,depth:size},inside(x),inside(y));
   return {id:r.id,index:r.assets.length,asset:fit(d,r.id,-1,a)};
 }
 export function addItem(d,level,type,x,y){
-  const {id,asset}=newItem(d,level,type,x,y),next=clone(d);
-  next.rooms.find(r=>r.id===id).assets.push(asset);
+  const {id,asset,index,slot}=newItem(d,level,type,x,y),next=clone(d);
+  const items=next.rooms.find(r=>r.id===id).assets;
+  if(slot){
+    const host=items[index];
+    (host.top??=[]).push({...slot,manual:true});
+    host.fixed=true;
+  }else items.push({...asset,manual:true,fixed:true});
   return checked(next);
 }
 export function resizeItem(d,id,index,width,depth){
   if(!validSize(width)||!validSize(depth))throw new Error('Use quarter squares from 0.25 to 12.');
   const next=clone(d),r=next.rooms.find(r=>r.id===id),a=r.assets[index];
   const b={...a,width,depth,span:1},old=bounds(a),size=bounds(b);
+  if(a.top){
+    b.top=[];
+    for(const child of a.top){
+      const slot=validTop(b,child,b.top)?child:topSlot(b,child.type,child,b.top,[child.size]);
+      if(!slot)throw Error('Remove or shrink the objects on this surface first.');
+      b.top.push({...child,u:slot.u,v:slot.v});
+    }
+  }
   // Anchor one corner to prevent drift during repeated wheel adjustments.
   for(const x of [old.x+size.width/2,old.x+old.width-size.width/2,a.x])
     for(const y of [old.y+size.height/2,old.y+old.height-size.height/2,a.y]){
@@ -197,6 +224,7 @@ export function removeItem(model,id,index){
 
 export function moveItem(model,id,index,x,y,turn=false){
   const a=placeItem(model,id,index,x,y,turn),d=clone(model);
+  delete a.tucked;
   d.rooms.find(r=>r.id===id).assets[index]=a;
   return checked(d);
 }
@@ -205,12 +233,32 @@ export function moveItem(model,id,index,x,y,turn=false){
 // concave rooms from acquiring an unintended second hole in the wall.
 export function planPath(d,graph,id,change){
   const {c,ends}=graph.paths.find(p=>p.c.id===id);
+  // A junction shares the host's run to a real room. Keep the room graph
+  // intact for doors, reachability, journals and exports.
+  if(change.join){
+    const host=graph.paths.find(p=>p.c.id===change.join&&p.c!==c);
+    const point=change.point;
+    const index=host?.c.path.findIndex(p=>at(p)===at(point))??-1;
+    if(index<0||graph.owners.has(at(point)))throw Error('Choose a path outside a room.');
+    let failure;
+    const targets=host.ends.slice().sort((a,b)=>Math.abs(index-a.index)-Math.abs(index-b.index));
+    for(const target of targets){
+      const tail=target.side==='a'?host.c.path.slice(0,index+1):host.c.path.slice(index).reverse();
+      try{
+        const bends=(c.bends??[]).filter(p=>at(p)!==at(point));
+        if(change.side==='a')bends.unshift(point);else bends.push(point);
+        const plan=planPath(d,graph,id,{side:change.side,target,bends,tail});
+        return {...plan,host:host.c,index};
+      }catch(e){failure=e;}
+    }
+    throw failure??Error('No available junction.');
+  }
   const {width,height,enclosure}=d.levels[c.level];
   const get=side=>change.side===side?change.target:ends.find(m=>m.side===side);
   const a=get('a'),b=get('b');
   if(!a||(!b&&!c.roomId))throw new Error('Choose a room wall.');
   if(b&&a.id===b.id)throw new Error('Connect two different rooms.');
-  if(b&&d.connections.some(q=>q!==c&&[q.a,q.b].includes(a.id)&&[q.a,q.b].includes(b.id)))
+  if(b&&!change.tail&&change.side&&d.connections.some(q=>q!==c&&[q.a,q.b].includes(a.id)&&[q.a,q.b].includes(b.id)))
     throw new Error('Those rooms already have a connection.');
   if(b&&(a.id!==c.a||b.id!==c.b)){
     const proposed=d.connections.map(q=>q===c?{...q,a:a.id,b:b.id}:q);
@@ -222,10 +270,12 @@ export function planPath(d,graph,id,change){
   if(!d.levels[c.level].compact)for(const r of graph.rooms)if(r.id!==a.id&&r.id!==b?.id)
     for(const p of r.cells)for(const q of neighbors(...p))blocked.add(at(q));
   for(const q of graph.paths)if(q.c!==c)for(const p of q.c.path)existing.add(at(p));
-  const start=a.outside,end=b?.outside??c.path.at(-1),via=change.via;
+  const start=a.outside,end=b?.outside??c.path.at(-1);
+  const bends=change.bends??(change.via?[...(c.bends??[]),change.via]:c.bends??[]);
+  if(bends.length>32)throw Error('Use up to 32 bends per path.');
   spanRoute(d.levels[c.level],start,end,blocked);
   const pad=enclosure?3:0;
-  for(const [x,y] of [start,end,...(via?[via]:[])]){
+  for(const [x,y] of [start,end,...bends]){
     if(x<pad||y<pad||x>=width-pad||y>=height-pad||blocked.has(key(x,y)))
       throw new Error('Choose clear ground away from other walls.');
   }
@@ -238,34 +288,20 @@ export function planPath(d,graph,id,change){
       const saved=m.side==='a'?c.path.slice(0,m.index):c.path.slice(m.index).reverse();
       if(saved.every(p=>graph.owners.get(at(p))===m.id))return saved;
     }
-    const r=graph.rooms.find(r=>r.id===m.id),queue=[[r.cx,r.cy]],prev=new Map([[at(queue[0]),null]]);
-    for(const p of queue){
-      if(at(p)===at(m.inside)){
-        const path=[];
-        for(let q=p;q;q=prev.get(at(q)))path.push(q);
-        return path.reverse();
-      }
-      for(const q of neighbors(...p))if(graph.owners.get(at(q))===m.id&&!prev.has(at(q))){
-        prev.set(at(q),p);queue.push(q);
-      }
-    }
-    throw new Error('Cannot reach that wall.');
+    return insideRoute(graph,m);
   }
   let middle;
   try{
-    if(!via)middle=route(start,end,width,height,blocked,existing);
-    else{
-      const leg=(from,to)=>{
-        const first=route(from,via,width,height,blocked,existing);
-        const avoid=new Set([...blocked,...first.slice(0,-1).map(at)]);
-        if(avoid.has(at(to)))throw new Error();
-        return first.concat(route(via,to,width,height,avoid,existing).slice(1));
-      };
-      try{middle=leg(start,end);}catch{middle=leg(end,start).reverse();}
-    }
+    if(change.tail){
+      const first=change.side==='a',mouth=first?a:b;
+      const shared=change.tail.slice(change.tail.findIndex(p=>at(p)===at(mouth.outside)));
+      for(const p of shared.slice(0,-1))blocked.add(at(p));
+      middle=first?shared.concat(through(shared.at(-1),end,bends.slice(1),width,height,blocked,existing).slice(1)):
+        through(start,shared.at(-1),bends.slice(0,-1),width,height,blocked,existing).concat(shared.reverse().slice(1));
+    }else middle=through(start,end,bends,width,height,blocked,existing);
   }catch{throw new Error('No clear route here. Try a different side or bend.');}
   const path=[...inside(a),...middle,...(b?inside(b).reverse():[])];
-  return {a,b,path,middle};
+  return {a,b,path,middle,bends};
 }
 
 export function setPathWidth(model,id,width){
@@ -283,7 +319,12 @@ export function setPathWidth(model,id,width){
 
 export function editPath(model,id,change){
   const d=clone(model),c=find(d,id),graph=layout(d,c.level);
-  const {a,b,path,middle}=planPath(d,graph,id,change);
+  const {a,b,path,middle,bends,host,index}=planPath(d,graph,id,change);
+  if(host){
+    host.bends=insertBend(host,change.point,index);
+    if(host.bends.length>32)throw Error('Use up to 32 bends per path.');
+  }
+  c.bends=bends;
   c.path=path;
   if(c.roomId)c.roomId=a.id;
   else{
@@ -302,5 +343,73 @@ export function editPath(model,id,change){
   }
   widen(d,c,c.width??1,graph.owners);
   for(const r of graph.rooms)if(r.id===a.id||r.id===b?.id)refit(d,r);
+  return checked(d);
+}
+
+function insideRoute(graph,m){
+    const r=graph.rooms.find(r=>r.id===m.id),queue=[[r.cx,r.cy]],prev=new Map([[at(queue[0]),null]]);
+    for(const p of queue){
+      if(at(p)===at(m.inside)){
+        const path=[];
+        for(let q=p;q;q=prev.get(at(q)))path.push(q);
+        return path.reverse();
+      }
+      for(const q of neighbors(...p))if(graph.owners.get(at(q))===m.id&&!prev.has(at(q))){
+        prev.set(at(q),p);queue.push(q);
+      }
+    }
+    throw new Error('Cannot reach that wall.');
+}
+
+export function planConnector(d,graph,from,to){
+  const options=({id,index,edge})=>{
+    if(edge){
+      const m=graph.sides.find(t=>t.edge===edge);
+      if(!m)throw Error('Choose a room wall.');
+      return [{m,point:m.outside,tail:[...insideRoute(graph,m),m.outside]}];
+    }
+    const p=graph.paths.find(q=>q.c.id===id);
+    const point=p?.c.path[index];
+    if(!point||graph.owners.has(at(point)))throw Error('Choose a point outside the room.');
+    return p.ends.map(m=>({m,c:p.c,point,index,
+      tail:m.side==='a'?p.c.path.slice(0,index+1):p.c.path.slice(index).reverse()}));
+  };
+  const left=options(from),right=options(to);
+  const pairs=left.flatMap(a=>right.filter(b=>(!a.c||a.c!==b.c)&&a.m.id!==b.m.id).map(b=>({a,b,cost:a.tail.length+b.tail.length})));
+  const pair=pairs.sort((a,b)=>a.cost-b.cost)[0];
+  if(!pair)throw Error('Choose different rooms or paths.');
+  const {a,b}=pair,level=d.levels[graph.rooms[0].level];
+  const blocked=new Set(graph.owners.keys());
+  for(const p of [...(a.c?.path??[]),...(b.c?.path??[])])blocked.add(at(p));
+  blocked.delete(at(a.point));blocked.delete(at(b.point));
+  if(a.c&&b.c&&at(a.point)===at(b.point))throw Error('These paths already meet here.');
+  if(level.enclosure)for(let i=0;i<3;i++){
+    for(let x=0;x<level.width;x++){blocked.add(key(x,i));blocked.add(key(x,level.height-i-1));}
+    for(let y=0;y<level.height;y++){blocked.add(key(i,y));blocked.add(key(level.width-i-1,y));}
+  }
+  for(const [x,y] of [a.point,b.point])if(x<0||y<0||x>=level.width||y>=level.height||blocked.has(key(x,y)))throw Error('Choose clear ground inside the map.');
+  spanRoute(level,a.point,b.point,blocked);
+  const middle=route(a.point,b.point,level.width,level.height,blocked);
+  return {a,b,middle};
+}
+
+export function connectPaths(model,level,from,to){
+  const d=clone(model),graph=layout(d,level);
+  const {a,b,middle}=planConnector(d,graph,from,to);
+  let number=d.connections.length;
+  while(find(d,'connector-'+number))number++;
+  const path=[...a.tail.slice(0,-1),...middle,...b.tail.slice(0,-1).reverse()];
+  const c={id:'connector-'+number,level,a:a.m.id,b:b.m.id,kind:'passage',required:false,
+    benefit:'An extra route between rooms.',width:1,path,shoulders:[],
+    doors:[a.m.door,b.m.door],bends:[a,b].filter(end=>end.c).map(end=>end.point)};
+  if(d.levels[level].enclosure)c.outdoor=true;
+  for(const end of [a,b]){
+    if(!end.c)continue;
+    end.c.bends=insertBend(end.c,end.point,end.index);
+    if(end.c.bends.length>32)throw Error('Use up to 32 bends per path.');
+  }
+  d.connections.push(c);
+  for(const end of [a,b])if(!end.c)refit(d,graph.rooms.find(r=>r.id===end.m.id));
+  updateFloodRooms(d);
   return checked(d);
 }

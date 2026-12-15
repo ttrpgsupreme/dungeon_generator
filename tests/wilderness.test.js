@@ -15,6 +15,11 @@ test('all new items can actually appear in the appropriate rooms',()=>{
     const d=generateDungeon({theme,rooms:18,seed:'Westmarch'});
     for(const r of d.rooms)for(const a of r.assets){
       seen.add(a.type);
+      for(const child of a.top??[])seen.add(child.type);
+      for(const prop of [a.dressing?.prop,a.dressing?.extra])if(prop){
+        assert.ok(ASSET_IDS.includes(prop)||Object.hasOwn(details,prop),prop);
+        seen.add(prop);
+      }
       assert.ok(ASSET_IDS.includes(a.type)||Object.hasOwn(details,a.type),a.type);
     }
     for(const name of Object.keys(stations[theme]??{}))assert.ok(d.rooms.some(r=>r.purpose===name),name);

@@ -13,10 +13,10 @@ function building(d,r){
 }
 
 export function canBuildAbove(d,r){
-  if(!r||r.level&&!d.levels[r.level].storey)return false;
+  if(!r||r.siteTheme||r.level&&!d.levels[r.level].storey)return false;
   const next=d.levels[r.level+1];
   return exterior.has(d.settings.theme)&&building(d,r)&&r.level<2&&d.rooms.length<150&&
-    (!next||next.storey)&&!d.rooms.some(q=>q.above===r.id);
+    (!next||next.storey&&!next.location)&&!d.rooms.some(q=>q.above===r.id);
 }
 
 // Detached blocks have independent vertical circulation. Only interior
@@ -82,7 +82,7 @@ function stack(d,base,index){
 
 export function stackTown(d){
   const random=rng(d.seed+'/heights'),s=d.settings;
-  const lots=d.rooms.filter(r=>building(d,r));
+  const lots=d.rooms.filter(r=>!r.siteTheme&&building(d,r));
   for(const r of lots){
     const name=purpose(d,r);
     const tall=/Inn|Hostel|Boarding|Guildhall|Town Hall/.test(name);

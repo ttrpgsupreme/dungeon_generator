@@ -8,3 +8,40 @@ export function formFor(settings,level){
   const [name,style,changes=[]]=siteFor(settings.theme).byLayout.get(settings.planForm)??rng(settings.seed+'/form/'+settings.theme+'/'+level).pick(choices);
   return {name,style,changes};
 }
+
+const layoutNotes={
+  axis:'A main route leads from the entrance to the principal rooms, with side rooms along the way.',
+  fan:'Several wings branch from a common hall, giving visitors an early choice of routes.',
+  comb:'Repeated side chambers open off a long central passage.',
+  split:'Two wings separate related groups of rooms on opposite sides of the main route.',
+  court:'Rooms gather around a central space with short routes between wings.',
+  terrace:'Offsets groups of rooms in steps along a slope.',
+  branch:'Longer branches lead away from the entrance into smaller side chambers.',
+  cluster:'Tight groups of rooms are separated by longer connecting runs.',
+  fracture:'Chambers follow a long, narrow break in the rock with little sideways drift.',
+  braid:'Neighbouring runs weave back together into a compact network.',
+  ridge:'A long, narrow compound with buildings spread along the ridge.',
+  bailey:'Buildings face a shared open yard between the gate and the main block.',
+  wards:'Groups buildings into separate courts with a deeper route through the compound.',
+  keep:'A large stone keep groups several rooms around a shared gallery.',
+  concentric:'An inner defensive wall separates the keep from the outer yard.',
+  market:'Streets converge on a market green surrounded by irregular blocks.',
+  street:'Shops and homes follow a long main road through the market.',
+  drum:'All three floors share one round tower and a central stair.',
+  bridge:'Larger towers extend an eastern hall that can bridge a river.',
+  twin:'Larger towers grow wings to the north and south of the main stair.',
+  merchant:'Long storage bays extend back from the receiving rooms.',
+  parallel:'Two rows of vaults share a service passage.',
+  household:'A compact cellar groups domestic stores around a short passage.',
+  hall:'A long roadside building links the common room to service rooms without a coach yard.',
+  post:'A compact posting yard with short connections to the surrounding rooms.'
+};
+
+export function layoutHint(theme,title){
+  if(title==='auto')return 'The seed chooses a layout. Keep the seed to repeat that choice.';
+  const style=forms[theme].find(([name])=>name===title)?.[1];
+  if(theme==='settlement'&&style==='terrace')return 'Long rows of plots step across the hillside, following the contour of the slope.';
+  if(theme==='inn'&&style==='court')return 'A coach passage opens into a broad yard surrounded by guest and service rooms.';
+  if(theme==='monastery'&&style==='court')return 'Covered walks connect the gatehouse, sanctuary and living quarters around a cloister.';
+  return layoutNotes[style];
+}

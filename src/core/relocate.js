@@ -1,7 +1,8 @@
 import {widen} from './passage-width.js';
 import {nearRift,spanRoute} from './rift.js';
 import {clone,key,neighbors,unkey} from './random.js';
-import {route,doorAt,openYard} from './geometry.js';
+import {through} from './waypoints.js';
+import {doorAt,openYard} from './geometry.js';
 import {validateDungeon} from './validation.js';
 
 const at=p=>key(...p);
@@ -137,7 +138,7 @@ export function reconnect(d,room,only=null){
     const end=b?center(b):c.path.at(-1);
     if(blocked.has(at(end)))throw new Error('That position would obstruct an entrance.');
     spanRoute(d.levels[room.level],center(a),end,blocked);
-    try{c.path=route(center(a),end,width,height,blocked,existing);}
+    try{c.path=through(center(a),end,c.bends??[],width,height,blocked,existing);}
     catch{throw new Error('No clear route to the remaining rooms. Leave a wider gap.');}
     for(const p of c.path)if(!owners.has(at(p)))existing.add(at(p));
     widen(d,c,c.width??1,owners);
@@ -219,5 +220,39 @@ export function relocateRoom(model,id,dx,dy){
   for(const r of d.rooms)if(r.level===source.level)refit(d,r);
   d.validation=validateDungeon(d);
   if(!d.validation.valid)throw new Error(d.validation.errors[0]);
+  return d;
+}
+
+// Rotate around the centre of the keyed square, including joined outlines.
+export function rotateRoom(model,id,turn=1){
+  const d=clone(model),r=d.rooms.find(q=>q.id===id);
+  if(!r||![1,-1].includes(turn))throw Error('Select a room and a quarter turn.');
+  const floor=d.levels[r.level],pad=floor.enclosure?5:1;
+  const rotate=([x,y])=>[r.cx-turn*(y-r.cy),r.cy+turn*(x-r.cx)];
+  const original=new Set(r.cells.map(at));
+  const occupied=new Set(d.rooms.filter(q=>q!==r&&q.level===r.level).flatMap(q=>q.cells.map(at)));
+  r.cells=r.cells.map(rotate);
+  for(const p of r.cells){
+    const [x,y]=p;
+    if(x<pad||y<pad||x>=floor.width-pad||y>=floor.height-pad||nearRift(floor,p))
+      throw Error('Move the room away from the map edge or channel before rotating.');
+    if(occupied.has(at(p))||(!floor.partitioned&&!floor.drum&&!original.has(at(p))&&neighbors(x,y).some(q=>occupied.has(at(q)))))
+      throw Error('Leave more space beside the room before rotating.');
+  }
+  r.x=Math.min(...r.cells.map(p=>p[0]));r.y=Math.min(...r.cells.map(p=>p[1]));
+  r.w=Math.max(...r.cells.map(p=>p[0]))-r.x+1;r.h=Math.max(...r.cells.map(p=>p[1]))-r.y+1;
+  if(r.anchors)r.anchors=r.anchors.map(rotate);
+  for(const a of r.assets){
+    const [x,y]=rotate([a.x-.5,a.y-.5]);
+    a.x=x+.5;a.y=y+.5;a.rotation=(a.rotation+turn*90+360)%360;
+  }
+  for(const l of d.lightEdits??[])if(l.anchor===id&&!l.removed){
+    const [x,y]=rotate([r.cx+l.dx-.5,r.cy+l.dy-.5]);
+    l.x=x+.5;l.y=y+.5;l.dx=l.x-r.cx;l.dy=l.y-r.cy;
+  }
+  if(r.cells.some(p=>!original.has(at(p))))reconnect(d,r);
+  for(const q of d.rooms)if(q.level===r.level)refit(d,q);
+  d.validation=validateDungeon(d);
+  if(!d.validation.valid)throw Error(d.validation.errors[0]);
   return d;
 }

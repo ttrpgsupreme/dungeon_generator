@@ -460,9 +460,10 @@ test('dragging endpoints changes graph neighbours, protects routes and preserves
 test('items keep their footprint, stay within the room and respect traffic',()=>{
   const d=generateDungeon({theme:'castle',seed:'Griffon',condition:'maintained',rooms:12});
   const r=d.rooms[0],a=r.assets[0];
-  const moved=moveItem(d,r.id,0,26.5,11);
-  assert.equal(moved.rooms[0].assets[0].y,11);
-  assert.equal(a.y,13);
+  const original=structuredClone(a);
+  const moved=moveItem(d,r.id,0,27.5,13);
+  assert.deepEqual([moved.rooms[0].assets[0].x,moved.rooms[0].assets[0].y],[27.5,13]);
+  assert.deepEqual(a,original);
   assert.throws(()=>moveItem(d,r.id,0,r.cx+.5,r.cy+.5));
   assert.throws(()=>moveItem(d,r.id,0,0,0));
   const index=r.assets.findIndex(item=>item.span===1);
