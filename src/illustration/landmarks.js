@@ -1,3 +1,4 @@
+import {landmarkArea} from '../content/landmarks.js';
 import {drawBridges} from './bridges.js';
 import {drawCuriosity} from './curiosities.js';
 import {curiositySite} from './curiosity-site.js';
@@ -30,8 +31,9 @@ export function drawLandmark(ctx,d,r,p,mono,lights){
   const ink=p.ink,paper=p.floor,tint=p.faint;
   const accent=mono?'#82817d':k==='caps'&&d.settings.theme==='spider'?'#c7becd':pigments[k]??'#986947';
   const gold=mono?paper:'#e3bc6e',light=mono?paper:'#fff5d6';
-  const radius=Math.min(r.w,r.h)*.395;
-  const long=Math.max(r.w,r.h)*.4/radius;
+  const area=landmarkArea(r);
+  const radius=area?Math.min(area.width,area.height)*.45:Math.min(r.w,r.h)*.395;
+  const long=area?Math.max(area.width,area.height)*.44/radius:Math.max(r.w,r.h)*.4/radius;
   const vertical=r.h>r.w,ox=r.cx+.5,oy=r.cy+.5;
   const point=([a,b])=>vertical?[ox-b*radius,oy+a*radius]:[ox+a*radius,oy+b*radius];
   const polar=(t,s=1,x=0,y=0)=>[x+Math.cos(t)*s,y+Math.sin(t)*s];
@@ -60,6 +62,9 @@ export function drawLandmark(ctx,d,r,p,mono,lights){
     const spot=curiositySite(d,r,lights);
     if(spot)drawCuriosity(ctx,spot,p,mono);
     ctx.restore();return;
+  }
+  if(area){
+    ctx.beginPath();ctx.rect(area.x,area.y,area.width,area.height);ctx.clip();
   }
   const spin=rand()*Math.PI*2;
   switch(k){

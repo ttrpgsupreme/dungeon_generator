@@ -81,6 +81,11 @@ const needs={
   signals:'coals',vaults:'cask',observation:'desk chair',treasure:'coins',remains:'bones',urns:'urn'
 };
 const special={
+  'Reception Hall':['hall','standard sofa sofa'],
+  'Music Room':['hall','sofa armchair drum'],
+  'Royal Suite':['dorm','nightstand wardrobe divan'],
+  'Pilgrim Hall':['hall','bench bench'],
+  'Purification Baths':['hall','basin drain bench'],
   'Storage Aisle':['passage','crate'],Gallery:['passage','statue'],
   'Stair Landing':['passage','bench'],'House Passage':['passage','chest'],
   'Serving Passage':['passage','counter'],'Service Landing':['passage','basket'],

@@ -1,3 +1,4 @@
+import {landmarkArea} from '../content/landmarks.js';
 import {contours,doorways} from './geometry.js';
 import {key,neighbors} from './random.js';
 import {footprint} from './footprint.js';
@@ -68,6 +69,9 @@ export function roomSpace(d,r,stairs,architecture,settings,profile){
   const primary=entry.u;
   if(profile.axis)for(const p of cells)if(p.u===0&&p.v>=0)reserved.add(p.id);
   const fixed=(r.assets??[]).filter(o=>o.fixed||o.manual&&o.fixed!==false);
+  const scene=landmarkArea(r);
+  if(scene)for(const p of cells)if(p.x>=scene.x&&p.x<scene.x+scene.width&&p.y>=scene.y&&p.y<scene.y+scene.height)reserved.add(p.id);
+  for(const o of fixed)if(o.freeform)for(const p of footprint(o))reserved.add(at(p));
   const landings=stairs.map(s=>s.cells.map(at).map(k=>floor.get(k)?.i).filter(i=>i!=null));
   const critical=[...doors.map(p=>[p.i]),...landings];
   const sites=cells.filter(p=>!reserved.has(p.id)&&

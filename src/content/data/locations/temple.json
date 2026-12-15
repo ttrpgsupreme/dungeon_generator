@@ -21,99 +21,12 @@
     "hint": "Pilgrim approach, processional hall and inner sanctum"
   },
   "layouts": [
-    {
-      "name": "Processional axis",
-      "style": "axis",
-      "changes": [
-        {
-          "role": 3,
-          "parent": 0,
-          "sides": "N"
-        },
-        {
-          "role": 6,
-          "parent": 1,
-          "sides": "E"
-        },
-        {
-          "role": 5,
-          "parent": 1,
-          "sides": "N"
-        },
-        {
-          "role": 8,
-          "parent": 2,
-          "sides": "S"
-        }
-      ]
-    },
-    {
-      "name": "Transept chapels",
-      "style": "fan",
-      "changes": [
-        {
-          "role": 3,
-          "parent": 2,
-          "sides": "N"
-        },
-        {
-          "role": 4,
-          "parent": 2,
-          "sides": "S"
-        },
-        {
-          "role": 5,
-          "parent": 3,
-          "sides": "N"
-        },
-        {
-          "role": 6,
-          "parent": 1,
-          "sides": "E"
-        },
-        {
-          "role": 8,
-          "parent": 4,
-          "sides": "S"
-        }
-      ]
-    },
-    {
-      "name": "Pilgrim court",
-      "style": "court",
-      "changes": [
-        {
-          "role": 3,
-          "parent": 2,
-          "sides": "S"
-        },
-        {
-          "role": 4,
-          "parent": 0,
-          "sides": "N"
-        },
-        {
-          "role": 5,
-          "parent": 1,
-          "sides": "S"
-        },
-        {
-          "role": 6,
-          "parent": 1,
-          "sides": "E"
-        },
-        {
-          "role": 8,
-          "parent": 2,
-          "sides": "N"
-        },
-        {
-          "role": 11,
-          "parent": 8,
-          "sides": "W"
-        }
-      ]
-    }
+    {"name":"Processional axis","style":"axis"},
+    {"name":"Transept chapels","style":"fan"},
+    {"name":"Pilgrim court","style":"court"},
+    {"name":"Sun disc shrine","style":"sun"},
+    {"name":"Cliff sanctuary","style":"cliff"},
+    {"name":"Water gardens","style":"pools"}
   ],
   "repeat": ["Dormitory", "Scriptorium", "Offering Room", "Sacristy"],
   "wild": false,
@@ -123,8 +36,8 @@
       "name": "Pilgrim Hall",
       "zone": "worship",
       "assets": [],
-      "base": "Mourning Hall",
-      "recipe": "Mourning Hall",
+      "base": "Pilgrim Welcome",
+      "recipe": "Pilgrim Welcome",
       "station": ["alms", "pitcher"]
     },
     {
@@ -158,7 +71,7 @@
       "zone": "infrastructure",
       "assets": [],
       "base": "Washhouse",
-      "recipe": "Washhouse",
+      "recipe": "Sacred Baths",
       "station": ["soap", "perfume"]
     },
     {

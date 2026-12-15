@@ -1,3 +1,4 @@
+import {grandPlan,grandSite} from './grand-plan.js';
 import {isPremises,premisesPlan} from './premises.js';
 import {spirePlan} from './spire.js';
 import {formFor} from '../content/forms.js';
@@ -12,12 +13,10 @@ const wings={
   // Gate, cloister, sanctuary. The kitchen and pantry serve the refectory.
   monastery:[[2,0,'E'],[1,2,'E'],[3,2,'S'],[4,2,'N'],[5,3,'EW'],[11,5,'ES'],[6,4,'EW'],[7,1,'NE'],[8,7,'ES'],[9,5,'SW'],[10,6,'NE'],[12,4,'NW'],[13,12,'WS']],
   // Audience axis with ceremonial and domestic suites on opposite sides.
-  palace:[[1,0,'E'],[2,1,'S'],[3,1,'N'],[4,1,'E'],[5,4,'EN'],[6,2,'W'],[7,0,'N'],[8,2,'ES'],[9,8,'ES'],[10,4,'N'],[11,8,'SE'],[12,0,'S'],[13,3,'NE']],
   // The front counter serves a common room, kitchen and quieter bedroom wing.
   // The treasury and ancestral vault lie beyond the audience hall.
   fortress:[[5,0,'E'],[1,5,'E'],[2,0,'N'],[3,0,'S'],[4,2,'ES'],[6,1,'E'],[7,3,'S'],[8,6,'EN'],[9,5,'S'],[10,9,'SE'],[11,10,'E'],[12,2,'N'],[13,3,'ES']],
   // Purification at the threshold, offerings before the inner sanctum.
-  temple:[[2,0,'E'],[1,2,'E'],[3,2,'N'],[4,0,'S'],[5,1,'E'],[6,1,'N'],[7,1,'S'],[8,2,'S'],[9,8,'S'],[10,6,'NE'],[11,9,'W'],[12,11,'S'],[13,4,'S']],
   crypt:[[2,0,'E'],[1,2,'E'],[3,1,'NE'],[4,0,'S'],[5,2,'S'],[6,2,'N'],[7,5,'ES'],[8,0,'N'],[9,3,'E'],[10,6,'NE'],[11,1,'ES'],[12,4,'S'],[13,5,'S']],
   // Hidden approach through the initiation rooms, then the altar and vault.
   cult:[[2,0,'E'],[1,2,'N'],[3,1,'E'],[4,1,'N'],[5,2,'S'],[6,3,'NE'],[7,2,'E'],[8,5,'W'],[9,4,'EN'],[10,5,'E'],[11,10,'S'],[12,9,'N'],[13,6,'E']],
@@ -35,7 +34,7 @@ const wings={
 };
 
 const offsets={E:[1,0],W:[-1,0],N:[0,-1],S:[0,1]};
-const compact=new Set(['monastery','palace','alchemy','library','prison']);
+const compact=new Set(['monastery','alchemy','library','prison']);
 // Bay dimensions belong to the room. A chapel no longer forces every
 // storeroom above and below it to have the same width.
 function dimensions(theme,role,style,adjust,random){
@@ -64,6 +63,7 @@ function dimensions(theme,role,style,adjust,random){
 export function sitePlan(settings,level,count){
   const theme=settings.theme,form=formFor(settings,level);
   const random=rng(settings.seed+'/building/'+theme+'/'+level);
+  if(grandSite(settings))return grandPlan(settings,level,count,form.name,random);
   if(theme==='tower')return spirePlan(settings,level,count);
   if(isPremises(settings))return premisesPlan(settings,level,count);
   const rules=wings[theme];

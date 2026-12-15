@@ -54,11 +54,7 @@
 .da-app .df-results small{display:block;margin-top:4px;font-weight:400;color:#b2afaa;font-size:11px}
 .da-app .df-results .df-save-preset{padding:12px;color:var(--da-gold);justify-content:center;border-style:dashed}
 .da-app .df-art{width:32%;aspect-ratio:1.24;position:relative;flex:none;display:grid;place-items:center;background:#1b1c1e;color:#dabc83;overflow:hidden;border-radius:5px}
-.da-app .df-art svg[viewBox="0 0 290 96"]{position:absolute;inset:0;width:100%;height:100%;filter:sepia(.38) saturate(.85)}
-.da-app [data-scene=glacier] svg,.da-app [data-scene=tide] svg,.da-app [data-scene=library] svg{filter:hue-rotate(58deg) saturate(.9)!important}
-.da-app [data-scene=basalt] svg,.da-app [data-scene=dragon] svg,.da-app [data-scene=foundry] svg{filter:sepia(.5) hue-rotate(319deg) saturate(1.9)!important}
-.da-app [data-scene=tower] svg,.da-app [data-scene=spider] svg,.da-app [data-scene=cult] svg{filter:hue-rotate(125deg) saturate(.72)!important}
-.da-app [data-scene=crypt] svg,.da-app [data-scene=catacomb] svg{filter:grayscale(.85)!important}
+.da-app .df-art svg{position:absolute;inset:0;width:100%;height:100%}
 .da-app .da-switch{padding:9px 12px;gap:5px;min-height:57px;box-shadow:0 3px 8px #0001}
 .da-app .da-switch button{font-size:13px;padding:8px 5px}
 .da-app .da-switch button.active{background:#dfb77815;color:var(--da-gold)}

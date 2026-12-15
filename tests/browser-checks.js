@@ -35,6 +35,8 @@ try{
   const detail=fixture.querySelector('.da-map-detail');
   assert(detail&&detail.width<=4096&&detail.width/detail.getBoundingClientRect().width>canvas.width/canvas.getBoundingClientRect().width,
     'Deep zoom redraws a bounded region at higher pixel density.');
+  viewport.dispatchEvent(new WheelEvent('wheel',{deltaY:45,cancelable:true}));
+  assert(detail.isConnected&&detail.style.width,'Zoom keeps the sharp crop visible during replacement.');
   await click('[data-action="fit"]');
   assert(!fixture.querySelector('.da-map-detail')&&!canvas.style.opacity,'Fit restores the full map preview.');
   const beforePan=canvas.getBoundingClientRect();
@@ -130,7 +132,7 @@ try{
   await click('[data-action="refresh-story"]');
   const storyRevision=editor.model.storyRevision;
   await click('[data-action="roll-story"]');
-  assert(editor.model.storyRevision===storyRevision+1,'The refreshed adventure can be rerolled.');
+  assert(editor.model.storyRevision===storyRevision+1,'The refreshed rumours can be rerolled.');
   // Instrument text drawing to check the player-facing rendering boundary.
   const player=document.createElement('canvas'),ctx=player.getContext('2d',{willReadFrequently:true}),labels=[],original=ctx.fillText.bind(ctx);ctx.fillText=(...args)=>{labels.push(args[0]);return original(...args);};
   await renderMap(player,editor.model,0,{cell:12,gm:false});assert(labels.length===0,'Player rendering contains no room numbers or secret-door letters.');
@@ -192,10 +194,12 @@ try{
   await settled();
   const map=fixture.querySelector('.da-map'),surface=fixture.querySelector('.da-map-viewport');
   const originalPlan=fort.model;
-  const dragMap=async(from,to)=>{
+  const dragMap=async(from,to,during)=>{
     const rect=map.getBoundingClientRect(),unit=rect.width/(originalPlan.levels[0].width+4);
-    for(const [type,[x,y]] of [['pointerdown',from],['pointermove',to],['pointerup',to]])
+    for(const [type,[x,y]] of [['pointerdown',from],['pointermove',to],['pointerup',to]]){
+      if(type==='pointerup')during?.();
       surface.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:9,clientX:rect.left+(x+2)*unit,clientY:rect.top+(y+2)*unit}));
+    }
     await settled();
   };
   await click('button[data-work="edit"]');
@@ -259,7 +263,7 @@ try{
   for(const deltaY of [-100,100]){
     surface.dispatchEvent(new WheelEvent('wheel',{ctrlKey:true,deltaY,cancelable:true,bubbles:true}));await settled();
     const start=originalPlan.rooms[0].assets[asset].rotation;
-    assert(fort.model.rooms[0].assets[asset].rotation===(start+(deltaY<0?90:0))%360&&sizeBefore===map.getBoundingClientRect().width,'Ctrl-scroll rotates the selected item without zooming.');
+    assert(fort.model.rooms[0].assets[asset].rotation===(start+(deltaY<0?5:0))%360&&sizeBefore===map.getBoundingClientRect().width,'Ctrl-scroll rotates the selected item without zooming.');
   }
   surface.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
   assert(!fixture.querySelector('[data-rotate]'),'Right-click deselects the item.');
@@ -269,8 +273,21 @@ try{
   await click('[data-action="undo"]');await click('[data-action="undo"]');
   await click('[data-action="fit"]');
   const locker=originalPlan.rooms[0].assets[0];
-  await dragMap([locker.x,locker.y],[27.5,13]);
-  assert(fort.model.rooms[0].assets[0].y===13&&fort.model.rooms[0].assets[0].x===27.5,'A two-square locker moves without moving its room.');
+  // Appending results above the fixture shifts its client rect. Defer the
+  // assertions until the entire pointer gesture has completed.
+  const previewChecks=[];
+  await dragMap([locker.x,locker.y],[27.37,13.16],()=>{
+    const ghost=()=>fixture.querySelector('.df-item-preview');
+    previewChecks.push([ghost()&&ghost().getContext('2d').getImageData(0,0,ghost().width,ghost().height).data.some(n=>n),'Drag preview contains actual item pixels.']);
+    surface.dispatchEvent(new WheelEvent('wheel',{ctrlKey:true,deltaY:-100,cancelable:true,bubbles:true}));
+    previewChecks.push([+ghost().dataset.angle===(locker.rotation+5)%360,'Ctrl-wheel rotates the moving preview.']);
+    surface.dispatchEvent(new KeyboardEvent('keydown',{key:'r',bubbles:true}));
+    previewChecks.push([+ghost().dataset.angle===(locker.rotation+95)%360,'R rotates the moving preview.']);
+    surface.dispatchEvent(new WheelEvent('wheel',{shiftKey:true,deltaY:-100,cancelable:true,bubbles:true}));
+  });
+  for(const check of previewChecks)assert(...check);
+  assert(!fixture.querySelector('.df-item-preview')&&fort.model.rooms[0].assets[0].rotation===(locker.rotation+95)%360&&fort.model.rooms[0].assets[0].width%1===.25,'One drop applies the preview rotation and size.');
+  assert(Math.abs(fort.model.rooms[0].assets[0].y-13.16)<.08&&Math.abs(fort.model.rooms[0].assets[0].x-27.37)<.08,'A two-square locker moves without moving its room.');
   const furnished=fort.model;
   await click('.df-item-tabs button:last-child');
   const counterButton=fixture.querySelector('[data-prop="counter"]');

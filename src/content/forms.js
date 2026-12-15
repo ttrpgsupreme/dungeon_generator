@@ -10,6 +10,11 @@ export function formFor(settings,level){
 }
 
 const layoutNotes={
+  estate:'Long projecting wings enclose a formal entrance court as the estate grows.',
+  ballroom:'A broad central ballroom leads from reception to the banquet rooms.',
+  sun:'A circular hall forms the centre of a cluster of chapels with a rounded sanctuary.',
+  cliff:'A sanctuary cut along one side of a ridge, with a long service wing.',
+  pools:'Baths and courtyard wings flank a ceremonial water axis.',
   axis:'A main route leads from the entrance to the principal rooms, with side rooms along the way.',
   fan:'Several wings branch from a common hall, giving visitors an early choice of routes.',
   comb:'Repeated side chambers open off a long central passage.',

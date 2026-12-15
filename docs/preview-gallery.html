@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delve Forge · Preview gallery</title>
+<style>
+body{background:#191a1c;color:#eee6d7;font:15px system-ui;max-width:1240px;margin:auto;padding:3vw}
+h1,h2{font:34px Georgia;color:#e0bc7f}h2{font-size:25px;margin:32px 0 16px}
+section{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px}
+figure{margin:0;padding:7px;background:#262629;border:1px solid #414144;border-radius:9px}
+svg{display:block;width:100%;border-radius:5px}figcaption{padding:9px 3px 5px;font-size:14px}small{display:block;color:#c0b7a6}
+</style>
+<h1>Delve Forge · Preview gallery</h1>
+<script type="module">
+import {skyline} from '../src/ui/skyline.js';
+import {CONDITIONS,THEMES} from '../src/content/themes.js';
+import {forms} from '../src/content/forms.js';
+function gallery(title,items){
+  const h=document.createElement('h2'),grid=document.createElement('section');
+  h.textContent=title+' · '+items.length;
+  for(const [name,art,location] of items){
+    const card=document.createElement('figure'),label=document.createElement('figcaption');
+    card.innerHTML=art;
+    label.textContent=name;
+    if(location)label.appendChild(document.createElement('small')).textContent=location;
+    card.append(label);grid.append(card);
+  }
+  document.body.append(h,grid);
+}
+gallery('Locations',Object.entries(THEMES).map(([key,t])=>[t.name,skyline(key)]));
+gallery('Features',Object.entries(CONDITIONS).map(([key,c])=>[c.name,skyline('castle','feature',key)]));
+gallery('Layouts',Object.entries(forms).flatMap(([key,choices])=>choices.map(([name])=>[name,skyline(key,'layout',name),THEMES[key].name])));
+</script>
+</html>

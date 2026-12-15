@@ -20,7 +20,7 @@ test('each site gives rivals different stakes, real seats and linked history',()
       assert.equal(f.secret,THEMES[theme].truth);
       assert.ok(roomJournalHTML(d,seat).includes('Next move'));
     }
-    assert.ok(d.factions.some(f=>d.history.some(e=>e.section==='adventure'&&e.event.includes(f.leader))));
+    assert.ok(d.factions.some(f=>d.history.some(e=>e.section==='timeline'&&e.event.includes(f.leader))));
     assert.doesNotMatch(factionPanel(d),/undefined|\[object Object\]/);
   }
 });

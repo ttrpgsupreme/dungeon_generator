@@ -224,7 +224,7 @@ export function describePlot(d,r){
   if(outdoors.has(r.purpose)){
     if(r.purpose!=='Caravan Yard')r.assets=[];
     r.description=scene;
-    r.discovery='A second set of tracks leads back toward the market.';
+    r.discovery=r.discovery||'A second set of tracks leads back toward the market.';
     r.feature={name:'Tally board',action:'Check the daily tally',effect:'The last entry records a delivery without a market stamp.'};
     if(['Stock Pen','Goat Terrace'].includes(r.purpose)){
       const local={caves:['goats','pigs'],mountains:['goats','sheep'],forest:['pigs','sheep','horses']};

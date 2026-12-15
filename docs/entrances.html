@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Delve Forge · Entrance studies</title>
+<style>
+body{background:#201f20;color:#f2daac;font:16px Georgia;margin:2em}
+h1{font-weight:400}select{font:inherit;background:#302d2a;color:inherit;padding:.5em;border:1px solid #977951}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px;margin-top:1.5em}
+canvas{width:100%;display:block;margin-bottom:8px}figure{margin:0;text-transform:capitalize}
+</style>
+<h1>Entrance studies</h1>
+<select aria-label="Location"></select>
+<main></main>
+<script type=module>
+import {approaches,entranceStyle} from '../src/content/entrances.js';
+import {generateDungeon} from '../src/core/generator.js';
+import {renderMap} from '../src/illustration/renderer.js';
+import {approachPlan} from '../src/core/approach.js';
+import {siteFor} from '../src/content/catalog.js';
+const select=document.querySelector('select'),main=document.querySelector('main');
+for(const theme of Object.keys(approaches))select.add(new Option(siteFor(theme).name,theme));
+select.value=Object.hasOwn(approaches,location.hash.slice(1))?location.hash.slice(1):'dragon';
+async function show(){
+  main.replaceChildren();
+  const theme=select.value,seen=new Set(),e={};
+  for(let i=0;i<200&&seen.size<5;i++){
+    const settings={theme,seed:'Gate '+i,entrances:1,condition:'maintained',iconSet:'illustrated',palette:'parchment',rooms:14,river:'off'};
+    const style=entranceStyle({settings,seed:settings.seed,entrances:[e]},e);
+    if(seen.has(style))continue;
+    seen.add(style);
+    const d=generateDungeon(settings),{x,y}=approachPlan(d,d.entrances[0]);
+    const canvas=document.createElement('canvas'),card=document.createElement('figure');
+    const cell=32;
+    await renderMap(canvas,d,0,{gm:false,cell,crop:{x:(x-8)*cell,y:(y-6)*cell,width:16*cell,height:16*cell}});
+    card.append(canvas,style.surface+' · '+style.detail+' — '+settings.seed);
+    main.append(card);
+  }
+}
+select.onchange=()=>{location.hash=select.value;show()};
+show();
+</script>

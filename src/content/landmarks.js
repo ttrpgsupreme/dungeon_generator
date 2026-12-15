@@ -24,3 +24,15 @@ export function placeLandmarks(d){
     }
   }
 }
+
+// Reserve whole cells and fit the drawing inside the same envelope. Inn
+// curiosities already search the furnished room for their own mounting site.
+export function landmarkArea(r){
+  const motif=r.extraFeatures?.find(f=>f.motif)?.motif;
+  if(!motif||motif.startsWith('inn-')||motif==='drill')return;
+  const radius=Math.min(r.w,r.h);
+  const elongated=['casting','sluice','tanks','vats','vein','stains','bunks','graves','beds','benches','racks','pens','plots'].includes(motif);
+  const extent=n=>Math.max(.5,Math.floor(Math.min(n-2,(elongated?n:radius)*.8)/2-.01)+.5);
+  const w=extent(r.w),h=extent(r.h);
+  return {x:r.cx+.5-w,y:r.cy+.5-h,width:2*w,height:2*h};
+}

@@ -23,6 +23,7 @@ export function villageSites(d,floor,walls){
   const level=d.levels[0],{width:w,height:h}=level,type=d.settings.landscape;
   const rand=rng(d.seed+'/commons'),sites=[],stride=w*2,used=new Uint8Array(stride*h*2);
   const plots=d.rooms.filter(r=>!r.level);
+  const formal=['palace','temple'].includes(d.settings.theme);
   const verge=[];
   function box(x,y,a,b,paint=true){
     const l=Math.max(0,Math.floor((x-a)*2)),r=Math.min(stride,Math.ceil((x+a)*2));
@@ -79,13 +80,13 @@ export function villageSites(d,floor,walls){
     return false;
   }
   for(const r of plots){
-    const choice=yards.find(([re])=>re.test(r.purpose))?.[1]??['bench','bucket','cargo'];
+    const choice=formal?['garden','bench','sundial']:yards.find(([re])=>re.test(r.purpose))?.[1]??['bench','bucket','cargo'];
     const kind=r.purpose==='Market Green'?'well':cave&&choice.includes('sundial')?'bench':rand.pick(choice);
     if(rand()<.8||kind==='well'){
       const long=['washing','garden','woodpile','bench'].includes(kind);
       beside(r,cave&&kind==='garden'?'caps':kind,long?1.65:1.04,kind==='well'?1.12:.86,kind==='well'?1.6:.42);
     }
-    if(!cave&&(/Farmhouse|Cottage|Pen|Cropland|Stable|Orchard|Inn/.test(r.purpose)||rand()<.18)){
+    if(!formal&&!cave&&(/Farmhouse|Cottage|Pen|Cropland|Stable|Orchard|Inn/.test(r.purpose)||rand()<.18)){
       beside(r,'fence',2.5,.78,3.1);
     }
     if(!cave&&rand()<(forest?.95:.73)){
@@ -105,7 +106,7 @@ export function villageSites(d,floor,walls){
   }
   // Reserve whole farm lots at the fringe. Furrows never pass underneath
   // buildings, roads, defensive walls or the channel.
-  if(type==='fields'){
+  if(!formal&&type==='fields'){
     const limit=Math.ceil((w+h)/28);
     for(let i=0,n=0;i<180&&n<limit;i++){
       const side=rand.int(0,3),a=rand.int(5,9),b=rand.int(4,6);

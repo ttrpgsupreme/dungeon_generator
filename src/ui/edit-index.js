@@ -59,6 +59,8 @@ export function editIndex(root,choose,arm,settings){
       button.onclick=()=>arm(type);
       button.ondragstart=e=>{
         e.dataTransfer.setData('application/x-delve-item',type);
+        const blank=document.createElement('canvas');blank.width=blank.height=1;
+        e.dataTransfer.setDragImage(blank,0,0);
         e.dataTransfer.effectAllowed='copy';arm(type,true);
       };
       button.ondragend=()=>arm(null,true);

@@ -82,10 +82,10 @@ export function library(root,listen,update,notify,storageKey){
       for(const [theme,t] of Object.entries(THEMES))if(theme!=='settlement')add(theme,t.name,t.group,theme);
     }
     if(current==='layout'){
-      add('auto','Vary with seed',layoutHint(id,'auto'),id,mark('shuffle'));
-      for(const [title] of forms[id])add(title,title,layoutHint(id,title),id,mark('layout'));
+      add('auto','Vary with seed',layoutHint(id,'auto'),id,skyline(id,'layout','auto'));
+      for(const [title] of forms[id])add(title,title,layoutHint(id,title),id,skyline(id,'layout',title));
     }
-    if(current==='features')for(const [value,c] of Object.entries(CONDITIONS))add(value,c.name,c.group,null,mark('features'));
+    if(current==='features')for(const [value,c] of Object.entries(CONDITIONS))add(value,c.name,c.group,null,skyline(id,'feature',value));
     if(current==='presets'){
       for(const [i,v] of saved.entries())add('saved-'+i,v.name,'Saved · '+v.settings.rooms+' rooms',v.settings.theme);
       for(const [i,[title,theme,condition,n]] of recipes.entries())add(String(i),title,CONDITIONS[condition].name+' · '+n+' rooms',theme);

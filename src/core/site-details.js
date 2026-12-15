@@ -1,3 +1,4 @@
+import {grandFinish} from '../content/grand-finishes.js';
 import {isCellar,inRock} from './premises.js';
 import {siteFor,catalog} from '../content/catalog.js';
 import {key,neighbors,rng} from './random.js';
@@ -5,6 +6,7 @@ import {nearRift} from './rift.js';
 
 export const exterior=new Set([...catalog.sites.keys()].filter(id=>siteFor(id).environment.exterior));
 export function floorMaterial(d,index,fallback){
+  const finish=grandFinish(d.settings);if(finish)return finish.floor;
   if(isCellar(d.settings,index))return index>1?'slate':'flags';
   if(d.settings.theme==='inn'&&d.settings.innSetting==='mountains')return 'slate';
   const choices=siteFor(d.settings.theme).architecture.floors;
@@ -12,6 +14,7 @@ export function floorMaterial(d,index,fallback){
 }
 
 export function wallMaterial(d,index,fallback){
+  const finish=grandFinish(d.settings);if(finish)return finish.wall;
   if(isCellar(d.settings,index))return index>1?'rock':'rubble';
   if(d.settings.theme==='inn'){
     if(inRock(d.settings,index))return 'rock';

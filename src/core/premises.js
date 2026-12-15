@@ -1,10 +1,11 @@
+import {templeGround} from '../content/grand-finishes.js';
 import {rng} from './random.js';
 import {formFor} from '../content/forms.js';
 import {roomIndex,siteFor} from '../content/catalog.js';
 
 export const innSettings={fields:'Roadside fields',forest:'Woodland clearing',mountains:'Mountain pass',caves:'Underground cavern'};
 export const isCellar=s=>s.theme==='cellars';
-export const inRock=s=>isCellar(s)||s.theme==='hideout'||s.theme==='inn'&&s.innSetting==='caves';
+export const inRock=s=>s.theme==='temple'&&templeGround(s)==='caves'||isCellar(s)||s.theme==='hideout'||s.theme==='inn'&&s.innSetting==='caves';
 export const isPremises=s=>s.theme==='inn'||isCellar(s);
 
 export function floorName(s,index){

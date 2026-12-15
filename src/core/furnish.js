@@ -41,7 +41,7 @@ function candidate(ctx,index,compact=false){
   const aisle=new Set(),taken=new Set();
   const available=p=>p&&!walk.occupied[p.i]&&!reserved.has(p.id)&&!aisle.has(p.id);
   let alignment=0,pairs=0;
-  const limit=r.shape==='joined'?300:50;
+  const limit=(r.shape==='joined'?300:50)-s.fixed.filter(o=>o.freeform).length;
   function record(o,tiles,front){
     assets.push(o);
     for(const p of tiles)walk.occupied[p.i]=1;
@@ -49,6 +49,7 @@ function candidate(ctx,index,compact=false){
     if(!fixtures.has(o.type))fixtures.set(o.type,o);
   }
   for(const o of s.fixed){
+    if(o.freeform)continue;
     const tiles=s.tiles(o);
     if(!tiles.every(Boolean)||tiles.some(t=>reserved.has(t.id)))return {invalid:'Locked item blocks a route',assets:s.fixed};
     record(o,tiles,tiles.flatMap(p=>p.adj));
@@ -336,6 +337,7 @@ export function compose(d,r,{stairs,architecture,settings={},preview=false}={}){
     if(plan.invalid)plan=candidate(ctx,index,true);
     plan.index=index;
     if(!plan.invalid){
+      plan.assets.push(...space.fixed.filter(o=>o.freeform));
       const used=new Set(space.fixed.map(o=>o.id));
       let counter=0;
       for(const o of plan.assets)if(o.generated&&!space.fixed.includes(o)){

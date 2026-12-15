@@ -29,7 +29,7 @@ export function approachPlan(d,e){
   let [kind,name]=grounds[d.settings.theme]??['road','Approach'];
   if(inRock(d.settings,e.level)){
     kind='tunnel';
-    name=main?({inn:'Cavern road',cellars:'Cellar descent',hideout:'Concealed tunnel'}[d.settings.theme]):'Rock passage';
+    name=main?({inn:'Cavern road',temple:'Rock-cut sanctuary',cellars:'Cellar descent',hideout:'Concealed tunnel'}[d.settings.theme]):'Rock passage';
   }else if(d.settings.theme==='inn'&&d.settings.innSetting==='mountains'){
     kind='scree';name='Mountain pass';
   }

@@ -119,26 +119,54 @@ function snapped(a,x,y){
   const snap=(v,n)=>Math.round((v-n/2)*4)/4+n/2;
   return {...a,x:snap(x,width),y:snap(y,height)};
 }
-export function newItem(d,level,type,x,y){
-  const r=d.rooms.find(r=>r.level===level&&r.cells.some(([i,j])=>i===Math.floor(x)&&j===Math.floor(y)));
+function ownerAt(d,level,x,y){
+  const {width,height}=d.levels[level];
+  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>=width||y>=height)throw Error('Keep the item on the map.');
+  let nearest,dist=Infinity;
+  for(const r of d.rooms)if(r.level===level){
+    if(r.cells.some(([i,j])=>i===Math.floor(x)&&j===Math.floor(y)))return r;
+    const delta=(x-r.cx-.5)**2+(y-r.cy-.5)**2;
+    if(delta<dist){nearest=r;dist=delta;}
+  }
+  return nearest;
+}
+
+// Manual edits keep exact coordinates. Ownership only controls the room list and regeneration.
+export function transformItem(model,id,index,patch){
+  const d=clone(model),source=d.rooms.find(r=>r.id===id);
+  const a={...source.assets[index],...patch,freeform:true,fixed:true,manual:true};
+  if(!Number.isFinite(a.rotation))throw Error('Enter a valid angle.');
+  a.rotation=(a.rotation%360+360)%360;
+  delete a.tucked;
+  const owner=ownerAt(d,source.level,a.x,a.y);
+  source.assets.splice(index,1);
+  const target=owner===source?index:owner.assets.length;
+  owner.assets.splice(target,0,a);
+  return {model:checked(d),id:owner.id,index:target};
+}
+export function newItem(d,level,type,x,y,free=false){
+  const r=free?ownerAt(d,level,x,y):d.rooms.find(r=>r.level===level&&r.cells.some(([i,j])=>i===Math.floor(x)&&j===Math.floor(y)));
   if(!r)throw new Error('Drop onto a room floor.');
   const index=r.assets.findIndex(o=>{
     const {u,v}=toLocal(o,x,y),[w,h]=dimensions(o);
     return compatible(o,type)&&Math.abs(u)<w/2&&Math.abs(v)<h/2;
   });
   if(index!==-1){
-    const host=r.assets[index],slot=topSlot(host,type,toLocal(host,x,y));
+    const host=r.assets[index],aim=toLocal(host,x,y);
+    const slot=topSlot(host,type,aim);
+    if(free&&slot&&validTop(host,{...slot,...aim},host.top??[]))Object.assign(slot,aim);
     if(!slot||(host.top?.length??0)>=40)throw Error('No room on that surface. Move or remove a tabletop item.');
     return {id:r.id,index,asset:host,child:host.top?.length??0,slot};
   }
   if(r.assets.length>=(r.shape==='joined'?300:50))throw new Error('This room is full.');
   const size=tabletop.has(type)?.5:1;
+  if(free)return {id:r.id,index:r.assets.length,asset:{type,x,y,rotation:0,variant:0,scale:.56,width:size,depth:size,freeform:true}};
   const inside=value=>Math.max(Math.floor(value)+size/2,Math.min(Math.floor(value)+1-size/2,value));
   const a=snapped({type,variant:0,rotation:0,scale:.56,width:size,depth:size},inside(x),inside(y));
   return {id:r.id,index:r.assets.length,asset:fit(d,r.id,-1,a)};
 }
-export function addItem(d,level,type,x,y){
-  const {id,asset,index,slot}=newItem(d,level,type,x,y),next=clone(d);
+export function addItem(d,level,type,x,y,free=false){
+  const {id,asset,index,slot}=newItem(d,level,type,x,y,free),next=clone(d);
   const items=next.rooms.find(r=>r.id===id).assets;
   if(slot){
     const host=items[index];
@@ -147,7 +175,7 @@ export function addItem(d,level,type,x,y){
   }else items.push({...asset,manual:true,fixed:true});
   return checked(next);
 }
-export function resizeItem(d,id,index,width,depth){
+export function resizeItem(d,id,index,width,depth,free=false){
   if(!validSize(width)||!validSize(depth))throw new Error('Use quarter squares from 0.25 to 12.');
   const next=clone(d),r=next.rooms.find(r=>r.id===id),a=r.assets[index];
   const b={...a,width,depth,span:1},old=bounds(a),size=bounds(b);
@@ -158,6 +186,10 @@ export function resizeItem(d,id,index,width,depth){
       if(!slot)throw Error('Remove or shrink the objects on this surface first.');
       b.top.push({...child,u:slot.u,v:slot.v});
     }
+  }
+  if(free||a.freeform){
+    r.assets[index]={...b,freeform:true,manual:true,fixed:true};
+    return checked(next);
   }
   // Anchor one corner to prevent drift during repeated wheel adjustments.
   for(const x of [old.x+size.width/2,old.x+old.width-size.width/2,a.x])

@@ -21,120 +21,22 @@
     "hint": "Audience hall between a private garden and banquet wing"
   },
   "layouts": [
-    {
-      "name": "Garden court",
-      "style": "court",
-      "changes": [
-        {
-          "role": 4,
-          "parent": 3,
-          "sides": "E"
-        },
-        {
-          "role": 5,
-          "parent": 4,
-          "sides": "S"
-        },
-        {
-          "role": 6,
-          "parent": 3,
-          "sides": "W"
-        },
-        {
-          "role": 7,
-          "parent": 0,
-          "sides": "S"
-        }
-      ]
-    },
-    {
-      "name": "State apartments",
-      "style": "axis",
-      "changes": [
-        {
-          "role": 2,
-          "parent": 1,
-          "sides": "E"
-        },
-        {
-          "role": 4,
-          "parent": 2,
-          "sides": "E"
-        },
-        {
-          "role": 5,
-          "parent": 4,
-          "sides": "N"
-        },
-        {
-          "role": 6,
-          "parent": 2,
-          "sides": "N"
-        },
-        {
-          "role": 8,
-          "parent": 2,
-          "sides": "S"
-        },
-        {
-          "role": 9,
-          "parent": 8,
-          "sides": "W"
-        }
-      ]
-    },
-    {
-      "name": "Twin pavilions",
-      "style": "split",
-      "changes": [
-        {
-          "role": 2,
-          "parent": 1,
-          "sides": "N"
-        },
-        {
-          "role": 3,
-          "parent": 1,
-          "sides": "E"
-        },
-        {
-          "role": 4,
-          "parent": 3,
-          "sides": "S"
-        },
-        {
-          "role": 6,
-          "parent": 2,
-          "sides": "N"
-        },
-        {
-          "role": 8,
-          "parent": 2,
-          "sides": "W"
-        },
-        {
-          "role": 10,
-          "parent": 4,
-          "sides": "S"
-        },
-        {
-          "role": 13,
-          "parent": 3,
-          "sides": "E"
-        }
-      ]
-    }
+    {"name":"Garden court","style":"court"},
+    {"name":"State apartments","style":"axis"},
+    {"name":"Twin pavilions","style":"split"},
+    {"name":"Horseshoe estate","style":"estate"},
+    {"name":"Ballroom mansion","style":"ballroom"}
   ],
-  "repeat": ["Servant Quarters", "Guard Hall", "Pantry", "Washhouse"],
+  "repeat": ["Servant Quarters", "Guard Hall", "Pantry", "Washhouse", "Music Room", "Royal Suite", "Private Garden", "Banquet Hall"],
   "wild": false,
   "rooms": [
     {
       "slot": 0,
       "name": "Reception Hall",
-      "zone": "worship",
+      "zone": "authority",
       "assets": [],
-      "base": "Mourning Hall",
-      "recipe": "Mourning Hall",
+      "base": "Palace Reception",
+      "recipe": "Palace Reception",
       "station": ["standard", "harp"]
     },
     {
@@ -170,7 +72,7 @@
       "zone": "domestic",
       "assets": [],
       "base": "Dormitory",
-      "recipe": "Dormitory",
+      "recipe": "Royal Bedchamber",
       "station": ["mirror", "perfume"]
     },
     {
@@ -186,8 +88,8 @@
       "name": "Music Room",
       "zone": "knowledge",
       "assets": [],
-      "base": "Memorial Gallery",
-      "recipe": "Memorial Gallery",
+      "base": "Music Salon",
+      "recipe": "Music Salon",
       "station": ["harp", "drum"]
     },
     {

@@ -1,12 +1,15 @@
+import {drawMapItem} from '../illustration/renderer.js';
+import {setFor} from '../illustration/symbols.js';
+import {PALETTES} from '../content/themes.js';
 import {insertBend} from '../core/waypoints.js';
 import {editIndex,editEntries} from './edit-index.js';
 import {itemName} from '../content/item-names.js';
 import {changeLight,lightsFor,presets,darknessFor} from '../core/lighting.js';
 import {floorSet,doorways} from '../core/geometry.js';
-import {dimensions,bounds} from '../core/footprint.js';
-import {editTop,toWorld,toLocal,topSlot} from '../core/tabletop.js';
+import {dimensions} from '../core/footprint.js';
+import {editTop,toWorld,toLocal,topSlot,validTop} from '../core/tabletop.js';
 import {supports,tabletop} from '../content/composition.js';
-import {connectPaths,planConnector,newItem,addItem,resizeItem,layout,editPath,setPathWidth,setDoorCount,planPath,setDoor,doorTypes,removeItem,moveItem,placeItem,footprint,freeTiles} from '../core/map-edit.js';
+import {connectPaths,planConnector,newItem,addItem,resizeItem,layout,editPath,setPathWidth,setDoorCount,planPath,setDoor,doorTypes,removeItem,transformItem} from '../core/map-edit.js';
 import {openYard} from '../core/geometry.js';
 
 const green='#08695a',gold='#af5e13',red='#b83830';
@@ -69,7 +72,37 @@ export function mapTools(root,{read,floor,save,status,focus}){
     const [x,y]=p.line[Math.floor(p.line.length/2)];
     return p.ends.every(m=>distance(x,y,m)*unit()>15)?{x,y}:null;
   }
+  // Reuse a small high-resolution sprite for pointer motion. The underlying
+  // map and the full room index only change once, on release.
+  let ghost,ghostKey,stampPoint,stampAngle=0,stampSize;
+  function hideGhost(){
+    ghost?.remove();ghost=null;ghostKey=null;
+  }
+  function showItem(a,r){
+    const [w,h]=dimensions(a),side=Math.hypot(w,h)+.5;
+    const key=[a.type,a.variant,a.rotation,w,h,a.scale,model.settings.iconSet,model.settings.palette].join('/');
+    if(key!==ghostKey){
+      hideGhost();ghostKey=key;
+      ghost=document.createElement('canvas');
+      ghost.className='df-item-preview';
+      ghost.dataset.angle=a.rotation;
+      ghost.style.cssText='position:absolute;pointer-events:none;opacity:.92;z-index:5;max-width:none;transform:translate(-50%,-50%);filter:drop-shadow(1px 2px 2px #17100e88)';
+      ghost.width=ghost.height=Math.min(1800,Math.ceil(side*Math.max(96,unit()*devicePixelRatio)));
+      const ctx=ghost.getContext('2d'),scale=ghost.width/side;
+      ctx.translate(ghost.width/2,ghost.height/2);ctx.scale(scale,scale);
+      const settings=model.settings,set=setFor(settings);
+      const p={...(PALETTES[settings.palette]??PALETTES.parchment),illustrated:set==='illustrated'};
+      drawMapItem(ctx,{...a,x:0,y:0,tucked:false},set,p,settings,r,settings.palette==='ink');
+      layer.after(ghost);
+    }
+    const px=unit();
+    Object.assign(ghost.style,{left:(a.x+2)*px+'px',top:(a.y+2)*px,width:side*px+'px',height:side*px+'px'});
+  }
+  function smallItem(o,point,rotation){
+    return {...point,type:o.type,variant:o.variant,rotation,width:o.size,depth:o.size,scale:.56};
+  }
   function paint(){
+    hideGhost();
     layer.replaceChildren();
     if(!mode)return;
     if(mode==='lights'){
@@ -81,10 +114,9 @@ export function mapTools(root,{read,floor,save,status,focus}){
       return;
     }
     if(mode==='items'){
-      if(item)for(const p of item.free)tile(p,green,.21);
       for(const r of graph.rooms)r.assets.forEach((a,i)=>{
         const on=item?.id===r.id&&item.index===i;
-        if(on)node('rect',{...bounds(a),fill:gold,'fill-opacity':.16,stroke:gold,'stroke-width':2,'vector-effect':'non-scaling-stroke'});
+        if(on)node('rect',{...outline(a),fill:gold,'fill-opacity':.16,stroke:gold,'stroke-width':2,'vector-effect':'non-scaling-stroke'});
         const rad=Math.max(2.4,Math.min(8,unit()*.39));
         dot(a,rad,on?gold:green,'none').setAttribute('opacity',a.top?.length?.25:on?1:.63);
         if(on&&a.top?.[item.child]){
@@ -120,35 +152,39 @@ export function mapTools(root,{read,floor,save,status,focus}){
   let stamp=null,shortcut=false;
   function arm(type,native=false){
     if(!type&&!stamp)return;
-    stamp=type;
+    stamp=type;stampPoint=null;stampAngle=0;stampSize=null;
     if(type)item=null;
     if(type&&!native)root.classList.remove('df-browse','da-side-open');
     for(const b of root.querySelectorAll('[data-prop]'))b.setAttribute('aria-pressed',b.dataset.prop===type);
     toolbar();paint();
-    if(type)status('Place '+itemName(type)+(tabletop.has(type)?' on furniture or a free square.':' on a free room square.'));
+    if(type)status('Place '+itemName(type)+(tabletop.has(type)?' on furniture or anywhere on the map.':' anywhere on the map.'));
   }
   function drop(e,commit){
     if(!stamp||mode!=='items')return;
-    const {x,y}=position(e),type=stamp;
-    paint();
+    stampPoint=e;
+    const {x,y}=position(e),type=stamp,rotation=stampAngle,size=stampSize;
     try{
-      const {id,index,asset,child,slot}=newItem(model,level,type,x,y);
-      if(slot)dot(toWorld(asset,slot),5,green);else tile(footprint(asset)[0],green,.55);
+      const {id,index,asset,child,slot}=newItem(model,level,type,x,y,true);
+      const pending=slot?smallItem(slot,toWorld(asset,slot),rotation):{...asset,rotation,width:size??asset.width,depth:size??asset.depth};
+      showItem(pending,room(id));
       status('Place '+itemName(type)+(slot?' on '+itemName(asset.type):' in '+room(id).name));
       if(commit){
         arm(null);
         save(()=>{
-          const next=addItem(model,level,type,x,y);
-          item={id,index,child,free:[]};return model=next;
+          const next=addItem(model,level,type,x,y,true);
+          const placed=next.rooms.find(r=>r.id===id).assets[index];
+          if(slot)placed.top[child].rotation=(rotation-placed.rotation+360)%360;
+          else Object.assign(placed,{rotation,width:pending.width,depth:pending.depth});
+          item={id,index,child};return model=next;
         },'Item placed.');
       }
-    }catch(err){tile([Math.floor(x),Math.floor(y)],red,.54);status(err.message,true);}
+    }catch(err){hideGhost();status(err.message,true);}
   }
   const indexPanel=editIndex(root,entry=>{
     if(drag||model!==read()||root.classList.contains('da-busy'))return;
     adding=false;
     if(mode==='paths')active=entry.id;
-    if(mode==='items')item={id:entry.id,index:entry.index,free:freeTiles(model,entry.id,entry.index)};
+    if(mode==='items')item={id:entry.id,index:entry.index};
     if(mode==='lights')selectedLight=entry.id;
     toolbar();paint();focus(entry.bounds);
   },arm,()=>model.settings);
@@ -168,6 +204,20 @@ export function mapTools(root,{read,floor,save,status,focus}){
     },patch?'Tabletop updated.':'Tabletop object removed.');
   }
   function sizeSelected(direction,axis='both'){
+    if(stamp){
+      stampSize=Math.min(12,Math.max(.25,(stampSize??(tabletop.has(stamp)?.5:1))+direction*.25));
+      if(stampPoint)drop(stampPoint,false);
+      return;
+    }
+    if(drag?.a){
+      const o=drag.a.top?.[drag.child];
+      const [w,h]=dimensions({...drag.a,...drag.patch});
+      const step=direction*.25;
+      if(o)drag.size=Math.min(1,Math.max(.25,(drag.size??o.size)+step));
+      else if(Math.min(w,h)+step>=.25&&Math.max(w,h)+step<=12)drag.patch={...drag.patch,width:w+step,depth:h+step,span:1};
+      preview(drag.point);
+      return;
+    }
     const target=item;
     if(!target||drag)return;
     turns=turns.then(()=>{
@@ -175,17 +225,41 @@ export function mapTools(root,{read,floor,save,status,focus}){
       const {id,index}=target,[w,h]=dimensions(room(id).assets[index]);
       const step=direction*.25;
       if(target.child!=null)return updateTop({size:room(id).assets[index].top[target.child].size+step});
-      return save(()=>model=resizeItem(model,id,index,w+(axis==='depth'?0:step),h+(axis==='width'?0:step)),'Item resized.');
+      return save(()=>model=resizeItem(model,id,index,w+(axis==='depth'?0:step),h+(axis==='width'?0:step),true),'Item resized.');
     });
   }
-  function rotateSelected(direction){
+  function outline(a){
+    const [width,height]=dimensions(a);
+    return {x:a.x-width/2,y:a.y-height/2,width,height,transform:'rotate('+a.rotation+' '+a.x+' '+a.y+')'};
+  }
+  function hitItem(a,x,y){
+    const {u,v}=toLocal(a,x,y),[w,h]=dimensions(a);
+    return Math.abs(u)<=w/2&&Math.abs(v)<=h/2;
+  }
+  function transform(id,index,patch){
+    const next=transformItem(model,id,index,patch);
+    Object.assign(item,{id:next.id,index:next.index});
+    return next.model;
+  }
+  function rotateSelected(direction,degrees=90){
+    const delta=direction*degrees;
+    if(stamp){
+      stampAngle=(stampAngle+delta+360)%360;
+      if(stampPoint)drop(stampPoint,false);
+      return;
+    }
+    if(drag?.a){
+      drag.turn=(drag.turn+delta+360)%360;
+      preview(drag.point);
+      return;
+    }
     const target=item;
     if(!target||drag)return;
     turns=turns.then(()=>{
       if(target!==item||model!==read()||drag)return;
       const {id,index}=target,a=room(id).assets[index];
-      if(target.child!=null)return updateTop({rotation:(a.top[target.child].rotation+360+direction*90)%360});
-      return save(()=>model=moveItem(model,id,index,a.x,a.y,direction),'Item rotated.');
+      if(target.child!=null)return updateTop({rotation:(a.top[target.child].rotation+360+direction*degrees)%360});
+      return save(()=>model=transform(id,index,{rotation:a.rotation+direction*degrees}),'Item rotated.');
     });
   }
   function removeSelected(){
@@ -343,7 +417,7 @@ export function mapTools(root,{read,floor,save,status,focus}){
       add('p','Drag A or B to a wall or another path. Purple marks a secret door.');
       if(['secret','locked'].includes(p.c.kind)&&p.c.required)add('span','Required route');
     }else if(mode==='items'){
-      if(!item){add('p',stamp?'Click a free room square to place '+itemName(stamp)+'. Esc cancels.':'Open Add items to drag furniture onto a room floor, or select an existing item on the map.');return;}
+      if(!item){add('p',stamp?'Click anywhere on the map to place '+itemName(stamp)+'. Esc cancels.':'Open Add items to drag furniture anywhere on the map, or select an existing item on the map.');return;}
       const {id,index}=item,a=room(id).assets[index];
       if(supports.has(a.type)){
         const top=a.top??[],child=top[item.child];
@@ -356,6 +430,9 @@ export function mapTools(root,{read,floor,save,status,focus}){
         }
         if(child){
           add('button','Select '+itemName(a.type)).onclick=()=>{delete item.child;toolbar();paint();};
+          const angle=add('input','');angle.type='number';angle.step='any';angle.value=child.rotation;
+          angle.setAttribute('aria-label','Tabletop angle');
+          angle.onchange=()=>{if(angle.value!=='')updateTop({rotation:(angle.valueAsNumber%360+360)%360});};
           const pad=add('div','');pad.className='df-step';
           for(const [name,u,v] of [['Left',-.25,0],['Right',.25,0],['Up',0,-.25],['Down',0,.25]]){
             const change=add('button',name);pad.append(change);
@@ -380,14 +457,16 @@ export function mapTools(root,{read,floor,save,status,focus}){
           b.onclick=()=>sizeSelected(sign,label.toLowerCase());
         }
       }
-      add('p','Shift + scroll to resize · Ctrl + scroll to rotate');
+      add('p','Shift + scroll to resize · Ctrl + scroll or [ ] rotates 5°. R turns 90°.');
+      add('h3','Angle in degrees');
+      const angle=add('input','');angle.type='number';angle.step='any';angle.value=a.rotation;
+      angle.setAttribute('aria-label','Item angle');
+      angle.onchange=()=>{if(angle.value!=='')save(()=>model=transform(id,index,{rotation:angle.valueAsNumber}),'Item rotated.');};
       add('h3','Move one square');
       const pad=add('div','');pad.className='df-step';
       for(const [direction,dx,dy] of [['North',0,-1],['West',-1,0],['East',1,0],['South',0,1]]){
         const step=add('button',direction);pad.append(step);
-        try{placeItem(model,id,index,a.x+dx,a.y+dy);}
-        catch(err){step.disabled=true;step.title=err.message;}
-        step.onclick=()=>save(()=>model=moveItem(model,id,index,a.x+dx,a.y+dy),'Item moved.');
+        step.onclick=()=>save(()=>model=transform(id,index,{x:a.x+dx,y:a.y+dy}),'Item moved.');
       }
       const rotate=add('button','Rotate 90\u00b0');
       rotate.dataset.rotate='true';
@@ -403,7 +482,7 @@ export function mapTools(root,{read,floor,save,status,focus}){
       const remove=add('button','Remove item');
       remove.dataset.removeItem='true';remove.title='Remove this item (Delete)';
       remove.onclick=removeSelected;
-      add('p','Green squares show available space. Keep the entire item inside this room and clear of passages.');
+      add('p','Drag anywhere on the map. Manual placements can overlap and are locked during regeneration.');
     }
   }
   function sync(){
@@ -429,7 +508,6 @@ export function mapTools(root,{read,floor,save,status,focus}){
     if(!current())active=null;
     if(!room(item?.id)?.assets[item?.index])item=null;
     if(item&&!room(item.id).assets[item.index].top?.[item.child])delete item.child;
-    if(item)item.free=freeTiles(model,item.id,item.index);
     const f=model.levels[level];
     layer.setAttribute('viewBox','-2 -2 '+(f.width+4)+' '+(f.height+4));
     toolbar();paint();
@@ -447,16 +525,15 @@ export function mapTools(root,{read,floor,save,status,focus}){
       let best=Infinity;
       for(const r of graph.rooms)r.assets.forEach((a,index)=>{
         const d=distance(x,y,a);
-        const box=bounds(a);
-        const hit=x>=box.x&&x<box.x+box.width&&y>=box.y&&y<box.y+box.height;
+        const hit=hitItem(a,x,y);
         if((hit?d-20:d)<best&&(hit||d<Math.max(.4,7/unit()))){
-          best=hit?d-20:d;drag={id:r.id,index,a,x,y};
+          best=hit?d-20:d;drag={id:r.id,index,a,x,y,point:e,turn:0,patch:{}};
         }
       });
       if(drag){
         const child=drag.a.top?.findIndex(o=>distance(x,y,toWorld(drag.a,o))<o.size/2);
         if(child>=0)drag.child=child;
-        item={id:drag.id,index:drag.index,child:drag.child,free:freeTiles(model,drag.id,drag.index)};
+        item={id:drag.id,index:drag.index,child:drag.child};
       }
     }else if(shortcut){
       const start=pathAnchor(x,y);
@@ -494,7 +571,8 @@ export function mapTools(root,{read,floor,save,status,focus}){
   function preview(e){
     if(!drag)return;
     const {x,y}=position(e),{a,p,m}=drag;
-    paint();drag.apply=null;
+    if(a)drag.point=e;else paint();
+    drag.apply=null;
     try{
       if(mode==='lights'){
         const u=Math.floor(x),v=Math.floor(y),l=drag.light;
@@ -511,33 +589,51 @@ export function mapTools(root,{read,floor,save,status,focus}){
       }else if(a){
         const {id,index}=drag,u=a.x+x-drag.x,v=a.y+y-drag.y;
         if(drag.child!=null){
-          const o=a.top[drag.child],others=a.top.filter(q=>q!==o);
-          const slot=topSlot(a,o.type,toLocal(a,x,y),others,[o.size]);
+          const source=a.top[drag.child],others=a.top.filter(q=>q!==source);
+          const o={...source,rotation:(source.rotation+drag.turn)%360,size:drag.size??source.size};
+          if(!hitItem(a,x,y)){
+            const drop=newItem(model,level,o.type,x,y,true);
+            showItem(smallItem(o,{x,y},a.rotation+o.rotation),room(id));
+            drag.apply=()=>{
+              const base=editTop(model,id,index,drag.child,null);
+              const next=addItem(base,level,o.type,x,y,true);
+              const asset=next.rooms.find(r=>r.id===drop.id).assets[drop.index];
+              const rotation=(a.rotation+o.rotation)%360;
+              if(drop.slot)Object.assign(asset.top[drop.child],{variant:o.variant,rotation:(rotation-asset.rotation+360)%360});
+              else Object.assign(asset,{width:o.size,depth:o.size,rotation,variant:o.variant});
+              Object.assign(item,{id:drop.id,index:drop.index,child:drop.child});
+              return next;
+            };
+            return;
+          }
+          const aim=toLocal(a,x,y);
+          const slot=validTop(a,{...o,...aim},others)?aim:topSlot(a,o.type,aim,others,[o.size]);
           if(!slot)throw Error('Keep the object on the surface.');
-          dot(toWorld(a,slot),5,green);
-          if(slot.u!==o.u||slot.v!==o.v)drag.apply=()=>editTop(model,id,index,drag.child,{u:slot.u,v:slot.v});
+          showItem(smallItem(o,toWorld(a,slot),a.rotation+o.rotation),room(id));
+          if(drag.turn||drag.size||slot.u!==o.u||slot.v!==o.v)drag.apply=()=>editTop(model,id,index,drag.child,{u:slot.u,v:slot.v,rotation:o.rotation,size:o.size});
           return;
         }
-        if(tabletop.has(a.type)&&!a.top?.length&&room(id).assets.some(host=>{
-          const box=bounds(host);
-          return supports.has(host.type)&&x>=box.x&&x<box.x+box.width&&y>=box.y&&y<box.y+box.height;
-        })){
-          const drop=newItem(model,level,a.type,x,y);
-          if(drop.slot&&drop.id===id&&drop.index!==index){
-            dot(toWorld(drop.asset,drop.slot),5,green);
+        if(tabletop.has(a.type)&&!a.top?.length&&graph.rooms.some(r=>r.assets.some(host=>{
+          return supports.has(host.type)&&hitItem(host,x,y);
+        }))){
+          const drop=newItem(model,level,a.type,x,y,true);
+          if(drop.slot&&(drop.id!==id||drop.index!==index)){
+            const angle=(a.rotation+drag.turn)%360;
+            showItem(smallItem(drop.slot,toWorld(drop.asset,drop.slot),angle),room(drop.id));
             drag.apply=()=>{
-              const next=removeItem(addItem(model,level,a.type,x,y),id,index);
-              item.index=drop.index-Number(index<drop.index);item.child=drop.child;
+              const next=removeItem(addItem(model,level,a.type,x,y,true),id,index);
+              item.id=drop.id;item.index=drop.index-Number(drop.id===id&&index<drop.index);item.child=drop.child;
+              next.rooms.find(r=>r.id===item.id).assets[item.index].top[item.child].rotation=(angle-drop.asset.rotation+360)%360;
               return next;
             };
             return;
           }
         }
-        const next=placeItem(model,id,index,u,v);
-        node('rect',{...bounds(next),fill:green,'fill-opacity':.38,stroke:green,'stroke-width':.08});
-        dot(next,5,green);
-        if(next.x!==a.x||next.y!==a.y)drag.apply=()=>moveItem(model,id,index,u,v);
-        status('Place '+a.type+' · Esc to cancel');
+        const patch={...drag.patch,x:u,y:v,rotation:(a.rotation+drag.turn)%360};
+        const next={...a,...patch};
+        showItem(next,room(id));
+        if(drag.turn||next.width!==a.width||next.x!==a.x||next.y!==a.y)drag.apply=()=>transform(id,index,patch);
+        status(itemName(a.type)+' · '+next.rotation+'° · '+dimensions(next).join(' × ')+' · Esc to cancel');
       }else{
         let change;
         const hit=shortcut?pathAnchor(x,y,drag.start.id):(m||drag.connector)&&nearestPath(x,y,graph.paths.filter(q=>q!==p));
@@ -610,5 +706,5 @@ export function mapTools(root,{read,floor,save,status,focus}){
       },mode==='lights'?'Light placed.':mode==='items'?'Item moved.':'Path updated.');
     }
   }
-  return {get mode(){return mode;},get pathId(){return mode==='paths'?active:null;},get stamping(){return !!stamp;},drop,sizeSelected,get hasItem(){return mode==='items'&&!!item;},rotateSelected,clear,set(value){shortcut=false;stamp=null;indexPanel.reset();mode=value;adding=false;selectedLight=null;item=null;active=null;sync();},sync,paint,start,preview,finish,removeSelected};
+  return {get mode(){return mode;},get pathId(){return mode==='paths'?active:null;},get stamping(){return !!stamp;},drop,sizeSelected,get hasItem(){return mode==='items'&&!!(item||stamp);},rotateSelected,clear,set(value){shortcut=false;stamp=null;indexPanel.reset();mode=value;adding=false;selectedLight=null;item=null;active=null;sync();},sync,paint,start,preview,finish,removeSelected};
 }

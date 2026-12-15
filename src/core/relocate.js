@@ -1,3 +1,4 @@
+import {landmarkArea} from '../content/landmarks.js';
 import {widen} from './passage-width.js';
 import {nearRift,spanRoute} from './rift.js';
 import {clone,key,neighbors,unkey} from './random.js';
@@ -159,6 +160,8 @@ export function reconnect(d,room,only=null){
 // traffic network first, then move only obstructed objects to nearby tiles.
 export function refit(d,r){
   const floor=new Set(r.cells.map(at)),busy=new Set([at(center(r))]);
+  const area=landmarkArea(r);
+  if(area)for(const [x,y] of r.cells)if(x>=area.x&&x<area.x+area.width&&y>=area.y&&y<area.y+area.height)busy.add(key(x,y));
   for(const c of [...d.connections,...d.entrances]){
     if(c.level===r.level&&[c.a,c.b,c.roomId].includes(r.id))for(const p of c.path??[])busy.add(at(p));
   }
@@ -180,7 +183,7 @@ export function refit(d,r){
     if(kept.some(b=>overlaps({...a,x,y},b)))return false;
     kept.push({...a,x,y});return true;
   }
-  for(const a of r.assets)if(!place(a,a.x,a.y))retry.push(a);
+  for(const a of r.assets)if(a.freeform)kept.push(a);else if(!place(a,a.x,a.y))retry.push(a);
   for(const a of retry){
     const options=r.cells.map(([x,y])=>[x+a.x%1,y+a.y%1]);
     const wallItem=['bed','cot','bookshelf','locker','rack','workbench','hearth','niches','cabinet'].includes(a.type);

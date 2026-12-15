@@ -1,6 +1,11 @@
 {
   "version": 1,
   "recipes": {
+    "Palace Reception": {"focus":"statue","pattern":"colonnade","extra":["standard","sofa","displaycase"]},
+    "Royal Bedchamber": {"focus":"canopybed","pattern":"sleep","extra":["wardrobe","divan","washstand"]},
+    "Music Salon": {"focus":"harp","pattern":"transit","extra":["drum","sofa","armchair"]},
+    "Pilgrim Welcome": {"focus":"font","pattern":"colonnade","extra":["bench","alms","candles"]},
+    "Sacred Baths": {"focus":"basin","pattern":"plumbing","extra":["font","bench","candles"]},
     "Cask Rack": {
       "focus": "cask",
       "pattern": "cooperage",

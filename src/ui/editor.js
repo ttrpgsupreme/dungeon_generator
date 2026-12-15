@@ -1,3 +1,4 @@
+import {templeSettings,templeStones,palaceStyles} from '../content/grand-finishes.js';
 import {chroniclePanel} from './chronicle.js';
 import {factionPanel,peopleAt} from './society.js';
 import {writeHistory} from '../core/chronicle.js';
@@ -97,6 +98,9 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         <label>Layout<select name="planForm" aria-describedby="df-layout-note"></select></label>
         <p class="df-layout-note" id="df-layout-note" aria-live="polite"></p>
         <label class="da-keep-shape">Keep shape${select('keepShape',{auto:'Vary with seed',square:'Rectangular',round:'Round',octagon:'Octagonal'},s.keepShape??'auto')}</label>
+        <label class="df-temple">Temple setting${select('templeSetting',templeSettings,s.templeSetting??'auto')}</label>
+        <label class="df-temple">Temple stone${select('templeStone',templeStones,s.templeStone??'auto')}</label>
+        <label class="df-palace">Palace finish${select('palaceStyle',palaceStyles,s.palaceStyle??'auto')}</label>
         <label class="da-inn-setting">Inn setting${select('innSetting',innSettings,s.innSetting??'fields')}</label>
         <label class="da-inn-setting">Inn curiosity${select('curiosity',{auto:'Vary with seed',...innCuriosities},s.curiosity??'auto')}</label>
         <div class="da-sizes">${dungeonSizes.map(([n,label])=>`<button type="button" data-count="${n}" aria-pressed="${s.rooms===n}"><b>${n}</b>${label}</button>`).join('')}</div>
@@ -186,6 +190,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       f.querySelector('.da-town').hidden=!town;
       const inn=f.elements.theme.value==='inn';
       for(const field of f.querySelectorAll('.da-inn-setting'))field.hidden=!inn;
+      for(const theme of ['temple','palace'])for(const field of f.querySelectorAll('.df-'+theme))field.hidden=f.elements.theme.value!==theme;
       if(f.dataset.site&&inn&&d().settings.theme!=='inn')f.elements.levels.value=Number(f.elements.rooms.value)>=10?2:1;
       const open=f.elements.defences.querySelector('[value=open]');
       open.disabled=open.hidden=!town;
@@ -377,7 +382,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     pan:'Drag to pan. Select a room to read its key.',
     move:'Select a room to reshape it. Drag to move or overlap to preview a join.',
     paths:'Drag to add bends. Drop ends on walls or paths. Alt-drag between paths for a shortcut.',
-    items:'Drag from Add items. Shift + scroll resizes. Ctrl + scroll rotates. Esc deselects.',
+    items:'Drag freely. Shift + scroll resizes. Ctrl + scroll rotates 5°. Esc deselects.',
     lights:'Select a light to adjust its range or drag to move it.'
   };
   help.textContent=hints.pan;
@@ -516,7 +521,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       detail.layer.remove();
       detail.layer.width=0;
       detail=null;
-      canvas.style.opacity='';
+      canvas.style.opacity='';canvas.style.clipPath='';
     }
   }
   function sharpen({left,top,scale,width,height}){
@@ -526,10 +531,22 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     const density=scale*ratio;
     const x=Math.max(0,-left),y=Math.max(0,-top-topInset);
     const right=Math.min(width,w-left),bottom=Math.min(height,h-top-topInset);
-    if(detail&&detail.density===density&&x>=detail.x&&y>=detail.y&&right<=detail.right&&bottom<=detail.bottom)return;
-    clearDetail();
-    if(!detailSource||density<=cell||right<=x||bottom<=y)return;
-    const revision=detailRevision;
+    clearTimeout(detailTimer);
+    const revision=++detailRevision;
+    if(!detailSource||density<=cell||right<=x||bottom<=y){clearDetail();return;}
+    // Hold the previous crop in map coordinates until a fresh one is ready.
+    // Only show the low-resolution backing in newly exposed margins.
+    if(detail){
+      const factor=scale/detail.scale;
+      const l=detail.x*factor,t=detail.y*factor,r=detail.right*factor,b=detail.bottom*factor;
+      Object.assign(detail.layer.style,{left:l+'px',top:t+'px',width:(r-l)+'px',height:(b-t)+'px'});
+      const covered=x>=l&&y>=t&&right<=r&&bottom<=b;
+      canvas.style.opacity=covered?'0':'';
+      canvas.style.clipPath=covered?'':'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,'+
+        [ [l,t],[r,t],[r,b],[l,b],[l,t] ].map(([a,b])=>a+'px '+b+'px').join(',')+')';
+      if(covered&&detail.source===detailSource&&detail.density===density&&
+        (l===0||x-l>48)&&(t===0||y-t>48)&&(r>=width||r-right>48)&&(b>=height||b-bottom>48))return;
+    }
     detailTimer=setTimeout(async()=>{
       const layer=document.createElement('canvas');
       const crop={x:Math.max(0,Math.floor((x-160)*ratio)),y:Math.max(0,Math.floor((y-160)*ratio))};
@@ -543,12 +560,13 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         layer.style.cssText='position:absolute;pointer-events:none;max-width:none';
         Object.assign(layer.style,{left:crop.x/ratio+'px',top:crop.y/ratio+'px',
           width:crop.width/ratio+'px',height:crop.height/ratio+'px'});
+        clearDetail();
         canvas.after(layer);
         canvas.style.opacity='0';
-        detail={layer,density,x:crop.x/ratio,y:crop.y/ratio,
+        detail={layer,density,scale,source:detailSource,x:crop.x/ratio,y:crop.y/ratio,
           right:(crop.x+crop.width)/ratio,bottom:(crop.y+crop.height)/ratio};
       }catch(error){console.warn('Could not sharpen map preview',error);}
-    },130);
+    },detail&&detail.source!==detailSource?0:36);
   }
   // Fit and focus clear the title, but dragging can reveal the map underneath it.
   const mapInset=()=>Math.min(overlay.offsetHeight,Math.floor(viewport.clientHeight*.45));
@@ -588,7 +606,8 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     toggle.hidden=!townGround();
     toggle.classList.toggle('active',showRoofs());toggle.setAttribute('aria-pressed',String(showRoofs()));
     const token=++renderToken;
-    clearDetail();detailSource=null;
+    clearTimeout(detailTimer);detailRevision++;
+    if(resetCamera||detailSource?.level!==level)clearDetail();
     // Draw offscreen so rapid selections cannot interleave canvas contexts.
     const floor=d().levels[level];
     root.querySelector('.da-center').classList.toggle('da-night',d().settings.palette==='midnight');
@@ -884,8 +903,8 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     contents:async()=>{history.commit(regenerateContents);await refresh();setStatus('Unlocked room contents regenerated.');},
     artwork:async()=>{history.commit(m=>{m.illustrationRevision++;});await refresh();setStatus('Map details re-inked; room keys and geometry preserved.');},
     'refresh-story':async()=>{history.commit(m=>writeHistory(m));await refresh();setStatus('History updated from the current map.');},
-    'roll-past':async()=>{history.commit(m=>writeHistory(m,'history'));storySection='timeline';await refresh();setStatus('Timeline and adventure rewritten.');},
-    'roll-story':async()=>{storySection='adventure';history.commit(m=>writeHistory(m,true));await refresh();setStatus('Adventure rerolled.');},
+    'roll-past':async()=>{history.commit(m=>writeHistory(m,'history'));storySection='timeline';await refresh();setStatus('Timeline and rumours rewritten.');},
+    'roll-story':async()=>{storySection='rumours';history.commit(m=>writeHistory(m,true));await refresh();setStatus('Rumours rerolled.');},
     save:async()=>{download(new Blob([JSON.stringify(d(),null,2)],{type:'application/json'}),'delve-forge.json');setStatus('Editable dungeon saved.');},
     import:async()=>root.querySelector('.da-file-input').click(),
     'export-foundry':async()=>{
@@ -1125,19 +1144,21 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   });
   let wheelDelta=0,lastWheel=0;
   listen(viewport,'wheel',event=>{
-    event.preventDefault();if(drag?.room||drag?.edit)return;const rect=viewport.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
+    event.preventDefault();if(drag?.room||drag?.edit&&tools.mode!=='items')return;const rect=viewport.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
     const unit=event.deltaMode===1?16:event.deltaMode===2?rect.height:1;
     if((event.ctrlKey||event.shiftKey)&&tools.hasItem){
       if(event.timeStamp-lastWheel>180||Math.sign(wheelDelta)!==Math.sign(event.deltaY))wheelDelta=0;
       lastWheel=event.timeStamp;
-      wheelDelta+=event.deltaY*unit;
-      if((event.deltaMode!==0&&event.deltaY)||Math.abs(wheelDelta)>=20){
-        if(event.ctrlKey)tools.rotateSelected(wheelDelta<0?1:-1);
+      wheelDelta+=(event.deltaY||event.deltaX)*unit;
+      if((event.deltaMode!==0&&wheelDelta)||Math.abs(wheelDelta)>=10){
+        if(drag?.edit)drag.moved=true;
+        if(event.ctrlKey)tools.rotateSelected(wheelDelta<0?1:-1,5);
         else tools.sizeSelected(wheelDelta<0?1:-1);
         wheelDelta=0;
       }
       return;
     }
+    if(drag?.edit)return;
     const delta=Math.max(-300,Math.min(300,event.deltaY*unit));
     scaleMap(Math.exp(-delta*(event.ctrlKey ? .009 : .002)),x,y);
   },{passive:false});
@@ -1313,6 +1334,15 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   for(const event of ['pointerup','pointercancel','lostpointercapture'])listen(viewport,event,finishGesture);
   listen(root,'keydown',event=>{
     if(deletion.open||join.open)return;
+    if(tools.hasItem&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.target.matches('input,textarea,select,[contenteditable]')){
+      const key=event.key.toLowerCase();
+      if(['r','[',']'].includes(key)){
+        event.preventDefault();event.stopPropagation();
+        if(drag?.edit)drag.moved=true;
+        tools.rotateSelected(key==='['||key==='r'&&event.shiftKey?-1:1,key==='r'?90:5);
+        return;
+      }
+    }
     if((drag?.room||drag?.edit)&&event.key!=='Escape')return;
     if(event.key==='Escape'){
       if(drag){tools.finish();pointers.clear();clearDrop();drag=null;viewport.classList.remove('dragging');setStatus('Move cancelled.');return;}

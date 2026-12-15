@@ -46,6 +46,11 @@ export function validateDungeon(dungeon) {
         if((a.width!==undefined||a.depth!==undefined)&&(!validSize(a.width)||!validSize(a.depth))){
           errors.push('Invalid item size.');continue;
         }
+        if(a.freeform===true){
+          if(![a.x,a.y,a.rotation].every(Number.isFinite)||a.x<0||a.y<0||a.x>=level.width||a.y>=level.height)
+            errors.push('Manual item outside the map.');
+          continue;
+        }
         for(const p of footprint(a)){
           const id=key(...p),others=furniture.get(id)??[];
           if(!set.has(id)||reserved.has(id)||others.some(b=>overlaps(a,b)))errors.push('Invalid furnishing footprint in room '+r.number+'.');
@@ -118,7 +123,7 @@ export function importDungeon(text) {
   for(const l of d.levels)if(l.rift&&(![0,1].includes(l.rift.axis)||!Number.isInteger(l.rift.at)||l.rift.at<5||l.rift.at>=(l.rift.axis?l.height:l.width)-5))fail();
   for(const [i,l] of d.levels.entries())if(l.index!==i||!Number.isInteger(l.width)||!Number.isInteger(l.height)||l.width<1||l.height<1||l.width>300||l.height>300)fail();
   for(const r of d.rooms){
-    if(typeof r.id!=='string'||!d.levels[r.level]||!Number.isInteger(r.number)||!point([r.cx,r.cy])||!Array.isArray(r.cells)||r.cells.length>(r.shape==='joined'||d.levels[r.level].drum?600:200)||!r.cells.every(point)||!Array.isArray(r.assets)||r.assets.length>(r.shape==='joined'?300:50))fail();
+    if(typeof r.id!=='string'||!d.levels[r.level]||!Number.isInteger(r.number)||!point([r.cx,r.cy])||!Array.isArray(r.cells)||r.cells.length>(r.shape==='joined'||d.levels[r.level].partitioned||d.levels[r.level].drum?600:200)||!r.cells.every(point)||!Array.isArray(r.assets)||r.assets.length>(r.shape==='joined'?300:50))fail();
     for(const prop of ['name','description','purpose','zone','discovery'])if(typeof r[prop]!=='string'||r[prop].length>20000)fail();
     if(r.anchors!==undefined&&(!Array.isArray(r.anchors)||r.anchors.length>150||!r.anchors.every(point)))fail();
     if(r.extraFeatures!==undefined&&(!Array.isArray(r.extraFeatures)||r.extraFeatures.length>150||

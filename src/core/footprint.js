@@ -4,7 +4,9 @@ export function dimensions(a){
 }
 export function bounds(a){
   const [w,h]=dimensions(a);
-  const [width,height]=a.rotation%180?[h,w]:[w,h];
+  const angle=a.rotation*Math.PI/180;
+  const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+  const [width,height]=a.freeform&&a.rotation%90?[w*c+h*s,w*s+h*c]:a.rotation%180?[h,w]:[w,h];
   return {x:a.x-width/2,y:a.y-height/2,width,height};
 }
 export function footprint(a){
