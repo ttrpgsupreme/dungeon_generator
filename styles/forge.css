@@ -396,3 +396,20 @@
 .da-app .df-story-list summary{cursor:pointer;color:var(--da-gold);margin-bottom:12px}
 .da-app .da-timeline h3,.da-app .df-story-list h3{font:21px Georgia,serif;margin:6px 0}
 .da-app .da-extra-panel .da-timeline{padding-left:27px;margin-left:max(12px,calc(50% - 460px))}
+
+/* Furnishing browser */
+.da-app .df-objects .df-item-grid:not([hidden]){display:block}
+.da-app .df-item-filters{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.da-app .df-item-filters select,.da-app .df-prop-card select{min-width:0;flex:1 1 44%;width:100%;padding:6px;font-size:12px}
+.da-app .df-branch{border:0;border-top:1px solid #ffffff18;padding:0;margin:0}
+.da-app .df-branch>summary{cursor:pointer;color:#e1c18d;padding:9px 4px;font-size:14px;font-weight:600}
+.da-app .df-children .df-branch>summary{color:#c7c1b7;font-weight:400;padding:7px 10px;font-size:13px}
+.da-app .df-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:10px}
+.da-app .df-prop-card{position:relative;min-width:0}
+.da-app .df-objects .df-item-grid .df-star{position:absolute;top:4px;right:4px;background:#232020e8;color:#efc27b;font:17px/1 system-ui;width:24px;height:24px;padding:0;min-height:0}
+.da-app .df-object-list canvas{width:32px;height:32px;float:left;margin:1px 8px 0 0;background:#e7d8b9;border-radius:4px}
+.da-app .df-object-list button{overflow-wrap:anywhere}
+.da-app .df-object-list button:after{content:"";display:block;clear:both}
+.da-app .df-item-preview{will-change:transform;display:block;max-height:none}
+.da-app .df-objects [hidden]{display:none!important}
+.da-app .df-edit-group{width:100%;min-width:0;padding:7px}

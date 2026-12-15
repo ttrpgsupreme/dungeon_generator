@@ -1,12 +1,14 @@
+import {paintedDoors,paintedDoor} from './finishes.js';
+import {drawOak} from './oak.js';
 import {details} from './details-icons.js';
 import {illustrated,paints,wash} from './illustrated.js';
 export const SETS={
-  illustrated:'Illustrated',
+  illustrated:'Illustrated',oak:'Painted oak',
   atlas:'Cartographer',keep:'Ironhold',chapel:'Cathedral',grove:'Wildwood',
   tomb:'Catacombs',arcane:'Astral',plain:'Minimal',original:'Original ink'
 };
-export const DOORS={classic:'Outline',oak:'Planked oak',iron:'Ironbound',twin:'Double door',rune:'Wardstone',plan:'Swing arc'};
-export const defaultDoor={illustrated:'oak',atlas:'classic',keep:'iron',chapel:'twin',grove:'oak',tomb:'iron',arcane:'rune',plain:'plan',original:'classic'};
+export const DOORS={...paintedDoors,classic:'Outline',oak:'Planked oak',iron:'Ironbound',twin:'Double door',rune:'Wardstone',plan:'Swing arc'};
+export const defaultDoor={oak:'batten',illustrated:'oak',atlas:'classic',keep:'iron',chapel:'twin',grove:'oak',tomb:'iron',arcane:'rune',plain:'plan',original:'classic'};
 export function setFor(settings){
   return Object.hasOwn(SETS,settings.iconSet)?settings.iconSet:'atlas';
 }
@@ -17,6 +19,7 @@ export function doorFor(settings){
 // Dimensions are in a 32-unit square. Use strong exterior strokes and lighter
 // incisions so the silhouette survives a small grid and high-resolution export.
 export function symbol(ctx,type,set,p,variant=0,context){
+  if(set==='oak'){if(drawOak(ctx,type,variant))return;set='illustrated'}
   ctx.save();ctx.scale(1/32,1/32);
   const paint=set==='illustrated'?paints(type,p,variant%3,context):null;
   const ink=p.ink,base=paint?.base??p.floor,shade=paint?.pigment('stone')??p.faint;
@@ -232,6 +235,7 @@ export function symbol(ctx,type,set,p,variant=0,context){
 // The threshold stays centred on the native wall, regardless of artwork.
 export function threshold(ctx,style,p,length=1){
   ctx.save();ctx.scale(1/32,1/32);
+  if(paintedDoor(ctx,style,p,length)){ctx.restore();return;}
   if(length>1){
     const half=16*length,w=half-3;
     ctx.fillStyle=p.floor;ctx.fillRect(-half,-8,2*half,16);

@@ -1,9 +1,11 @@
+import {landmarks} from '../content/settlement.js';
+import {drawCentre} from './village-centre.js';
 import {rng} from '../core/random.js';
 import {bounds} from '../core/footprint.js';
 
 const tau=Math.PI*2;
 const courts=['Market Green','Inner Bailey','Muster Yard','Caravan Yard'];
-export const isCourt=r=>courts.includes(r.purpose)||r.structure==='coachYard';
+export const isCourt=r=>!!landmarks[r.purpose]||courts.includes(r.purpose)||r.structure==='coachYard';
 
 // Work in local squares. Preserve the street centre lines, the key and any
 // furniture added in the editor when finding space for freestanding stalls.
@@ -87,6 +89,11 @@ export function drawCourt(ctx,d,r,p){
       ctx.strokeStyle=mono?p.ink:'#65713e';ctx.globalAlpha=.55;
       for(let j=-1;j<=1;j++){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+j*.13,y-.11-rand()*.15);ctx.stroke();}
     }
+  }
+  if(landmarks[r.purpose]){
+    ctx.globalAlpha=1;
+    drawCentre(ctx,landmarks[r.purpose].kind,Math.min(w,h),p,mono,rand);
+    ctx.restore();return;
   }
   // Salvaged cobbles follow arcs, thinning into bare earth near the verge.
   if(r.structure==='coachYard'){

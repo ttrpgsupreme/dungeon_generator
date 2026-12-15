@@ -4,7 +4,7 @@ import {route} from './geometry.js';
 import {rng,key} from './random.js';
 import {formFor} from '../content/forms.js';
 import {THEMES} from '../content/themes.js';
-import {plots,specialties,hallmarks,outdoors,scaleOf} from '../content/settlement.js';
+import {chooseCentre,landmarks,plots,specialties,hallmarks,outdoors,scaleOf} from '../content/settlement.js';
 
 const prefixes={humans:'Hart Wren Black Gold Hartwell High West Grey Alder Fair Red Beck',mixed:'Ash Brook Fen Green Oak Mill Thorn Silver Haven Bright',dwarves:'Iron Copper Deep Ember Stone Flint Anvil Brass Coal Rune',elves:'Moon Alder Willow Mist Star Dawn Laurel Elm Silver Birch',halflings:'Apple Berry Honey Clover Barley Little Butter Wheat Bramble Pie',goblins:'Scrap Rust Grub Moss Tangle Tooth Soot Bent Rag Tin'};
 export const firstNames={humans:'Ada Bram Clara Ellis Rowan Beatrice Hugh Kit Mabel Cedric Rhea Simon Elin Gareth Willa Nell Hester Tomas Joan Otto Silas Edric Vera Niles Freya Alden Agnes Giles Abel Edith Will Gwen',mixed:'Mara Jory Orin Maud Elis Len Robin Ivo',dwarves:'Dagna Brokk Hild Korr Thora Durn Gilda Bram',elves:'Eryn Thalin Liora Ael Sila Aeris Ilyen Fael',halflings:'Pip Tansy Bess Merrin Milo Poppy Ned Rosie',goblins:'Snik Rattle Puck Zip Bogg Nib Squint Kett'};
@@ -163,7 +163,7 @@ export function assignTown(d){
     r.templateIndex=roomIndex('settlement',name);
     if(outdoors.has(name))r.structure='court';
   }
-  place(gate,'Road Lodge');place(market,'Market Green');
+  place(gate,'Road Lodge');place(market,chooseCentre(s,rng(d.seed+'/town-centre')));
   const crops={forest:'Orchard',fields:'Cropland',mountains:'Cropland',caves:'Mushroom Beds'};
   const pen=s.landscape==='mountains'?'Goat Terrace':'Stock Pen';
   const essentials=['Coaching Inn',crops[s.landscape],pen,specialties[s.trade][0],hallmarks[s.people],'Cottage','Farmhouse',...specialties[s.trade],'Bakehouse','Trading Post','Wayside Shrine','Smithy','Granary','Meeting Hall','Brewhouse','Weaver','Apothecary','Pottery','Livery Stable'];
@@ -196,7 +196,7 @@ export function assignTown(d){
   for(const r of [market,gate,inn,farm,artisan,...d.rooms]){
     if(!r||r.site||names.has(r.ward))continue;
     const use=templates[r.templateIndex][0];
-    const title=r===market?'Market Square':r===gate?'Westgate':r===farm?'The Holdings':
+    const title=r===market?(use==='Market Green'?'Market Square':use):r===gate?'Westgate':r===farm?'The Holdings':
       r===artisan?'Artisans Row':r===inn?'Coach Lane':use==='Cottage'?'Hearth Row':use+' Ward';
     let name=title;
     while(used.has(name))name=rand.pick(prefixes[s.people].split(' '))+rand.pick([' Walk',' Close',' Row',' Lane',' Hill',' End']);
@@ -224,8 +224,13 @@ export function describePlot(d,r){
   if(outdoors.has(r.purpose)){
     if(r.purpose!=='Caravan Yard')r.assets=[];
     r.description=scene;
-    r.discovery=r.discovery||'A second set of tracks leads back toward the market.';
+    r.discovery=r.discovery||'A second set of tracks leads back toward the centre of town.';
     r.feature={name:'Tally board',action:'Check the daily tally',effect:'The last entry records a delivery without a market stamp.'};
+    const landmark=landmarks[r.purpose];
+    if(landmark){
+      r.discovery=landmark.clue;
+      r.feature={name:r.purpose,action:landmark.action,effect:landmark.effect};
+    }
     if(['Stock Pen','Goat Terrace'].includes(r.purpose)){
       const local={caves:['goats','pigs'],mountains:['goats','sheep'],forest:['pigs','sheep','horses']};
       r.herd=s.livestock??(r.purpose==='Goat Terrace'?'goats':rand.pick(local[s.landscape]??['sheep','cattle','horses','pigs']));

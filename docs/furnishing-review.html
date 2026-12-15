@@ -1,0 +1,90 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Delve Forge · Furnishing study</title>
+<style>
+body{color:#eae0ce;background:#212023;margin:4vw auto;padding:0 4vw;max-width:1200px;font:16px/1.5 system-ui}
+h1,h2{font:36px Georgia;color:#ebc58c;margin-top:1.4em}h2{font-size:26px}a{color:#eec78b}
+figure{margin:0}img,canvas{display:block;width:100%;border-radius:5px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+figcaption,p{color:#c8bfaf;margin:10px 0}#pairs canvas{cursor:zoom-in}img{height:260px;object-fit:contain;background:#171619}
+button,select{background:#342e29;color:#ffdaa4;border:1px solid #866e49;border-radius:4px;padding:9px;font:inherit}
+</style>
+<h1>Delve Forge · Furnishing study</h1>
+<a href="building-study.html">Character scale and village finishes</a> &nbsp; / &nbsp; <a href="#compare">Compare artwork</a> &nbsp; / &nbsp; <a href="#rooms">See furnished rooms</a> &nbsp; / &nbsp; <a href="./room-gallery.html">Layout gallery</a>
+<h2>Reference board · 2-Minute Tabletop</h2>
+<p>Three examples supplied for design review. The original files stay in the local review workspace. Click an image to inspect the composition.</p>
+<section>
+<figure><a href="../tmp/reference0.webp"><img src="../tmp/reference0.webp" alt="Cellar with barrels along the wall"></a><figcaption>Cellar · keep the middle open. Put the broad sides of casks against the wall and gather supplies around the work surface.</figcaption></figure>
+<figure><a href="../tmp/reference1.webp"><img src="../tmp/reference1.webp" alt="Overhead furniture and clutter sheet"></a><figcaption>Furniture · use broad shapes first. A single iron hoop or a pillow seam can carry more information than several fine lines.</figcaption></figure>
+<figure><a href="../tmp/reference2.webp"><img src="../tmp/reference2.webp" alt="Cabinets, chairs and assembled shrine"></a><figcaption>Interiors · a sliver of front edge shows where a cupboard opens. Leave the upper plane clear for smaller items.</figcaption></figure>
+</section>
+<p>Further study · <a href="https://2minutetabletop.com/typical-tavern-map-assets/">Typical Tavern</a> · <a href="https://2minutetabletop.com/dungeondraft/">Dungeondraft catalogue</a> · <a href="https://2minutetabletop.com/broken-furniture-map-assets/">Broken Furniture</a> · <a href="https://2minutetabletop.com/product/dwarven-burrow-pack/">Dwarven Burrow</a> · <a href="https://2minutetabletop.com/village-map-interiors-pandalf31/">Loutouse Village by Pandalf31</a> · <a href="https://2minutetabletop.com/product/metalsmiths-workshop-pack/">Metalsmith’s Workshop</a></p>
+<details><summary>Published previews · internet required</summary><section><a href="https://2minutetabletop.com/typical-tavern-map-assets/"><img loading="lazy" referrerpolicy="no-referrer" src="https://i0.wp.com/2minutetabletop.com/wp-content/uploads/2025/04/Typical-Tavern-floor-1-Asset-Preview.jpg?w=540" alt="Typical Tavern · 2-Minute Tabletop"></a><a href="https://2minutetabletop.com/broken-furniture-map-assets/"><img loading="lazy" referrerpolicy="no-referrer" src="https://i0.wp.com/2minutetabletop.com/wp-content/uploads/2025/07/Broken-Furniture-Assets-Preview-1.jpg?w=540" alt="Broken Furniture · 2-Minute Tabletop"></a><a href="https://2minutetabletop.com/village-map-interiors-pandalf31/"><img loading="lazy" referrerpolicy="no-referrer" src="https://i0.wp.com/2minutetabletop.com/wp-content/uploads/2025/10/Loutouse-Village-41x30-Preview.jpg?w=540" alt="Loutouse · 2-Minute Tabletop"></a></section></details>
+<h2 id="rooms">In the room</h2>
+<select aria-label="Room sample" id="samples"></select>
+<p>Identical seed, geometry, lighting and placement. Painted oak uses existing floor reservations and keeps loaded surfaces large enough for their contents.</p>
+<section><figure>Illustrated<canvas id="old"></canvas></figure><figure>Painted oak<canvas id="oak"></canvas></figure></section>
+<h2 id="compare">Painted oak catalogue</h2>
+<p>Left to right in each pair &nbsp; · &nbsp; Illustrated and Painted oak. One grid square measures five feet. Both drawings use the same intended physical dimensions here to isolate the artwork. The rooms above show actual in-map sizing. Click a pair to enlarge it.</p>
+<select id="family" aria-label="Item family"><option value="">First 30 studies</option><option value="all">All 196 items</option></select> <select id="construction" aria-label="Construction"><option>Standard</option><option>Alternative</option><option>Damaged or changed contents</option></select>
+<section id="pairs" style="margin-top:18px"></section>
+<h2>Painting guide</h2>
+<p>Look straight down. Reserve the lower lip for a latch, a rail or the edge of a cushion. Start with a recognizable outer contour at 28 pixels per square. At 64 pixels, separate planks, folds, hoops and joints. At 120 pixels, add short grain marks and highlights. Keep central working surfaces quiet.</p>
+<p>On a 50-unit short edge, use 1.6–2.4 units of plum ink (#271d24) around the silhouette and 0.7–1.1 within. Warm oak (#ad704a), iron (#65717b), linen (#f4deb3), wine (#96403c) and verdigris (#437172) separate materials. Light comes from upper left in object space. Use a translucent contact shadow offset 1.3 right and 2.1 down. Leave 2–4 units of transparent margin. Rotate about the centre.</p>
+<p>All 196 Painted oak items are original Canvas drawings. The references above are for visual comparison only and are excluded from the application. <a href="../tests/item-performance.html">Run the interaction benchmark</a></p>
+<script>
+for(const img of document.querySelectorAll('img[src^="../tmp/"]')){
+  const fallback=()=>{img.parentElement.hidden=true;document.querySelector('details').open=true};
+  img.onerror=fallback;if(img.complete&&!img.naturalWidth)fallback();
+}
+</script>
+<script type="module">
+import {generateDungeon} from '../src/core/generator.js';
+import {renderMap} from '../src/illustration/renderer.js';
+import {symbol} from '../src/illustration/symbols.js';
+import {studies,variants,libraryItems} from '../src/content/furniture-library.js';
+import {itemName} from '../src/content/item-names.js';
+import {PALETTES} from '../src/content/themes.js';
+const $=id=>document.getElementById(id);
+for(const category of new Set(libraryItems.map(o=>o.category)))$('family').add(new Option(category,category));
+$('family').onchange=compare;
+function compare(){
+  $('pairs').replaceChildren();
+  const category=$('family').value;
+  for(const {type,category:family,feet:[w,h]} of libraryItems){
+    if(!category&&!studies[type]||category&&category!=='all'&&category!==family)continue;
+    const fig=document.createElement('figure'),tile=document.createElement('canvas'),label=document.createElement('figcaption');
+    tile.width=800;tile.height=360;
+    tile.onclick=()=>{tile.style.width=tile.style.width?'':'min(800px,88vw)';fig.style.gridColumn=tile.style.width?'1 / -1':''};
+    const v=variants[type]?$('construction').selectedIndex:0;
+    const c=tile.getContext('2d');c.fillStyle='#e4cfa6';c.fillRect(0,0,800,360);
+    c.fillStyle='#49352233';
+    for(let i=0;i<=800;i+=200)c.fillRect(i,0,2,360);
+    for(let i=80;i<=360;i+=200)c.fillRect(0,i,800,2);
+    c.fillStyle='#37293277';c.fillRect(398,0,4,360);
+    for(const [i,set] of ['illustrated','oak'].entries()){
+      c.save();c.translate(200+i*400,180);c.scale(w*40,h*40);
+      symbol(c,type,set,PALETTES.parchment,i?v:0,{theme:'inn'});c.restore();
+    }
+    label.textContent=[itemName(type),w+' × '+h+' ft',variants[type]?.[v]].filter(Boolean).join(' · ');
+    fig.append(tile,label);$('pairs').append(fig);
+  }
+}
+$('construction').onchange=compare;compare();
+const samples=[];
+for(const theme of ['inn','foundry','palace']){
+  const d=generateDungeon({seed:'Paint',theme,rooms:8,levels:1,palette:'parchment',iconSet:'illustrated'});
+  for(const r of d.rooms.filter(r=>r.level===0&&r.assets.some(a=>studies[a.type]))){
+    $('samples').add(new Option(theme+' · '+r.purpose+' '+r.number,samples.length));samples.push([d,r]);
+  }
+}
+async function rooms(){
+  const [d,r]=samples[$('samples').value],cell=44;
+  const crop={x:(r.x+1)*cell,y:(r.y+1)*cell,width:(r.w+2)*cell,height:(r.h+2)*cell};
+  $('samples').disabled=true;
+  try{
+    for(const iconSet of ['illustrated','oak'])await renderMap($(iconSet==='oak'?'oak':'old'),{...d,settings:{...d.settings,iconSet}},0,{cell,gm:false,crop});
+  }finally{$('samples').disabled=false}
+}
+$('samples').selectedIndex=Math.max(0,samples.findIndex(([,r])=>r.purpose==='Common Room'));
+$('samples').onchange=rooms;rooms();
+</script>
+

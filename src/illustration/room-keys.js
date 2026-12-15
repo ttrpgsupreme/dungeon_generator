@@ -1,3 +1,4 @@
+import {landmarks} from '../content/settlement.js';
 import {stairPlan} from '../core/stairs.js';
 import {key} from '../core/random.js';
 import {curiositySite} from './curiosity-site.js';
@@ -31,6 +32,8 @@ export function roomKeys(dungeon,level,lights){
     for(const s of stairs.get(room.id)??[])for(const [i,j] of s.cells)blocked.push([i+.5,j+.5,.6]);
     const curiosity=curiositySite(dungeon,room,lights);
     if(curiosity)blocked.push([curiosity.x,curiosity.y,curiosity.radius]);
+    const landmark=landmarks[room.purpose];
+    if(landmark)blocked.push([room.cx+.5,room.cy+.5,Math.min(3.35,room.w*.3,room.h*.3)]);
     const space=(u,v)=>{
       let radius=1.8;
       for(const [a,b,r] of blocked)radius=Math.min(radius,Math.hypot(u-a,v-b)-r);
@@ -39,7 +42,7 @@ export function roomKeys(dungeon,level,lights){
       }
       return radius;
     };
-    if(stair||curiosity){
+    if(stair||curiosity||landmark){
       let best=-Infinity,location;
       for(const [i,j] of room.cells){
         const u=i+.5,v=j+.5;

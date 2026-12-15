@@ -1,3 +1,4 @@
+import {fitOak,oakDimensions,variantFor} from '../content/furniture-library.js';
 import {symbol} from './symbols.js';
 import {dimensions,footprint} from '../core/footprint.js';
 import {objects} from '../content/composition.js';
@@ -52,7 +53,7 @@ export function surface(ctx,o,set,p){
     ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rotation*Math.PI/180);
     for(const child of o.top){
       ctx.save();ctx.translate(child.u,child.v);ctx.rotate(child.rotation*Math.PI/180);
-      ctx.scale(child.size,child.size);
+      if(set==='oak')fitOak(ctx,child.type,child.size);else ctx.scale(child.size,child.size);
       symbol(ctx,child.type,set==='original'?'atlas':set,p,child.variant);
       ctx.restore();
     }
@@ -66,7 +67,7 @@ export function surface(ctx,o,set,p){
     if(!type||!objects.get(o.type).surface.includes(type))continue;
     ctx.save();
     ctx.translate(w*.19*(art.side===1?1:-1)*(i?-1:1),0);ctx.rotate(.13*(art.side===1?1:-1));
-    ctx.scale(size,size);
+    if(set==='oak')fitOak(ctx,type,size);else ctx.scale(size,size);
     symbol(ctx,type,set==='original'?'atlas':set,p,art.variant??0);
     ctx.restore();
   }
@@ -99,8 +100,9 @@ export function drawDesign(canvas,r,solution,space,debug={},palette='parchment',
   for(const o of solution.assets){
     ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rotation*Math.PI/180);
     if(o.tucked)ctx.translate(0,.18);
-    const [w,h]=dimensions(o);ctx.scale(w*.9,h*.9);
-    symbol(ctx,o.type,set,p,o.variant??0,{purpose:r.purpose,rotation:o.rotation,aspect:w/h});
+    const [w,h]=dimensions(o);
+    if(set==='oak'&&!o.width)ctx.scale(...oakDimensions(o));else ctx.scale(w*.9,h*.9);
+    symbol(ctx,o.type,set,p,set==='oak'?variantFor(o,r,{}):o.variant??0,{purpose:r.purpose,rotation:o.rotation,aspect:w/h});
     ctx.restore();surface(ctx,o,set,p);
     if(debug.footprints)for(const [i,j] of footprint(o)){
       ctx.strokeStyle='#b64d2d';ctx.lineWidth=.045;ctx.strokeRect(i+.05,j+.05,.9,.9);

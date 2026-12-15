@@ -4,7 +4,7 @@ import {generateDungeon} from '../src/core/generator.js';
 import {pitches} from '../src/illustration/courts.js';
 
 test('market pitches are stable and leave street centres and neighbouring stalls clear',()=>{
-  const d=generateDungeon({theme:'settlement',levels:1,rooms:18,seed:'reed',condition:'maintained'});
+  const d=generateDungeon({theme:'settlement',levels:1,rooms:18,seed:'reed',townCenter:'market',condition:'maintained'});
   const r=d.rooms.find(room=>room.purpose==='Market Green');
   const plan=pitches(d,r);
   assert.ok(plan.length>=3);

@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><title>Item drag benchmark</title>
+<link rel="stylesheet" href="../styles/architect.css"><link rel="stylesheet" href="../styles/forge.css">
+<style>body{background:#222;color:white}#fixture{width:1400px;height:850px}pre{height:6em}</style>
+<pre></pre><main id="fixture"></main><script type="module">
+import {mountEditor} from '../src/ui/editor.js';
+import {generateDungeon} from '../src/core/generator.js';
+const root=document.querySelector('main'),out=document.querySelector('pre');
+const frame=()=>new Promise(requestAnimationFrame);
+async function settled(){await frame();do{await frame()}while(root.classList.contains('da-busy'));await frame()}
+const query=s=>root.querySelector(s);
+function stats(values){values.sort((a,b)=>a-b);return [0.5,.95].map(p=>values[Math.floor(values.length*p)].toFixed(2)).join('/')}
+out.textContent=navigator.hardwareConcurrency+' logical processors, DPR '+devicePixelRatio+' | median/p95 ms\n';
+try{
+for(const rooms of [8,72]){
+ const d=generateDungeon({seed:'Paint',theme:'inn',rooms,levels:1,palette:'parchment',iconSet:new URLSearchParams(location.search).get('style')==='oak'?'oak':'illustrated'});
+ const editor=await mountEditor(root,{initialModel:d,storageKey:'df-perf-'+rooms});await settled();
+ for(const selector of ['button[data-work="edit"]','[data-action="items"]','[data-action="fit"]']){query(selector).click();await settled()}
+ const surface=query('.da-map-viewport'),rect=query('.da-map').getBoundingClientRect(),unit=rect.width/(d.levels[0].width+4);
+ const item=d.rooms.flatMap(r=>r.assets).find(a=>!a.top&&a.span===2);
+ const send=(type,i)=>surface.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:7,clientX:rect.left+(item.x+2)*unit+i,clientY:rect.top+(item.y+2)*unit}));
+ send('pointerdown',0);
+ const gaps=[],times=[],latencies=[];let last=performance.now(),visible=0;
+ for(let i=0;i<72;i++){
+   await frame();const t=performance.now();
+   if(i>=12)gaps.push(t-last);last=t;
+   for(let j=0;j<8;j++)send('pointermove',12+Math.sin((i+j/8)/7)*5);
+   if(i%6===0)surface.dispatchEvent(new WheelEvent('wheel',{ctrlKey:true,deltaY:-100,cancelable:true,bubbles:true}));
+   if(i>=12){
+     times.push(performance.now()-t);
+     requestAnimationFrame(()=>{latencies.push(performance.now()-t);if(query('.df-item-preview')?.getBoundingClientRect().width)visible++});
+   }
+ }
+ await frame();out.textContent+=rooms+' rooms '+d.rooms.reduce((n,r)=>n+r.assets.length,0)+' props | frame '+stats(gaps)+' | dispatch '+stats(times)+' | next frame '+stats(latencies)+' | preview '+visible+'/60\n';
+ surface.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));editor.dispose();root.replaceChildren();
+}
+document.title='Done';out.textContent+='Complete';
+}catch(e){out.textContent+=e.stack}
+</script>

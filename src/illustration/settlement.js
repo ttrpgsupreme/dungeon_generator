@@ -1,3 +1,4 @@
+import {landmarks} from '../content/settlement.js';
 import {field} from './field.js';
 import {rng} from '../core/random.js';
 import {outdoors} from '../content/settlement.js';
@@ -60,7 +61,7 @@ export function drawPlots(ctx,d,p){
     const rand=rng(d.seed+'/produce/'+r.id),w=r.w/2-.26,h=r.h/2-.26;
     ctx.save();ctx.translate(r.cx+.5,r.cy+.5);
     ctx.globalAlpha=.92;ctx.lineWidth=.075;ctx.strokeStyle=p.ink;ctx.lineCap='round';
-    if(r.purpose==='Market Green'||r.purpose==='Caravan Yard'){ctx.restore();continue;}
+    if(landmarks[r.purpose]||r.purpose==='Market Green'||r.purpose==='Caravan Yard'){ctx.restore();continue;}
     if(r.herd){
       for(let i=0;i<4;i++){
         ctx.save();ctx.rotate(i*Math.PI/2);

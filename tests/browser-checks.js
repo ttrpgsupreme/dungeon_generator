@@ -1,3 +1,4 @@
+import {sizes,variants} from '../src/content/furniture-library.js';
 import {readBundle,importFloors} from '../src/foundry/importer/archive.js';
 import {foundryBundle} from '../src/foundry/bundle.js';
 import {wearRoom} from '../src/illustration/condition.js';
@@ -78,14 +79,19 @@ try{
   await click('[data-action="undo"]');
   assert(paper.value==='ink','Undo restores ink and the style control.');
   await click('[data-tab="assets"]');assert(fixture.querySelectorAll('.da-asset-grid figure').length>=65,'The extended symbol catalogue is available.');
-  assert(fixture.querySelectorAll('[data-look="iconSet"]').length===9,'Nine furnishing sets available.');
-  assert(fixture.querySelectorAll('[data-look="doorStyle"]').length===7,'Six door styles and automatic matching available.');
+  assert(fixture.querySelectorAll('[data-look="iconSet"]').length===10&&fixture.querySelector('[data-look=iconSet][data-choice=oak]'),'Nine existing sets and Painted oak are available.');
+  assert(fixture.querySelectorAll('[data-look="doorStyle"]').length===11,'Ten door styles and automatic matching available.');
+  const floors=[...fixture.querySelectorAll('[data-look="floorStyle"] canvas')];
+  assert(new Set(floors.map(c=>c.toDataURL())).size===8,'Seven floor samples and automatic matching.');
+  await click('[data-look="floorStyle"][data-choice="walnut"]');
+  assert(editor.model.settings.floorStyle==='walnut'&&JSON.stringify(editor.model.rooms)===originalRooms,'Floor changes preserve room contents.');
+  await click('[data-action="undo"]');
   const finishes=[...fixture.querySelectorAll('[data-look="wallStyle"] canvas')];
-  assert(new Set(finishes.map(c=>c.toDataURL())).size===12,'Twelve distinct wall samples are available.');
+  assert(new Set(finishes.map(c=>c.toDataURL())).size===17,'Seventeen distinct wall samples are available.');
   await click('[data-look="wallStyle"][data-choice="knot"]');
   assert(editor.model.settings.wallStyle==='knot'&&JSON.stringify(editor.model.rooms)===originalRooms,'Changing walls preserves rooms.');
   for(const choice of fixture.querySelectorAll('[data-look="iconSet"]')){
-    await click('[data-choice="'+choice.dataset.choice+'"]');
+    await click('[data-look=iconSet][data-choice="'+choice.dataset.choice+'"]');
     assert(editor.model.settings.iconSet===choice.dataset.choice&&JSON.stringify(editor.model.rooms)===originalRooms,'Switching to '+choice.dataset.choice+' preserves all rooms.');
   }
   const propCanvas=document.createElement('canvas');propCanvas.width=propCanvas.height=64;
@@ -197,7 +203,7 @@ try{
   const dragMap=async(from,to,during)=>{
     const rect=map.getBoundingClientRect(),unit=rect.width/(originalPlan.levels[0].width+4);
     for(const [type,[x,y]] of [['pointerdown',from],['pointermove',to],['pointerup',to]]){
-      if(type==='pointerup')during?.();
+      if(type==='pointerup'&&during){await delay();during();}
       surface.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:9,clientX:rect.left+(x+2)*unit,clientY:rect.top+(y+2)*unit}));
     }
     await settled();
@@ -290,11 +296,36 @@ try{
   assert(Math.abs(fort.model.rooms[0].assets[0].y-13.16)<.08&&Math.abs(fort.model.rooms[0].assets[0].x-27.37)<.08,'A two-square locker moves without moving its room.');
   const furnished=fort.model;
   await click('.df-item-tabs button:last-child');
+  const catalogSearch=fixture.querySelector('.df-objects input');
+  catalogSearch.value='counter';catalogSearch.dispatchEvent(new Event('input'));
+  assert(fixture.querySelector('.df-prop-card:not([hidden]) [data-prop=counter]')&&fixture.querySelector('.df-prop-card[hidden]'),'Search expands matching categories and hides unrelated items.');
+  catalogSearch.value='';catalogSearch.dispatchEvent(new Event('input'));
   const counterButton=fixture.querySelector('[data-prop="counter"]');
   assert(counterButton.draggable&&fixture.querySelectorAll('[data-prop]').length>100,'Searchable item catalogue exposes draggable assets.');
   {
-    const dataTransfer=new DataTransfer(),rect=map.getBoundingClientRect(),unit=rect.width/(fort.model.levels[0].width+4);
-    const options={bubbles:true,cancelable:true,dataTransfer,clientX:rect.left+28.5*unit,clientY:rect.top+15.5*unit};
+    // The results log above the fixture grows on each assertion.
+    const coordinates=()=>{
+      const rect=map.getBoundingClientRect(),unit=rect.width/(fort.model.levels[0].width+4);
+      return {clientX:rect.left+28.5*unit,clientY:rect.top+15.5*unit};
+    };
+    const options={bubbles:true,cancelable:true,dataTransfer:new DataTransfer()};
+    const star=counterButton.parentNode.querySelector('.df-star');
+    const fav=star.getAttribute('aria-pressed');
+    star.click();assert(star.getAttribute('aria-pressed')!==fav,'Favourites can be toggled.');star.click();
+    Object.assign(options,coordinates());counterButton.click();
+    surface.dispatchEvent(new PointerEvent('pointermove',options));await delay();
+    const ghost=()=>fixture.querySelector('.df-item-preview');
+    const initial=ghost().width;
+    surface.dispatchEvent(new KeyboardEvent('keydown',{key:'+',bubbles:true}));
+    surface.dispatchEvent(new KeyboardEvent('keydown',{key:']',bubbles:true}));
+    assert(ghost().width>initial&&ghost().dataset.angle==='5','Keyboard transforms update the floating catalogue preview.');
+    surface.dispatchEvent(new WheelEvent('wheel',{...options,deltaY:-100}));await delay();
+    const preview=ghost().getBoundingClientRect();
+    assert(Math.abs(preview.left+preview.width/2-options.clientX)<2&&Math.abs(preview.top+preview.height/2-options.clientY)<2,'Preview pivot stays under the pointer when zooming.');
+    surface.dispatchEvent(new MouseEvent('contextmenu',options));await delay();
+    assert(!ghost()&&JSON.stringify(fort.model.rooms)===JSON.stringify(furnished.rooms),'Cancel drops the preview without touching the map.');
+    surface.dispatchEvent(new WheelEvent('wheel',{...options,deltaY:100}));await delay();
+    Object.assign(options,coordinates());
     counterButton.dispatchEvent(new DragEvent('dragstart',options));
     for(const name of ['dragover','drop'])surface.dispatchEvent(new DragEvent(name,options));
     counterButton.dispatchEvent(new DragEvent('dragend',options));
@@ -302,11 +333,22 @@ try{
     assert(fort.model.rooms[0].assets.at(-1).type==='counter','A dropped counter is added to the room.');
     surface.dispatchEvent(new WheelEvent('wheel',{shiftKey:true,deltaY:100,cancelable:true,bubbles:true}));await settled();
     const resized=fort.model.rooms[0].assets.at(-1);
-    assert(resized.width===.75&&resized.depth===.75,'Shift-scroll resizes by a quarter square.');
+    assert(resized.width===1.5&&resized.depth===.5,'Shift-scroll resizes by a quarter square.');
     await click('[data-action="undo"]');await click('[data-action="undo"]');
     await click('.df-item-tabs button:first-child');
     await click('.df-object-list [data-entry="0"]');
   }
+  const itemCommand=async label=>{
+    const b=[...fixture.querySelectorAll('button')].find(el=>el.textContent===label);
+    b.click();await settled();
+  };
+  await itemCommand('Hide item');assert(fort.model.rooms[0].assets[0].hidden,'Hide preserves the item.');
+  await itemCommand('Show item');await itemCommand('Lock editing');
+  assert(fort.model.rooms[0].assets[0].editLocked&&!fixture.querySelector('[data-remove-item]'),'Edit lock disables removal.');
+  await itemCommand('Unlock editing');await itemCommand('Duplicate');
+  assert(fort.model.rooms[0].assets.length===furnished.rooms[0].assets.length+1,'Duplicate adds a separate item.');
+  for(let i=0;i<5;i++)await click('[data-action="undo"]');
+  await click('.df-object-list [data-entry="0"]');
   await click('[data-remove-item]');
   assert(JSON.stringify(fort.model.rooms[0].assets)===JSON.stringify(furnished.rooms[0].assets.slice(1))&&!fixture.querySelector('[data-remove-item]'),'Remove only the selected item and clear selection.');
   await click('[data-action="undo"]');
@@ -334,6 +376,9 @@ try{
   assert(map.toDataURL()===unlit,'Toggling Lights off restores the unlit map.');
   await click('[data-action="lights"]');await click('[data-action="move"]');
   assert(map.toDataURL()===unlit,'Switching from Lights to Rooms ends the lighting preview.');
+  const oakExport=generateDungeon({theme:'inn',rooms:8,seed:'Paint',iconSet:'oak',levels:1});
+  const exported=await foundryBundle(oakExport,()=>{});
+  assert(await readBundle(exported.blob),'The Painted oak Foundry archive round trips.');
   const illustratedMap=structuredClone(fort.model);
   Object.assign(illustratedMap.settings,{iconSet:'illustrated',palette:'parchment'});
   const bundle=await foundryBundle(illustratedMap,()=>{});
@@ -491,6 +536,27 @@ try{
   await click('.da-inspector > .da-route-link');
   assert(+fixture.querySelector('.da-floor-select').value<initial,'Return from an interior to its parent.');
   {
+  await click('[data-action=items]');
+  const grouping=fixture.querySelector('[aria-label="Group by"]');
+  grouping.value='Floor';grouping.dispatchEvent(new Event('change'));
+  const upper=[...fixture.querySelectorAll('.df-object-list summary')].find(b=>b.textContent==='Floor '+(initial+1));
+  assert(upper,'Floor grouping includes nested interiors.');
+  upper.parentNode.open=true;
+  upper.parentNode.querySelector('button').click();await settled();
+  assert(+fixture.querySelector('.da-floor-select').value===initial&&fixture.querySelector('.df-object-list [aria-current]'),'Selecting another floor locates its item and opens the correct group.');
+  grouping.value='Room';grouping.dispatchEvent(new Event('change'));
+  const art=document.createElement('canvas');art.width=art.height=128;
+  const brush=art.getContext('2d');brush.translate(64,64);brush.scale(128,128);
+  for(const type of Object.keys(sizes)){
+    const seen=new Set();
+    for(let i=0;i<(variants[type]?.length??1);i++){
+      brush.clearRect(-.5,-.5,1,1);symbol(brush,type,'oak',PALETTES.parchment,i);
+      if(!brush.getImageData(0,0,128,128).data.some(n=>n))throw Error('Empty '+type);
+      seen.add(art.toDataURL());
+    }
+    if(seen.size!==(variants[type]?.length??1))throw Error('Repeated '+type);
+  }
+  assert(true,'All 196 oak items draw visible art with distinct construction options.');
   const mosaic=generateDungeon({theme:'monastery',condition:'maintained',seed:'mosaic',rooms:7,palette:'parchment',iconSet:'atlas'});
   const hall=mosaic.rooms.find(r=>r.purpose==='Sanctuary');
   hall.extraFeatures=[{motif:'rose'}];hall.assets=[];

@@ -1,3 +1,4 @@
+import {landmarks} from './settlement.js';
 import {rng} from '../core/random.js';
 import {pasts} from './site-pasts.js';
 
@@ -20,6 +21,7 @@ const furnishings=[
   [/altar|pew|shrine/i,['A folded square of felt marks a favourite place to kneel.','The faint smell of lavender survives in a twist of linen.']]
 ];
 export function quietDetail(d,r){
+  if(landmarks[r.purpose])return;
   const random=rng(d.seed+'/traces/'+r.id+'/'+r.revision);
   if(r.extraFeatures?.length||r.wonder||random()<.18)return;
   const match=furnishings.find(([pattern])=>r.assets.some(a=>pattern.test(a.type)));

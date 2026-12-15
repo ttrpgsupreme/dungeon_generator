@@ -1,3 +1,4 @@
+import {landmarks} from '../content/settlement.js';
 import {siteFor} from '../content/catalog.js';
 import {key,neighbors,rng} from './random.js';
 import {openYard} from './geometry.js';
@@ -79,6 +80,9 @@ import {stairPlan} from './stairs.js';
 export function lightSites(d,level,rooms,cells,floor,walls,presets){
   const stairs=stairPlan(d);
   const landings=new Set(rooms.flatMap(r=>(stairs.get(r.id)??[]).flatMap(s=>s.cells.map(p=>key(...p)))));
+  for(const r of rooms)if(landmarks[r.purpose]){
+    for(const [x,y] of r.cells)if(Math.hypot(x-r.cx,y-r.cy)<4.9)landings.add(key(x,y));
+  }
   const sites=[],near=faces(walls),assets=new Map(),traffic=new Set();
   const tile=p=>key(Math.floor(p.x),Math.floor(p.y));
   for(const r of rooms)for(const a of r.assets)assets.set(tile(a),a);

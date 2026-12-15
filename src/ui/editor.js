@@ -1,3 +1,5 @@
+import {FLOORS,floorFor,floorSample} from '../illustration/finishes.js';
+import {fitOak} from '../content/furniture-library.js';
 import {templeSettings,templeStones,palaceStyles} from '../content/grand-finishes.js';
 import {chroniclePanel} from './chronicle.js';
 import {factionPanel,peopleAt} from './society.js';
@@ -6,7 +8,7 @@ import {townBuildings,selectedBuildings,propertyRooms} from '../core/town-sites.
 import {layoutHint} from '../content/forms.js';
 import {innSettings} from '../core/premises.js';
 import {innCuriosities} from '../content/landmarks.js';
-import {livestock,landscapes,trades,peoples,sizes as townSizes,scaleOf} from '../content/settlement.js';
+import {centres,landmarks,livestock,landscapes,trades,peoples,sizes as townSizes,scaleOf} from '../content/settlement.js';
 const dungeonSizes=[[6,'Small'],[12,'Medium'],[24,'Large'],[48,'Huge']];
 import {channelSite,riverSite,surfaceRiver} from '../core/rift.js';
 import {mapCamera} from './camera.js';
@@ -113,6 +115,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         <label>Livelihood${select('trade',trades,s.trade??'market')}</label>
         <label>Residents${select('people',peoples,s.people??'mixed')}</label>
         <label>Household size${select('familySize',{auto:'Varied',small:'Small',large:'Extended'},s.familySize??'auto')}</label>
+        <label>Village centre${select('townCenter',centres,s.townCenter??'auto')}</label>
         <label>Livestock${select('livestock',livestock,s.livestock??'auto')}</label>
         </details>
         <details><summary>Town buildings <span class="df-count"></span></summary>
@@ -345,6 +348,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       <div class="df-style" hidden><h2>Map finish</h2><div class="df-finishes">${Object.entries(PALETTES).map(([id,p])=>`<button data-finish="${id}" style="--sheet:${p.paper};--border:${p.ink};--tile:${p.floor}"><span></span>${p.name}</button>`).join('')}</div>
       <h3>Illustration</h3>
       <label>Symbol set${select('symbols',SETS,setFor(d().settings))}</label>
+      <label>Floors${select('floors',FLOORS,floorFor(d().settings))}</label>
       <label>Walls${select('walls',WALLS,finishFor(d().settings))}</label>
       <canvas class="df-wall-sample" aria-label="Wall sample" width="540" height="88" style="display:block;width:100%;border-radius:4px;margin:0 0 12px"></canvas>
       <label>Doors${select('doors',{match:'Match set',...DOORS},d().settings.doorStyle??'match')}</label>
@@ -451,6 +455,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     for(const b of preview.querySelectorAll('[data-finish]'))b.setAttribute('aria-pressed',String(b.dataset.finish===d().settings.palette));
     preview.querySelector('[name=symbols]').value=setFor(d().settings);
     const wall=finishFor(d().settings);
+    preview.querySelector('[name=floors]').value=floorFor(d().settings);
     preview.querySelector('[name=walls]').value=wall;
     const matched=wallMaterial(d(),level,architecture(d().settings.theme).wall);
     wallSample(preview.querySelector('.df-wall-sample').getContext('2d'),wall==='match'?matched:wall,PALETTES[d().settings.palette]);
@@ -526,14 +531,15 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   }
   function sharpen({left,top,scale,width,height}){
     const w=viewport.clientWidth,h=viewport.clientHeight;
-    const ratio=Math.min(window.devicePixelRatio||1,4096/(w+320),4096/(h+320),
+    // Keep one wheel step of detail in reserve without enlarging the crop limit.
+    const ratio=Math.min((window.devicePixelRatio||1)*1.25,4095/(w+320),4095/(h+320),
       Math.sqrt(10000000/((w+320)*(h+320))));
     const density=scale*ratio;
     const x=Math.max(0,-left),y=Math.max(0,-top-topInset);
     const right=Math.min(width,w-left),bottom=Math.min(height,h-top-topInset);
     clearTimeout(detailTimer);
     const revision=++detailRevision;
-    if(!detailSource||density<=cell||right<=x||bottom<=y){clearDetail();return;}
+    if(!detailSource||scale*(window.devicePixelRatio||1)<=cell||right<=x||bottom<=y){clearDetail();return;}
     // Hold the previous crop in map coordinates until a fresh one is ready.
     // Only show the low-resolution backing in newly exposed margins.
     if(detail){
@@ -544,7 +550,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       canvas.style.opacity=covered?'0':'';
       canvas.style.clipPath=covered?'':'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,'+
         [ [l,t],[r,t],[r,b],[l,b],[l,t] ].map(([a,b])=>a+'px '+b+'px').join(',')+')';
-      if(covered&&detail.source===detailSource&&detail.density===density&&
+      if(covered&&detail.source===detailSource&&detail.density>=density/1.25&&detail.density<=density*1.35&&
         (l===0||x-l>48)&&(t===0||y-t>48)&&(r>=width||r-right>48)&&(b>=height||b-bottom>48))return;
     }
     detailTimer=setTimeout(async()=>{
@@ -671,10 +677,10 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         return `<button class="da-route-link" data-room="${h(dest.id)}">${label} · ${h(d().levels[dest.level].location?d().levels[dest.level].name:dest.name)}</button>`;
       }).join('')}
       ${designPanel(d(),room)}
-      <details class="da-inventory"><summary>Connect a location</summary>
+      <details class="da-inventory" ${landmarks[room.purpose]?'open':''}><summary>Connect a location</summary>
         <form class="da-location-form">
-          <label>Generator${grouped('generator',THEMES,room.purpose==='Coaching Inn'?'inn':'cellars')}</label>
-          <label>Connection${select('access',passages,room.purpose==='Coaching Inn'?'interior':'down')}</label>
+          <label>Generator${grouped('generator',THEMES,landmarks[room.purpose]?.theme??(room.purpose==='Coaching Inn'?'inn':'cellars'))}</label>
+          <label>Connection${select('access',passages,landmarks[room.purpose]?.access??(room.purpose==='Coaching Inn'?'interior':'down'))}</label>
           <div class="da-passage-preview" hidden><canvas width="144" height="144" aria-hidden="true"></canvas><small></small></div>
           <label>Requested rooms<input type="number" name="count" min="5" max="150" value="8" required></label>
           <small>Creates a linked map from this room. Each generator keeps its minimum size and floors.</small>
@@ -699,6 +705,8 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     await refresh();setStatus('Room rotated 90°.');
   }
   function roomControls(){
+    const connection=sidebar.querySelector('.da-location-form [name=access]');
+    if(connection?.closest('details')?.open)connection.dispatchEvent(new Event('change',{bubbles:true}));
     const design=sidebar.querySelector('.df-design');
     if(design)initDesign(design,d(),d().rooms.find(r=>r.id===selected));
     const form=sidebar.querySelector('.da-remodel');
@@ -787,8 +795,9 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       const catalogue=[...ASSET_IDS,...Object.keys(details)].sort((a,b)=>itemName(a).localeCompare(itemName(b)));
       const choices=(catalog,field,active)=>Object.entries(catalog).map(([id,label])=>
         `<button data-look="${field}" data-choice="${id}" aria-pressed="${id===active}" class="${id===active?'active':''}"><canvas width="320" height="104"></canvas><span>${label}</span></button>`).join('');
-      panel.innerHTML=`<div class="da-panel-heading"><h2>Symbols, walls & doors</h2><p>Choose a set to apply it to every floor. Room positions and contents stay in place.</p></div>
+      panel.innerHTML=`<div class="da-panel-heading"><h2>Furniture, floors, walls & doors</h2><p>Match lets village buildings use their own materials. Choose a finish to use it across all levels.</p></div>
         <div class="da-swatches">${choices(SETS,'iconSet',set)}</div>
+        <h3>Floors</h3><div class="da-swatches">${choices(FLOORS,'floorStyle',floorFor(settings))}</div>
         <h3>Walls</h3><div class="da-swatches">${choices(WALLS,'wallStyle',finishFor(settings))}</div>
         <h3>Doors</h3><div class="da-swatches da-doors">${choices({match:'Match set',...DOORS},'doorStyle',Object.hasOwn(DOORS,settings.doorStyle)?settings.doorStyle:'match')}</div>
         <p>GM key only &nbsp; &middot; &nbsp; S marks a secret door. A padlock marks a locked door.</p>
@@ -803,9 +812,11 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       for(const c of panel.querySelectorAll('canvas')){
         const ctx=c.getContext('2d'),b=c.closest('button');
         ctx.fillStyle=p.floor;ctx.fillRect(0,0,c.width,c.height);
-        if(!b){ctx.translate(80,80);ctx.scale(108,108);symbol(ctx,c.dataset.symbol,set,p);continue;}
+        if(!b){ctx.translate(80,80);if(set==='oak')fitOak(ctx,c.dataset.symbol,128);else ctx.scale(108,108);symbol(ctx,c.dataset.symbol,set,p);continue;}
         const id=b.dataset.choice;
-        if(b.dataset.look==='wallStyle'){
+        if(b.dataset.look==='floorStyle'){
+          floorSample(ctx,id,p);
+        }else if(b.dataset.look==='wallStyle'){
           wallSample(ctx,id==='match'?wallMaterial(model,level,architecture(settings.theme).wall):id,p);
         }else if(b.dataset.look==='doorStyle'){
           const chosen=id==='match'?doorFor({...settings,doorStyle:'match'}):id;
@@ -818,7 +829,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
               const img=new Image();img.onload=()=>ctx.drawImage(img,x-42,10,84,84);
               img.src=new URL(`../../assets/ink/${type}-0.png`,import.meta.url).href;return;
             }
-            ctx.save();ctx.translate(x,52);ctx.scale(80,80);symbol(ctx,type,id,p);ctx.restore();
+            ctx.save();ctx.translate(x,52);if(id==='oak')fitOak(ctx,type,82);else ctx.scale(80,80);symbol(ctx,type,id,p);ctx.restore();
           });
         }
       }
@@ -1038,7 +1049,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       updateSettings();return;
     }
     if(event.target.closest('.df-style')&&!busy){
-      const field=event.target.name==='symbols'?'iconSet':event.target.name==='walls'?'wallStyle':'doorStyle';
+      const field=event.target.name==='symbols'?'iconSet':event.target.name==='floors'?'floorStyle':event.target.name==='walls'?'wallStyle':'doorStyle';
       const value=event.target.value;
       task('Updating illustration',async()=>{history.commit(m=>{m.settings[field]=value;});await refresh();});return;
     }
@@ -1070,7 +1081,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         if(input.townSites.includes(id))input.townRooms[id]=Number(input['rooms-'+id]);
         delete input['rooms-'+id];
       }
-      input.palette=d().settings.palette;input.iconSet=setFor(d().settings);input.wallStyle=finishFor(d().settings);input.doorStyle=d().settings.doorStyle??'match';input.secrets=form.has('secrets');input.locks=form.has('locks');input.clues=form.has('clues');input.factions=form.has('factions');
+      input.palette=d().settings.palette;input.iconSet=setFor(d().settings);input.wallStyle=finishFor(d().settings);input.floorStyle=floorFor(d().settings);input.doorStyle=d().settings.doorStyle??'match';input.secrets=form.has('secrets');input.locks=form.has('locks');input.clues=form.has('clues');input.factions=form.has('factions');
       const next=generateDungeon(input);tray.fresh();
       tab='map';search.value='';root.classList.remove('da-side-open');
       history.commit(()=>{history.model=next;});selected=inKeyOrder(next)[0].id;level=0;
@@ -1135,19 +1146,22 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   listen(viewport,'contextmenu',event=>{
     if(!tools.hasItem&&!tools.stamping)return;
     event.preventDefault();
+    if(drag?.edit){
+      tools.finish();pointers.clear();drag=null;viewport.classList.remove('dragging');
+    }
     if(!drag)tools.clear();
   });
   for(const name of ['dragover','drop'])listen(viewport,name,event=>{
     if(!tools.stamping||!event.dataTransfer.types.includes('application/x-delve-item'))return;
     event.preventDefault();event.stopPropagation();event.dataTransfer.dropEffect='copy';
-    tools.drop(event,name==='drop');
+    if(name==='drop')tools.drop(event,true);else tools.queueMove(event);
   });
   let wheelDelta=0,lastWheel=0;
   listen(viewport,'wheel',event=>{
     event.preventDefault();if(drag?.room||drag?.edit&&tools.mode!=='items')return;const rect=viewport.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
     const unit=event.deltaMode===1?16:event.deltaMode===2?rect.height:1;
     if((event.ctrlKey||event.shiftKey)&&tools.hasItem){
-      if(event.timeStamp-lastWheel>180||Math.sign(wheelDelta)!==Math.sign(event.deltaY))wheelDelta=0;
+      if(event.timeStamp-lastWheel>180||Math.sign(wheelDelta)!==Math.sign(event.deltaY||event.deltaX))wheelDelta=0;
       lastWheel=event.timeStamp;
       wheelDelta+=(event.deltaY||event.deltaX)*unit;
       if((event.deltaMode!==0&&wheelDelta)||Math.abs(wheelDelta)>=10){
@@ -1161,6 +1175,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     if(drag?.edit)return;
     const delta=Math.max(-300,Math.min(300,event.deltaY*unit));
     scaleMap(Math.exp(-delta*(event.ctrlKey ? .009 : .002)),x,y);
+    if(tools.stamping)tools.queueMove(event);
   },{passive:false});
   function roomUnderPointer(event){
     const rect=canvas.getBoundingClientRect();
@@ -1169,6 +1184,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   }
   let drag,moving=false;
   const tools=mapTools(root,{read:d,floor:()=>level,status:setStatus,
+    goTo:async entry=>{level=entry.level;selected=entry.id;await refresh({resetFit:true});},
     focus:bounds=>{root.classList.remove('df-browse','da-side-open');display(camera.focus(bounds,true));viewport.focus({preventScroll:true});},
     save:(apply,message)=>{
     return task('Checking the edit.',async()=>{
@@ -1274,12 +1290,12 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     drag={...gesture(),moved:pointers.size===2,panOnly,room,model:d()};
   });
   listen(viewport,'pointermove',event=>{
-    if(tools.stamping&&!drag){tools.drop(event,false);return;}
+    if(tools.stamping&&!drag){tools.queueMove(event);return;}
     if(!pointers.has(event.pointerId)||drag.room&&drag.model!==d())return;
     pointers.set(event.pointerId,event);
     const next=gesture(),dx=next.x-drag.x,dy=next.y-drag.y;
     if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<=5)return;
-    if(drag.edit){drag.moved=true;tools.preview(event);return;}
+    if(drag.edit){drag.moved=true;tools.queueMove(event);return;}
     if(drag.room){
       drag.moved=true;
       const tile=canvas.getBoundingClientRect().width/(d().levels[level].width+4);
@@ -1336,6 +1352,11 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     if(deletion.open||join.open)return;
     if(tools.hasItem&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.target.matches('input,textarea,select,[contenteditable]')){
       const key=event.key.toLowerCase();
+      if(['+','=','-','_'].includes(key)){
+        event.preventDefault();event.stopPropagation();
+        if(drag?.edit)drag.moved=true;
+        tools.sizeSelected(key==='-'||key==='_'?-1:1);return;
+      }
       if(['r','[',']'].includes(key)){
         event.preventDefault();event.stopPropagation();
         if(drag?.edit)drag.moved=true;
@@ -1379,5 +1400,5 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   const observer=new ResizeObserver(resizeMap);observer.observe(viewport);observer.observe(overlay);
   showSide('design',false);
   await refresh({config:true,resetFit:true});browser.open('locations');
-  return {get model(){return clone(d());},dispose(){disposed=true;clearDetail();clearTimeout(statusTimer);controller.abort();observer.disconnect();},async load(model){history.commit(()=>{history.model=clone(model);});selected=inKeyOrder(model)[0].id;level=0;await refresh({config:true,resetFit:true});}};
+  return {get model(){return clone(d());},dispose(){disposed=true;tools.stopMove();clearDetail();clearTimeout(statusTimer);controller.abort();observer.disconnect();},async load(model){history.commit(()=>{history.model=clone(model);});selected=inKeyOrder(model)[0].id;level=0;await refresh({config:true,resetFit:true});}};
 }

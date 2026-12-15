@@ -144,16 +144,16 @@ export function transformItem(model,id,index,patch){
   owner.assets.splice(target,0,a);
   return {model:checked(d),id:owner.id,index:target};
 }
-export function newItem(d,level,type,x,y,free=false){
+export function newItem(d,level,type,x,y,free=false,topSize){
   const r=free?ownerAt(d,level,x,y):d.rooms.find(r=>r.level===level&&r.cells.some(([i,j])=>i===Math.floor(x)&&j===Math.floor(y)));
   if(!r)throw new Error('Drop onto a room floor.');
   const index=r.assets.findIndex(o=>{
     const {u,v}=toLocal(o,x,y),[w,h]=dimensions(o);
-    return compatible(o,type)&&Math.abs(u)<w/2&&Math.abs(v)<h/2;
+    return !o.hidden&&!o.editLocked&&compatible(o,type)&&Math.abs(u)<w/2&&Math.abs(v)<h/2;
   });
   if(index!==-1){
     const host=r.assets[index],aim=toLocal(host,x,y);
-    const slot=topSlot(host,type,aim);
+    const slot=topSlot(host,type,aim,host.top??[],topSize?[topSize]:undefined);
     if(free&&slot&&validTop(host,{...slot,...aim},host.top??[]))Object.assign(slot,aim);
     if(!slot||(host.top?.length??0)>=40)throw Error('No room on that surface. Move or remove a tabletop item.');
     return {id:r.id,index,asset:host,child:host.top?.length??0,slot};
@@ -165,8 +165,8 @@ export function newItem(d,level,type,x,y,free=false){
   const a=snapped({type,variant:0,rotation:0,scale:.56,width:size,depth:size},inside(x),inside(y));
   return {id:r.id,index:r.assets.length,asset:fit(d,r.id,-1,a)};
 }
-export function addItem(d,level,type,x,y,free=false){
-  const {id,asset,index,slot}=newItem(d,level,type,x,y,free),next=clone(d);
+export function addItem(d,level,type,x,y,free=false,topSize){
+  const {id,asset,index,slot}=newItem(d,level,type,x,y,free,topSize),next=clone(d);
   const items=next.rooms.find(r=>r.id===id).assets;
   if(slot){
     const host=items[index];

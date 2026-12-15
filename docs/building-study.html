@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Delve Forge · Inside the village</title>
+<style>
+body{background:#222123;color:#e2d9cb;font:16px/1.5 system-ui;margin:3vw auto;max-width:1200px;padding:0 4vw}
+a,small{color:#d6b580}small{letter-spacing:.14em}h1,h2{font:36px Georgia;color:#f0cb95;margin:12px 0}
+h2{font-size:26px;margin-top:34px}p{max-width:80ch;color:#cabfb3}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(295px,1fr));gap:20px}
+figure{margin:0}figcaption{margin:7px 0;color:#ebcda1}canvas{display:block;border-radius:5px;width:100%}
+select,button{background:#373030;color:#fde2b0;border:1px solid #927552;padding:8px 12px;border-radius:5px;font:inherit}
+#village canvas{max-height:470px;object-fit:contain;background:#1b1919}header{display:flex;align-items:center;justify-content:space-between}
+</style>
+<header><small>DELVE FORGE &nbsp; / &nbsp; INTERIORS</small><a href="furnishing-review.html#compare">Item catalogue</a></header>
+<h1>A room at character scale</h1>
+<p>Each square is five feet. The adventurer occupies one square, with room for movement around their shoulders. Each piece is shown at its default size. Compact rooms can use a smaller table.</p>
+<main id="scale"></main>
+<h2 id="landmarks">Village centres</h2>
+<p>Choose Village centre under Town life. To explore below a landmark, select it in Edit and use Connect a location. You can change the suggested destination.</p>
+<main id="centres"></main>
+<h2>Inside the village</h2>
+<p>These are crops of a generated settlement. Each house gets a combination of materials based on its use. The labels show floor, wall and door finishes.</p>
+<select id="seed" aria-label="Village seed"><option>Hearth</option><option>Oxbow</option><option>Hollow Creek</option></select>
+<select id="style" aria-label="Palette"><option value="parchment">Antique parchment</option><option value="ink">Black ink</option></select>
+<main id="village" style="margin-top:18px"></main>
+<script type="module">
+import {centres,landmarks} from '../src/content/settlement.js';
+import {generateDungeon} from '../src/core/generator.js';
+import {renderMap} from '../src/illustration/renderer.js';
+import {symbol,DOORS} from '../src/illustration/symbols.js';
+import {WALLS} from '../src/illustration/walls.js';
+import {floorTile,finishPlan,FLOORS} from '../src/illustration/finishes.js';
+import {sizes} from '../src/content/furniture-library.js';
+import {itemName} from '../src/content/item-names.js';
+import {PALETTES} from '../src/content/themes.js';
+const $=id=>document.getElementById(id);
+function card(parent,label){
+  const f=document.createElement('figure'),c=document.createElement('canvas'),cap=document.createElement('figcaption');
+  cap.textContent=label;f.append(c,cap);$(parent).append(f);return c;
+}
+function adventurer(c){
+  c.save();c.translate(.5,1.5);c.scale(.01,.01);
+  c.strokeStyle='#2a1c1c';c.lineWidth=2.6;
+  function oval(x,y,w,h,f,a=0){
+    c.beginPath();c.ellipse(x,y,w,h,a,0,7);c.fillStyle=f;c.fill();c.stroke();
+  }
+  oval(2,4,36,32,'#4a281d44');oval(-9,16,6,12,'#70452d');oval(10,15,6,11,'#70452d');
+  c.fillStyle='#386763';const cape=new Path2D('M-24 2 Q-22 -12 -16 -32 L-3 -28 L6 -33 L20 -29 L26 3 Z');c.fill(cape);c.stroke(cape);
+  oval(0,2,21,14,'#875234');
+  for(const sign of [-1,1]){
+    oval(sign*21,10,6,11,'#794835',sign*.2);oval(sign*20,18,5,6,'#dca570');
+    oval(sign*22,0,10,11,'#868e94');oval(sign*23,-3,6,5,'#bbbfad');
+  }
+  oval(0,-4,20,13,'#508480');oval(1,6,11,12,'#da9f71');
+  oval(0,1,13,13,'#643927');oval(-4,-1,8,8,'#945631');oval(6,0,6,7,'#7b462d');
+  c.restore();
+}
+for(const type of ['desk','bed','canopybed','table','chair','workbench','bench','counter','bookshelf']){
+  const [w,h]=sizes[type].map(n=>n/5);
+  const tile=card('scale',itemName(type)+' · '+w+' × '+h+' squares');tile.width=630;tile.height=420;
+  const c=tile.getContext('2d');c.scale(210,210);c.fillStyle='#f8efdb';c.fillRect(0,0,3,2);
+  for(let x=0;x<3;x++)for(let y=0;y<2;y++)floorTile(c,x,y,{floor:'honey'},PALETTES.parchment,'study');
+  c.strokeStyle='#47301a77';c.lineWidth=.013;
+  for(let x=0;x<3;x++)for(let y=0;y<2;y++)c.strokeRect(x,y,1,1);
+  adventurer(c);c.translate(2,1);c.scale(w,h);symbol(c,type,'oak',PALETTES.parchment,1);
+}
+async function centresGallery(){
+  for(const townCenter of ['well','shaft','stones','tree','market']){
+    const d=generateDungeon({theme:'settlement',seed:'Hearth',townCenter,rooms:14,levels:1,palette:'parchment',iconSet:'oak'});
+    const r=d.rooms.find(o=>o.purpose===centres[townCenter]);
+    const tile=card('centres',r.purpose+' \u00b7 '+(landmarks[r.purpose]?.clue??r.description)),cell=48;
+    await renderMap(tile,d,0,{cell,gm:false,crop:{x:(r.x+1)*cell,y:(r.y+1)*cell,width:(r.w+2)*cell,height:(r.h+2)*cell}});
+  }
+}
+centresGallery();
+async function village(){
+  $('seed').disabled=$('style').disabled=true;
+  try{
+    const d=generateDungeon({theme:'settlement',seed:$('seed').value,rooms:22,levels:1,palette:$('style').value,iconSet:'oak'});
+    const plan=finishPlan(d,d.rooms,{}),cell=56;
+    $('village').replaceChildren();
+    for(const r of d.rooms){
+      const f=plan.byRoom.get(r.id);if(!f)continue;
+      const tile=card('village',[r.purpose,FLOORS[f.floor],WALLS[f.wall],DOORS[f.door]].join(' · '));
+      await renderMap(tile,d,0,{cell,gm:false,crop:{x:Math.round((r.x+1.35)*cell),y:Math.round((r.y+1.35)*cell),width:Math.round((r.w+1.3)*cell),height:Math.round((r.h+1.3)*cell)}});
+      if($('village').children.length===9)break;
+    }
+  }finally{$('seed').disabled=$('style').disabled=false}
+}
+$('seed').onchange=$('style').onchange=village;village();
+</script></html>

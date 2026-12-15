@@ -18,7 +18,7 @@
     "spread": 5,
     "bends": 0.15,
     "bias": -0.75,
-    "hint": "Wards around a market, with working farms along the outskirts"
+    "hint": "Wards around a shared landmark, with working farms along the outskirts"
   },
   "layouts": [
     {
@@ -585,6 +585,58 @@
         "owner": "Landlady",
         "description": "Seasonal labourers pay for their bunks by the week.",
         "outdoors": false
+      }
+    },
+    {
+      "slot": 39,
+      "name": "Great Well",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Cloister",
+      "plot": {
+        "owner": "Well keeper",
+        "description": "A twin windlass straddles a well wide enough to lower a cart. The village draws its water from the east drum alone.",
+        "outdoors": true
+      }
+    },
+    {
+      "slot": 40,
+      "name": "Old Mineshaft",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Cloister",
+      "plot": {
+        "owner": "Lift tender",
+        "description": "A timber cage hangs above a black shaft. Families still leave a meal at the loading rail for the last shift.",
+        "outdoors": true
+      }
+    },
+    {
+      "slot": 41,
+      "name": "Standing Stones",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Cloister",
+      "plot": {
+        "owner": "Keeper of vows",
+        "description": "Seven stones mark the boundaries of farms that vanished before the village was built. People settle disputes inside the ring.",
+        "outdoors": true
+      }
+    },
+    {
+      "slot": 42,
+      "name": "Elder Tree",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Cloister",
+      "plot": {
+        "owner": "Grove warden",
+        "description": "Homes face a great spreading tree. Each household ties a strip of its wedding cloth to a low branch.",
+        "outdoors": true
       }
     }
   ]

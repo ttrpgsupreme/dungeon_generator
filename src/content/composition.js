@@ -98,7 +98,9 @@ const special={
   'Feasting Cave':['meal','table stool'],'Counting Room':['study','desk chair ledger'],
   'Council Chamber':['hall','table chair chair'], 'Guard Hall':['passage','rack bench shields'],
   'Inner Bailey':['passage',''],Cropland:['wild',''], 'Stock Pen':['passage','trough'],
-  'Goat Terrace':['passage','trough'],'Market Green':['store','counter basket']
+  'Goat Terrace':['passage','trough'],'Market Green':['store','counter basket'],
+  'Great Well':['passage','well'],'Old Mineshaft':['passage','winch'],
+  'Standing Stones':['wild','rock'],'Elder Tree':['wild','root']
 };
 const programmes={
   smith:'heating|hammering|quenching|finishing|stock',brew:'mashing|fermenting|preparation|cellaring|packing',

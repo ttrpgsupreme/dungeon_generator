@@ -68,7 +68,13 @@ function candidate(ctx,index,compact=false){
     const meta=objects.get(type);
     const wall=meta.anchor==='wall'||options.wall;
     const loose=meta.category==='terrain';
-    const span=options.short?1:Math.max(...meta.physical),vertical=span===2&&meta.physical[1]===2;
+    // Give a full dining table two cells when space allows. Keep the
+    // small table available in cramped rooms and compact retries.
+    if(type==='table'&&!compact&&!options.short&&!options.wide){
+      const large=place(type,target,{...options,wide:true});
+      if(large)return large;
+    }
+    const span=options.wide?2:options.short?1:Math.max(...meta.physical),vertical=span===2&&meta.physical[1]===2;
     const choices=[];
     for(const t of sites){
       if(!available(t)||wall&&!t.walls.length)continue;

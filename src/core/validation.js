@@ -39,6 +39,8 @@ export function validateDungeon(dungeon) {
       for(const e of dungeon.entrances.filter(e=>e.roomId===r.id))for(const p of e.path)reserved.add(key(...p));
       const furniture=new Map();
       for(const a of r.assets){
+        if(['hidden','editLocked'].some(k=>a[k]!==undefined&&typeof a[k]!=='boolean')||
+          a.group!==undefined&&(typeof a.group!=='string'||a.group.length>56)||a.artVariant!==undefined&&![0,1,2].includes(a.artVariant))errors.push('Invalid item metadata.');
         if(a.top!==undefined&&(!Array.isArray(a.top)||a.top.length>40||a.top.some((o,i)=>
           !o||!compatible(a,o.type)||![.25,.5,.75,1].includes(o.size)||
           ![o.u,o.v,o.rotation].every(Number.isFinite)||![0,1,2].includes(o.variant)||

@@ -1,6 +1,7 @@
+import {paintedWalls,paintedWall} from './finishes.js';
 // Wall finishes are ink treatments only. The underlying contour never moves.
 export const WALLS={
-  match:'Match location',ashlar:'Cut stone',cyclopean:'Granite blocks',brick:'Brickwork',
+  match:'Match location',...paintedWalls,ashlar:'Cut stone',cyclopean:'Granite blocks',brick:'Brickwork',
   timber:'Post and beam',rock:'Raw rock',rubble:'Rubble masonry',
   fieldstone:'Dry stone',stockade:'Log stockade',knot:'Dwarven braid',
   basalt:'Basalt columns',roots:'Twisted roots',engraved:'Engraved ink'
@@ -10,6 +11,7 @@ export const finishFor=settings=>Object.hasOwn(WALLS,settings.wallStyle)?setting
 const pitch={fieldstone:.58,stockade:.34,knot:.94,basalt:.56,roots:1.45,engraved:.19};
 
 export function detailedWall(ctx,s,material,p,random){
+  if(paintedWall(ctx,s,material,p,random))return true;
   if(!Object.hasOwn(pitch,material))return false;
   const dx=s.b[0]-s.a[0],dy=s.b[1]-s.a[1],len=Math.hypot(dx,dy);
   const count=Math.max(1,Math.round(len/pitch[material])),step=len/count;

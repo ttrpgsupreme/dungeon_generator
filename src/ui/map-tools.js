@@ -1,3 +1,4 @@
+import {sizes,variantFor,variants,oakDimensions} from '../content/furniture-library.js';
 import {drawMapItem} from '../illustration/renderer.js';
 import {setFor} from '../illustration/symbols.js';
 import {PALETTES} from '../content/themes.js';
@@ -24,7 +25,7 @@ function lineDistance(x,y,line){
   return best;
 }
 
-export function mapTools(root,{read,floor,save,status,focus}){
+export function mapTools(root,{read,floor,save,status,focus,goTo}){
   const layer=root.querySelector('.da-edit-layer'),bar=root.querySelector('.da-edit-bar');
   const canvas=root.querySelector('.da-map');
   let lights=[],selectedLight,adding=false,lightFloor;
@@ -75,34 +76,54 @@ export function mapTools(root,{read,floor,save,status,focus}){
   // Reuse a small high-resolution sprite for pointer motion. The underlying
   // map and the full room index only change once, on release.
   let ghost,ghostKey,stampPoint,stampAngle=0,stampSize;
+  let frame=0,pendingMove;
+  function stopMove(){
+    cancelAnimationFrame(frame);frame=0;pendingMove=null;
+  }
+  function queueMove(e){
+    if(!drag?.a&&!stamp)return preview(e);
+    pendingMove=e;
+    if(!frame)frame=requestAnimationFrame(()=>{
+      frame=0;
+      const point=pendingMove;pendingMove=null;
+      if(stamp)drop(point,false);
+      else if(drag?.a)preview(point);
+    });
+  }
   function hideGhost(){
     ghost?.remove();ghost=null;ghostKey=null;
   }
+  let ghostPosition;
   function showItem(a,r){
     const [w,h]=dimensions(a),side=Math.hypot(w,h)+.5;
-    const key=[a.type,a.variant,a.rotation,w,h,a.scale,model.settings.iconSet,model.settings.palette].join('/');
+    const px=unit(),density=Math.ceil(px*devicePixelRatio/96)*96;
+    const key=[a.type,a.onSurface,a.variant,a.artVariant,r.id,variantFor(a,r,model.settings),w,h,a.scale,model.settings.iconSet,model.settings.palette,density].join('/');
     if(key!==ghostKey){
       hideGhost();ghostKey=key;
       ghost=document.createElement('canvas');
       ghost.className='df-item-preview';
-      ghost.dataset.angle=a.rotation;
+      ghost.setAttribute('aria-hidden','true');
       ghost.style.cssText='position:absolute;pointer-events:none;opacity:.92;z-index:5;max-width:none;transform:translate(-50%,-50%);filter:drop-shadow(1px 2px 2px #17100e88)';
-      ghost.width=ghost.height=Math.min(1800,Math.ceil(side*Math.max(96,unit()*devicePixelRatio)));
+      ghost.width=ghost.height=Math.min(1800,Math.ceil(side*Math.max(96,density)));
       const ctx=ghost.getContext('2d'),scale=ghost.width/side;
       ctx.translate(ghost.width/2,ghost.height/2);ctx.scale(scale,scale);
       const settings=model.settings,set=setFor(settings);
-      const p={...(PALETTES[settings.palette]??PALETTES.parchment),illustrated:set==='illustrated'};
-      drawMapItem(ctx,{...a,x:0,y:0,tucked:false},set,p,settings,r,settings.palette==='ink');
+      const p={...(PALETTES[settings.palette]??PALETTES.parchment),illustrated:set==='illustrated'||set==='oak'};
+      drawMapItem(ctx,{...a,x:0,y:0,rotation:0,tucked:false},set,p,settings,r,settings.palette==='ink');
       layer.after(ghost);
     }
-    const px=unit();
-    Object.assign(ghost.style,{left:(a.x+2)*px+'px',top:(a.y+2)*px,width:side*px+'px',height:side*px+'px'});
+    ghost.dataset.angle=a.rotation;
+    ghost.dataset.type=a.type;
+    Object.assign(ghost.style,{left:'0',top:'0',width:side*px+'px',height:side*px+'px',
+      transform:'translate3d('+((a.x+2-side/2)*px)+'px,'+((a.y+2-side/2)*px)+'px,0) rotate('+a.rotation+'deg)'});
+    ghostPosition={a,r};
   }
-  function smallItem(o,point,rotation){
-    return {...point,type:o.type,variant:o.variant,rotation,width:o.size,depth:o.size,scale:.56};
+  function smallItem(o,point,rotation,onSurface=true){
+    return {...point,onSurface,type:o.type,variant:o.variant,rotation,width:o.size,depth:o.size,scale:.56};
   }
   function paint(){
-    hideGhost();
+    if(!drag?.a&&!stamp)hideGhost();
+    else if(ghost&&ghostPosition)showItem(ghostPosition.a,ghostPosition.r);
     layer.replaceChildren();
     if(!mode)return;
     if(mode==='lights'){
@@ -115,6 +136,7 @@ export function mapTools(root,{read,floor,save,status,focus}){
     }
     if(mode==='items'){
       for(const r of graph.rooms)r.assets.forEach((a,i)=>{
+        if(a.hidden)return;
         const on=item?.id===r.id&&item.index===i;
         if(on)node('rect',{...outline(a),fill:gold,'fill-opacity':.16,stroke:gold,'stroke-width':2,'vector-effect':'non-scaling-stroke'});
         const rad=Math.max(2.4,Math.min(8,unit()*.39));
@@ -149,42 +171,71 @@ export function mapTools(root,{read,floor,save,status,focus}){
       }
     }
   }
-  let stamp=null,shortcut=false;
-  function arm(type,native=false){
+  let stamp=null,shortcut=false,stampVariant,stampTopSize,activeSlot;
+  function arm(type,native=false,variant){
+    stampVariant=variant;stampTopSize=activeSlot=undefined;
     if(!type&&!stamp)return;
-    stamp=type;stampPoint=null;stampAngle=0;stampSize=null;
+    stopMove();hideGhost();stamp=type;stampPoint=null;stampAngle=0;stampSize=null;
     if(type)item=null;
-    if(type&&!native)root.classList.remove('df-browse','da-side-open');
+    if(type&&!native){root.classList.remove('df-browse','da-side-open');root.querySelector('.da-map-viewport').focus({preventScroll:true})}
     for(const b of root.querySelectorAll('[data-prop]'))b.setAttribute('aria-pressed',b.dataset.prop===type);
     toolbar();paint();
     if(type)status('Place '+itemName(type)+(tabletop.has(type)?' on furniture or anywhere on the map.':' anywhere on the map.'));
   }
+  const snap=(v,e)=>e.altKey?Math.round(v*4)/4:v;
+  function displaySize(a){
+    return model.settings.iconSet==='oak'&&!a.width&&sizes[a.type]?oakDimensions(a):dimensions(a);
+  }
+  function editSize(a){
+    const result=displaySize(a).map(n=>Math.max(.25,Math.round(n*4)/4));
+    for(const child of a.top??[]){
+      for(const [i,offset] of [child.u,child.v].entries()){
+        result[i]=Math.max(result[i],Math.ceil((Math.abs(offset)+child.size/2)*4/.46)/4);
+      }
+    }
+    return result;
+  }
+  function stampDimensions(type){
+    if(model.settings.iconSet==='oak'&&sizes[type])return sizes[type].map(n=>Math.max(.25,Math.round(n*.8)/4));
+    const size=tabletop.has(type)?.5:1;
+    return [size,size];
+  }
   function drop(e,commit){
     if(!stamp||mode!=='items')return;
     stampPoint=e;
-    const {x,y}=position(e),type=stamp,rotation=stampAngle,size=stampSize;
+    const pos=position(e),type=stamp,rotation=stampAngle,size=stampSize,artVariant=stampVariant;
+    const x=snap(pos.x,e),y=snap(pos.y,e);
     try{
-      const {id,index,asset,child,slot}=newItem(model,level,type,x,y,true);
-      const pending=slot?smallItem(slot,toWorld(asset,slot),rotation):{...asset,rotation,width:size??asset.width,depth:size??asset.depth};
+      const {id,index,asset,child,slot}=newItem(model,level,type,x,y,true,stampTopSize);
+      activeSlot=slot;
+      const [width,depth]=size??stampDimensions(type);
+      const pending=slot?smallItem(slot,toWorld(asset,slot),rotation):{...asset,rotation,width,depth};
+      if(artVariant!=null)pending.artVariant=artVariant;
+      if(slot&&artVariant!=null)pending.variant=artVariant;
       showItem(pending,room(id));
       status('Place '+itemName(type)+(slot?' on '+itemName(asset.type):' in '+room(id).name));
       if(commit){
         arm(null);
         save(()=>{
-          const next=addItem(model,level,type,x,y,true);
+          const next=addItem(model,level,type,x,y,true,slot?.size);
           const placed=next.rooms.find(r=>r.id===id).assets[index];
-          if(slot)placed.top[child].rotation=(rotation-placed.rotation+360)%360;
+          if(slot)Object.assign(placed.top[child],{rotation:(rotation-placed.rotation+360)%360,variant:pending.variant});
           else Object.assign(placed,{rotation,width:pending.width,depth:pending.depth});
+          if(artVariant!=null&&!slot)placed.artVariant=artVariant;
+          indexPanel.remember(type);
           item={id,index,child};return model=next;
         },'Item placed.');
       }
     }catch(err){hideGhost();status(err.message,true);}
   }
-  const indexPanel=editIndex(root,entry=>{
+  const indexPanel=editIndex(root,async entry=>{
     if(drag||model!==read()||root.classList.contains('da-busy'))return;
     adding=false;
     if(mode==='paths')active=entry.id;
-    if(mode==='items')item={id:entry.id,index:entry.index};
+    if(mode==='items'){
+      if(entry.level!==level)await goTo(entry);
+      item={id:entry.id,index:entry.index};
+    }
     if(mode==='lights')selectedLight=entry.id;
     toolbar();paint();focus(entry.bounds);
   },arm,()=>model.settings);
@@ -205,35 +256,43 @@ export function mapTools(root,{read,floor,save,status,focus}){
   }
   function sizeSelected(direction,axis='both'){
     if(stamp){
-      stampSize=Math.min(12,Math.max(.25,(stampSize??(tabletop.has(stamp)?.5:1))+direction*.25));
-      if(stampPoint)drop(stampPoint,false);
+      if(activeSlot){
+        const previous=stampTopSize;
+        stampTopSize=Math.min(1,Math.max(.25,activeSlot.size+direction*.25));
+        if(stampPoint)drop(stampPoint,false);
+        if(!ghost){stampTopSize=previous;drop(stampPoint,false)}
+        return;
+      }
+      const next=(stampSize??stampDimensions(stamp)).map(n=>n+direction*.25);
+      if(Math.min(...next)>=.25&&Math.max(...next)<=12)stampSize=next;
+      if(pendingMove||stampPoint)drop(pendingMove??stampPoint,false);
       return;
     }
     if(drag?.a){
       const o=drag.a.top?.[drag.child];
-      const [w,h]=dimensions({...drag.a,...drag.patch});
+      const [w,h]=editSize({...drag.a,...drag.patch});
       const step=direction*.25;
       if(o)drag.size=Math.min(1,Math.max(.25,(drag.size??o.size)+step));
       else if(Math.min(w,h)+step>=.25&&Math.max(w,h)+step<=12)drag.patch={...drag.patch,width:w+step,depth:h+step,span:1};
-      preview(drag.point);
+      preview(pendingMove??drag.point);
       return;
     }
     const target=item;
-    if(!target||drag)return;
+    if(!target||drag||room(target.id).assets[target.index].editLocked)return;
     turns=turns.then(()=>{
       if(target!==item||model!==read()||drag)return;
-      const {id,index}=target,[w,h]=dimensions(room(id).assets[index]);
+      const {id,index}=target,[w,h]=editSize(room(id).assets[index]);
       const step=direction*.25;
       if(target.child!=null)return updateTop({size:room(id).assets[index].top[target.child].size+step});
       return save(()=>model=resizeItem(model,id,index,w+(axis==='depth'?0:step),h+(axis==='width'?0:step),true),'Item resized.');
     });
   }
   function outline(a){
-    const [width,height]=dimensions(a);
+    const [width,height]=displaySize(a);
     return {x:a.x-width/2,y:a.y-height/2,width,height,transform:'rotate('+a.rotation+' '+a.x+' '+a.y+')'};
   }
   function hitItem(a,x,y){
-    const {u,v}=toLocal(a,x,y),[w,h]=dimensions(a);
+    const {u,v}=toLocal(a,x,y),[w,h]=displaySize(a);
     return Math.abs(u)<=w/2&&Math.abs(v)<=h/2;
   }
   function transform(id,index,patch){
@@ -245,16 +304,16 @@ export function mapTools(root,{read,floor,save,status,focus}){
     const delta=direction*degrees;
     if(stamp){
       stampAngle=(stampAngle+delta+360)%360;
-      if(stampPoint)drop(stampPoint,false);
+      if(pendingMove||stampPoint)drop(pendingMove??stampPoint,false);
       return;
     }
     if(drag?.a){
       drag.turn=(drag.turn+delta+360)%360;
-      preview(drag.point);
+      preview(pendingMove??drag.point);
       return;
     }
     const target=item;
-    if(!target||drag)return;
+    if(!target||drag||room(target.id).assets[target.index].editLocked)return;
     turns=turns.then(()=>{
       if(target!==item||model!==read()||drag)return;
       const {id,index}=target,a=room(id).assets[index];
@@ -265,6 +324,7 @@ export function mapTools(root,{read,floor,save,status,focus}){
   function removeSelected(){
     if(mode!=='items'||!item||drag||model!==read())return;
     const {id,index}=item;
+    if(room(id).assets[index].editLocked)return;
     if(item.child!=null)return updateTop(null);
     const name=itemName(room(id).assets[index].type);
     save(()=>{
@@ -419,6 +479,35 @@ export function mapTools(root,{read,floor,save,status,focus}){
     }else if(mode==='items'){
       if(!item){add('p',stamp?'Click anywhere on the map to place '+itemName(stamp)+'. Esc cancels.':'Open Add items to drag furniture anywhere on the map, or select an existing item on the map.');return;}
       const {id,index}=item,a=room(id).assets[index];
+      const change=(patch,message)=>save(()=>{
+        const next=structuredClone(model);
+        Object.assign(next.rooms.find(r=>r.id===id).assets[index],patch);
+        return model=next;
+      },message);
+      const visibility=add('button',a.hidden?'Show item':'Hide item');
+      visibility.onclick=()=>change({hidden:!a.hidden},a.hidden?'Item visible.':'Item hidden.');
+      add('button',a.editLocked?'Unlock editing':'Lock editing').onclick=()=>change({editLocked:!a.editLocked},a.editLocked?'Item unlocked.':'Editing locked.');
+      if(a.editLocked)return;
+      const group=add('input','');group.className='df-edit-group';group.placeholder='Custom group';group.maxLength=56;
+      group.setAttribute('aria-label','Custom group');group.value=a.group??'';
+      if(model.settings.iconSet==='oak'&&variants[a.type]){
+        const variant=add('select','');
+        variant.setAttribute('aria-label','Construction');
+        variant.add(new Option('Automatic',''));
+        variants[a.type].forEach((name,i)=>variant.add(new Option(name,i)));
+        variant.value=a.artVariant??'';
+        variant.onchange=()=>change({artVariant:variant.value===''?undefined:Number(variant.value)},'Construction changed.');
+      }
+      group.onchange=()=>change({group:group.value.trim(),fixed:true},'Group saved.');
+      add('button','Duplicate').onclick=()=>save(()=>{
+        const next=structuredClone(model),r=next.rooms.find(r=>r.id===id);
+        if(r.assets.length>=(r.shape==='joined'?300:50))throw Error('This room is full.');
+        const copy={...structuredClone(a),id:crypto.randomUUID(),freeform:true,fixed:true,manual:true,hidden:false};
+        copy.x+=copy.x+.5<next.levels[level].width ? .5 : -.5;
+        copy.y+=copy.y+.5<next.levels[level].height ? .5 : -.5;
+        r.assets.push(copy);item={id,index:r.assets.length-1};
+        return model=next;
+      },'Copy selected. Drag it to position.');
       if(supports.has(a.type)){
         const top=a.top??[],child=top[item.child];
         add('h3','Tabletop');
@@ -445,7 +534,7 @@ export function mapTools(root,{read,floor,save,status,focus}){
           return;
         }
       }
-      const [width,depth]=dimensions(a);
+      const [width,depth]=editSize(a);
       add('h3','Size in squares');
       for(const [label,n] of [['Width',width],['Depth',depth]]){
         const row=add('div','');row.className='df-item-size';
@@ -457,7 +546,6 @@ export function mapTools(root,{read,floor,save,status,focus}){
           b.onclick=()=>sizeSelected(sign,label.toLowerCase());
         }
       }
-      add('p','Shift + scroll to resize · Ctrl + scroll or [ ] rotates 5°. R turns 90°.');
       add('h3','Angle in degrees');
       const angle=add('input','');angle.type='number';angle.step='any';angle.value=a.rotation;
       angle.setAttribute('aria-label','Item angle');
@@ -482,19 +570,19 @@ export function mapTools(root,{read,floor,save,status,focus}){
       const remove=add('button','Remove item');
       remove.dataset.removeItem='true';remove.title='Remove this item (Delete)';
       remove.onclick=removeSelected;
-      add('p','Drag anywhere on the map. Manual placements can overlap and are locked during regeneration.');
+      add('p','Ctrl + wheel or [ ] rotates. R turns 90 degrees. Shift + wheel or +/- resizes. Hold Alt to snap. Esc or right-click cancels.');
     }
   }
   function sync(){
     if(model!==read()||level!==floor()){item=null;active=null;selectedLight=null;adding=false;}
-    model=read();level=floor();drag=null;
+    stopMove();hideGhost();model=read();level=floor();drag=null;
     bar.hidden=!mode;layer.toggleAttribute('hidden',!mode);
     if(!mode){bar.replaceChildren();layer.replaceChildren();return;}
     if(mode==='lights'){
       lights=lightsFor(model,level);lightFloor=floorSet(model,level);
     }
     graph=layout(model,level);
-    indexPanel.show(mode,editEntries(mode,graph,lights));
+    indexPanel.show(mode,editEntries(mode,mode==='items'?{rooms:model.rooms}:graph,lights));
     doors=doorTypes(model,level);
     if(mode==='paths'){
       spans=doorways(model,level);
@@ -524,6 +612,7 @@ export function mapTools(root,{read,floor,save,status,focus}){
     }else if(mode==='items'){
       let best=Infinity;
       for(const r of graph.rooms)r.assets.forEach((a,index)=>{
+        if(a.hidden||a.editLocked)return;
         const d=distance(x,y,a);
         const hit=hitItem(a,x,y);
         if((hit?d-20:d)<best&&(hit||d<Math.max(.4,7/unit()))){
@@ -566,7 +655,9 @@ export function mapTools(root,{read,floor,save,status,focus}){
       }
     }
     if(!drag)return false;
-    paint();status('');return true;
+    paint();status('');
+    if(drag.a)preview(e);
+    return true;
   }
   function preview(e){
     if(!drag)return;
@@ -587,15 +678,16 @@ export function mapTools(root,{read,floor,save,status,focus}){
         };
         status(l?'Move light here':'Place torch here');
       }else if(a){
-        const {id,index}=drag,u=a.x+x-drag.x,v=a.y+y-drag.y;
+        const {id,index}=drag,u=snap(a.x+x-drag.x,e),v=snap(a.y+y-drag.y,e);
         if(drag.child!=null){
-          const source=a.top[drag.child],others=a.top.filter(q=>q!==source);
+          const childIndex=drag.child,source=a.top[childIndex],others=a.top.filter(q=>q!==source);
           const o={...source,rotation:(source.rotation+drag.turn)%360,size:drag.size??source.size};
           if(!hitItem(a,x,y)){
             const drop=newItem(model,level,o.type,x,y,true);
-            showItem(smallItem(o,{x,y},a.rotation+o.rotation),room(id));
+            const dest=drop.slot?toWorld(drop.asset,drop.slot):{x,y};
+            showItem(smallItem(drop.slot?{...o,size:drop.slot.size}:o,dest,a.rotation+o.rotation,!!drop.slot),room(drop.id));
             drag.apply=()=>{
-              const base=editTop(model,id,index,drag.child,null);
+              const base=editTop(model,id,index,childIndex,null);
               const next=addItem(base,level,o.type,x,y,true);
               const asset=next.rooms.find(r=>r.id===drop.id).assets[drop.index];
               const rotation=(a.rotation+o.rotation)%360;
@@ -610,7 +702,7 @@ export function mapTools(root,{read,floor,save,status,focus}){
           const slot=validTop(a,{...o,...aim},others)?aim:topSlot(a,o.type,aim,others,[o.size]);
           if(!slot)throw Error('Keep the object on the surface.');
           showItem(smallItem(o,toWorld(a,slot),a.rotation+o.rotation),room(id));
-          if(drag.turn||drag.size||slot.u!==o.u||slot.v!==o.v)drag.apply=()=>editTop(model,id,index,drag.child,{u:slot.u,v:slot.v,rotation:o.rotation,size:o.size});
+          if(drag.turn||drag.size||slot.u!==o.u||slot.v!==o.v)drag.apply=()=>editTop(model,id,index,childIndex,{u:slot.u,v:slot.v,rotation:o.rotation,size:o.size});
           return;
         }
         if(tabletop.has(a.type)&&!a.top?.length&&graph.rooms.some(r=>r.assets.some(host=>{
@@ -630,10 +722,11 @@ export function mapTools(root,{read,floor,save,status,focus}){
           }
         }
         const patch={...drag.patch,x:u,y:v,rotation:(a.rotation+drag.turn)%360};
+        if(model.settings.iconSet==='oak'&&variants[a.type])patch.artVariant=variantFor(a,room(id),model.settings);
         const next={...a,...patch};
         showItem(next,room(id));
         if(drag.turn||next.width!==a.width||next.x!==a.x||next.y!==a.y)drag.apply=()=>transform(id,index,patch);
-        status(itemName(a.type)+' · '+next.rotation+'° · '+dimensions(next).join(' × ')+' · Esc to cancel');
+        status(itemName(a.type)+' · '+next.rotation+'° · '+editSize(next).join(' × ')+' · Esc to cancel');
       }else{
         let change;
         const hit=shortcut?pathAnchor(x,y,drag.start.id):(m||drag.connector)&&nearestPath(x,y,graph.paths.filter(q=>q!==p));
@@ -687,9 +780,10 @@ export function mapTools(root,{read,floor,save,status,focus}){
         drag.apply=()=>editPath(model,p.c.id,change);
         status((change.join?'Join paths here':m?'Connect to room '+room(change.target.id).number:'Bend path here')+' · Esc to cancel');
       }
-    }catch(err){dot({x,y},8,red);status(err.message,true);}
+    }catch(err){if(a)hideGhost();dot({x,y},8,red);status(err.message,true);}
   }
   function finish(e,tap){
+    stopMove();
     if(!drag)return;
     if(tap&&drag.placing)e=tap;
     if(e)preview(e);
@@ -706,5 +800,5 @@ export function mapTools(root,{read,floor,save,status,focus}){
       },mode==='lights'?'Light placed.':mode==='items'?'Item moved.':'Path updated.');
     }
   }
-  return {get mode(){return mode;},get pathId(){return mode==='paths'?active:null;},get stamping(){return !!stamp;},drop,sizeSelected,get hasItem(){return mode==='items'&&!!(item||stamp);},rotateSelected,clear,set(value){shortcut=false;stamp=null;indexPanel.reset();mode=value;adding=false;selectedLight=null;item=null;active=null;sync();},sync,paint,start,preview,finish,removeSelected};
+  return {queueMove,stopMove,get mode(){return mode;},get pathId(){return mode==='paths'?active:null;},get stamping(){return !!stamp;},drop,sizeSelected,get hasItem(){return mode==='items'&&!!(item||stamp);},rotateSelected,clear,set(value){shortcut=false;stamp=null;indexPanel.reset();mode=value;adding=false;selectedLight=null;item=null;active=null;sync();},sync,paint,start,preview,finish,removeSelected};
 }

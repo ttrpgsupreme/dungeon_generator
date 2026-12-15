@@ -1,3 +1,5 @@
+import {finishPlan,floorTile} from './finishes.js';
+import {sizes,oakDimensions,variantFor,fitOak} from '../content/furniture-library.js';
 import {entrancePaint} from './thresholds.js';
 import {templeGround} from '../content/grand-finishes.js';
 import {grandFloors} from './grand-interiors.js';
@@ -120,6 +122,7 @@ export function wallSample(ctx,material,p){
 }
 
 function drawFlight(ctx,s,p,mono,timber){
+  if(s.landmark&&s.feature!=='portal')return;
   if(s.feature)return drawPassage(ctx,s,p,mono);
   ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
   const oak=mono?p.faint:'#b5804d',light=mono?p.floor:timber?'#ecd09d':'#ece1c9';
@@ -712,9 +715,12 @@ export function drawMapItem(ctx,asset,set,palette,settings,room,mono){
     if(asset.tucked)ctx.translate(0,.18);
     const size=asset.scale*1.66;
     const stretch=asset.span===2?1.84:1;
-    if(asset.width)ctx.scale(asset.width*.94,asset.depth*.94);
+    if(set==='oak'&&asset.onSurface)fitOak(ctx,asset.type,asset.width);
+    else if(set==='oak'&&asset.width)ctx.scale(asset.width,asset.depth);
+    else if(asset.width)ctx.scale(asset.width*.94,asset.depth*.94);
+    else if(set==='oak'&&sizes[asset.type])ctx.scale(...oakDimensions(asset));
     else ctx.scale(size*(asset.vertical?1:stretch),size*(asset.vertical?stretch:1));
-    symbol(ctx,asset.type,set,palette,asset.variant,{
+    symbol(ctx,asset.type,set,palette,set==='oak'?variantFor(asset,room,settings):asset.variant,{
       theme:room.siteTheme??settings.theme,condition:settings.condition,
       purpose:room.purpose,rotation:asset.rotation,aspect:asset.width?asset.width/asset.depth:1
     });
@@ -739,7 +745,7 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   const set=setFor(dungeon.settings),style=doorFor(dungeon.settings);
   if(set==='original')await preloadAssets();
   const level=dungeon.levels[levelIndex];if(!level)throw new Error('Unknown dungeon floor.');
-  const cell=options.cell??28,gm=options.gm??true,palette={...(PALETTES[dungeon.settings.palette]??PALETTES.parchment),illustrated:set==='illustrated'};
+  const cell=options.cell??28,gm=options.gm??true,palette={...(PALETTES[dungeon.settings.palette]??PALETTES.parchment),illustrated:set==='illustrated'||set==='oak'};
   const dimensions=levelDimensions(level,cell),crop=options.crop;
   canvas.width=crop?.width??dimensions.width;canvas.height=crop?.height??dimensions.height;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -806,6 +812,7 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   building.floor=floorMaterial(dungeon,levelIndex,building.floor);
   building.wall=finish==='match'?wallMaterial(dungeon,levelIndex,building.wall):finish;
   const rooms=dungeon.rooms.filter(r=>r.level===levelIndex);
+  const finishes=finishPlan(dungeon,rooms,{...building,door:style});
   const flights=stairPlan(fullMap);
   const field=conditionField(dungeon,levelIndex);
   const clearance=wallClearance(walls);
@@ -832,6 +839,8 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   for(const id of paving){
     if(yard.has(id))continue;
     const [x,y]=unkey(id),material=building.floor;
+    const finish=finishes.cells.get(id)??finishes.defaults;
+    if(floorTile(ctx,x,y,finish,palette,dungeon.seed))continue;
     const roll=surface();
     const mark=(...points)=>line(ctx,points.map(([u,v])=>[x+u,y+v]),.028,palette.ink);
     if(material==='earth'||material==='gravel'){
@@ -943,7 +952,7 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
     ctx.save();
     if(!manual)ctx.clip(ground,'evenodd');
     for(const room of rooms){
-      const items=props.get(room.id).filter(a=>!!a.freeform===manual);
+      const items=props.get(room.id).filter(a=>!a.hidden&&!!a.freeform===manual);
       for(const asset of items)underlay(ctx,asset,palette,room);
       for(const asset of items){
         const pending=drawMapItem(ctx,asset,set,palette,dungeon.settings,room,mono);
@@ -963,9 +972,10 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   // Ink the continuous backing first. Otherwise the round cap of
   // each new segment paints a black disc over the previous stone.
   const faces=walls.filter(s=>!s.perimeter&&!s.ward);
-  for(const s of faces)if(s.door!==1)line(ctx,[s.a,s.b],building.wall==='cyclopean'?.46:natural?.32:.29,rock.ink);
-  for(const s of faces)if(!s.door&&!s.window)inkWall(ctx,s,random,rock,building.wall,style);
-  for(const s of faces)if(s.door)inkWall(ctx,s,random,palette,building.wall,style);
+  const treatments=new Map(faces.map(s=>[s,finishes.face(s)]));
+  for(const s of faces)if(s.door!==1)line(ctx,[s.a,s.b],treatments.get(s).wall==='cyclopean'?.46:natural?.32:.29,rock.ink);
+  for(const s of faces)if(!s.door&&!s.window)inkWall(ctx,s,random,rock,treatments.get(s).wall,style);
+  for(const s of faces)if(s.door)inkWall(ctx,s,random,palette,treatments.get(s).wall,treatments.get(s).door);
   for(const s of faces)if(s.window)drawWindow(ctx,s,palette,mono);
 
 

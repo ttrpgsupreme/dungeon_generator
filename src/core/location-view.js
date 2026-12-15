@@ -8,7 +8,7 @@ export function locationView(d,index){
   const shift=o=>({...o,level:o.level-start});
   const rooms=d.rooms.filter(local).map(shift),ids=new Set(rooms.map(r=>r.id));
   const settings=l.location?{...d.settings,...l.location,condition:d.settings.condition,
-    palette:d.settings.palette,iconSet:d.settings.iconSet,wallStyle:d.settings.wallStyle}:d.settings;
+    palette:d.settings.palette,iconSet:d.settings.iconSet,wallStyle:d.settings.wallStyle,doorStyle:d.settings.doorStyle,floorStyle:d.settings.floorStyle}:d.settings;
   return {...d,settings,seed:settings.seed,rooms,levels:levels.map((q,index)=>({...q,index,origin:undefined})),
     connections:d.connections.filter(c=>ids.has(c.a)&&ids.has(c.b)).map(c=>c.level==null?c:shift(c)),
     entrances:d.entrances.filter(local).map(shift),lightEdits:d.lightEdits?.filter(local).map(shift)};

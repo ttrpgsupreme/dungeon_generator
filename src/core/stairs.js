@@ -1,3 +1,4 @@
+import {landmarks} from '../content/settlement.js';
 import {THEMES} from '../content/themes.js';
 import {key,rng} from './random.js';
 import {footprint} from './footprint.js';
@@ -73,6 +74,18 @@ function choices(d,room,ladder,taken,spiral,length,feature){
     }
   }
   const options=[];
+  const landmark=landmarks[room.purpose];
+  if(landmark){
+    const size=landmark.kind==='stones'?3:5;
+    const landing=[];
+    for(let i=0;i<size;i++)for(let j=0;j<size;j++){
+      const x=room.cx+i-(size-1)/2,y=room.cy+j-(size-1)/2,id=key(x,y);
+      if(floor.has(id)&&!busy.has(id))landing.push([x,y]);
+    }
+    if(landmark.access===feature&&landing.length===size*size)
+      return [{x:room.cx+.5,y:room.cy+.5,angle:0,cells:landing,score:500,feature,size,landmark:true}];
+    for(const [x,y] of room.cells)if(Math.hypot(x-room.cx,y-room.cy)<3.4)busy.add(key(x,y));
+  }
   for(const [x,y] of room.cells){
     const id=key(x,y);
     if(busy.has(id))continue;

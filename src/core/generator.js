@@ -8,7 +8,7 @@ import {innSettings,isPremises,floorName} from './premises.js';
 import {roomIndex} from '../content/catalog.js';
 import {alignSpire,assignSpire,sharedPath} from './spire.js';
 import {townPlan,streetPath,assignTown,describePlot,townName} from './settlement.js';
-import {livestock,landscapes,trades,peoples,barriers,outdoors} from '../content/settlement.js';
+import {centres,livestock,landscapes,trades,peoples,barriers,outdoors} from '../content/settlement.js';
 import {stackTown,stackSite,extendBuilding} from './storeys.js';
 import {widen} from './passage-width.js';
 import {placeLandmarks,innCuriosities} from '../content/landmarks.js';
@@ -27,7 +27,7 @@ import {route,doorAt} from './geometry.js';
 import {validateDungeon} from './validation.js';
 
 export const VERSION='0.1.0';
-export const DEFAULT_SETTINGS={seed:'840291',theme:'monastery',condition:'overgrown',culture:'Dwarven',rooms:20,levels:1,entrances:2,complexity:'labyrinth',space:'varied',roundness:50,defences:'auto',passages:'mixed',secrets:true,locks:true,palette:'ink',iconSet:'atlas',doorStyle:'match',density:65,clues:true,factions:true};
+export const DEFAULT_SETTINGS={seed:'840291',theme:'monastery',condition:'overgrown',culture:'Dwarven',rooms:20,levels:1,entrances:2,complexity:'labyrinth',space:'varied',roundness:50,defences:'auto',passages:'mixed',secrets:true,locks:true,palette:'ink',iconSet:'oak',doorStyle:'match',density:65,clues:true,factions:true};
 export function normalizeSettings(input={}) {
   const s={...DEFAULT_SETTINGS,...input};
   const bounded=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Math.round(Number(v)))):fallback;
@@ -44,6 +44,7 @@ export function normalizeSettings(input={}) {
     if(!key.startsWith(s.theme)||!['temple','palace'].includes(s.theme)||!Object.hasOwn(options,s[key]))delete s[key];
   }
   if(s.theme==='cellars')s.river='off';
+  if(s.theme!=='settlement'||!Object.hasOwn(centres,s.townCenter)||s.townCenter==='auto')delete s.townCenter;
   if(s.theme!=='settlement'||!Object.hasOwn(livestock,s.livestock)||s.livestock==='auto')delete s.livestock;
   const buildings=selectedBuildings(s.townSites);
   if(s.theme==='settlement'&&buildings.length)s.townSites=buildings;
