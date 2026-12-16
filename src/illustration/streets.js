@@ -9,7 +9,7 @@ export function streetTint(s,p,material){
 
 // townStreets shares endpoint objects only at real junctions. Don't blend
 // neighbouring streets just because their verges happen to be close.
-function paintJoins(ctx,s,p,runs,seed){
+function paintJoins(ctx,s,p,runs,seed,yards){
   const joins=new Map();
   for(const run of runs){
     const pts=run.points;
@@ -19,7 +19,7 @@ function paintJoins(ctx,s,p,runs,seed){
     }
   }
   for(const [{x,y},arms] of joins){
-    if(arms.length<2)continue;
+    if(arms.length<2||yards.some(q=>Math.hypot(x-q.x,y-q.y)<q.r))continue;
     arms.sort((a,b)=>b.run.width-a.run.width||a.angle-b.angle);
     const {run:main,angle}=arms[0],tint=streetTint(s,p,main.material);
     const radius=main.width/2,reach=radius+Math.min(1.55,radius+.72);
@@ -84,6 +84,18 @@ function paintJoins(ctx,s,p,runs,seed){
 export function paintStreets(ctx,d,p,runs){
   const s=d.settings,mono=s.palette==='ink',surface=streetMaterial(s);
   const rand=rng(d.seed+'/verges');
+  // A yard is a broad patch of worn ground. Fade the incoming tracks
+  // before their centre lines meet underneath the landmark.
+  const yards=d.rooms?.filter(r=>!r.level&&['Training Yard','Muster Yard','Inner Bailey'].includes(r.purpose))
+    .map(r=>({x:r.cx+.5,y:r.cy+.5,r:Math.min(r.w,r.h)*.5}))??[];
+  function bed(points,color){
+    const yard=yards.find(q=>points.some(b=>Math.hypot(q.x-b.x,q.y-b.y)<q.r*1.25));
+    if(!yard)return color;
+    const {x,y,r}=yard;
+    const fade=ctx.createRadialGradient(x,y,r*.36,x,y,r*1.25);
+    fade.addColorStop(0,color+'00');fade.addColorStop(1,color);
+    return fade;
+  }
   ctx.save();
   for(const run of runs){
     run.material=run.width<.75&&s.landscape!=='caves'?'grass':surface==='stone'&&run.width<1.15?'earth':surface;
@@ -91,20 +103,20 @@ export function paintStreets(ctx,d,p,runs){
   // One shared stroke per chain. Keep all wear inside the nominal bed
   // except the translucent last few inches of trampled grass.
   for(const [scale,alpha] of [[1.12,.16],[1,.55],[.81,.93]]){
-    for(const {road,width,material} of runs){
+    for(const {road,width,material,points} of runs){
       ctx.lineWidth=width*scale;
       ctx.globalAlpha=alpha*(material==='grass'?.74:1);
-      ctx.strokeStyle=scale>1?p.ink:streetTint(s,p,material);
+      ctx.strokeStyle=bed(points,scale>1?p.ink:streetTint(s,p,material));
       ctx.stroke(road);
     }
   }
   for(const {road,width,points,material} of runs){
-    ctx.strokeStyle=p.ink;ctx.lineWidth=.04;ctx.globalAlpha=.2;
+    ctx.strokeStyle=bed(points,p.ink);ctx.lineWidth=.04;ctx.globalAlpha=.2;
     ctx.setLineDash([.21,.75,.04,1.36]);ctx.stroke(road);ctx.setLineDash([]);
     for(let i=1;i<points.length;i++){
       const a=points[i-1],b=points[i],len=Math.hypot(b.x-a.x,b.y-a.y);
       const dx=(b.x-a.x)/len,dy=(b.y-a.y)/len;
-      if(len<.01)continue;
+      if(len<.01||yards.some(q=>Math.hypot(q.x-a.x,q.y-a.y)<q.r*.78))continue;
       const straight=i>1&&i+1<points.length&&len>.68&&
         Math.abs((points[i+1].x-points[i-2].x)*dy-(points[i+1].y-points[i-2].y)*dx)<.42;
       ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(dy,dx));ctx.scale(len,1);
@@ -136,6 +148,6 @@ export function paintStreets(ctx,d,p,runs){
     }
   }
   // Fade the end of each lane's wear and paving into the shared surface.
-  paintJoins(ctx,s,p,runs,d.seed);
+  paintJoins(ctx,s,p,runs,d.seed,yards);
   ctx.restore();
 }

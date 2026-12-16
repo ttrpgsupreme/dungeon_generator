@@ -1,4 +1,5 @@
 import {key,rng} from './random.js';
+import {isFort,fortRoadFields} from './fort.js';
 import {riverMode} from './rift.js';
 
 export const streetOptions={
@@ -13,7 +14,7 @@ export const streetOptions={
 };
 export function normalizeRoads(s){
   for(const [k,[,options]] of Object.entries(streetOptions)){
-    if(s.theme!=='settlement'||!Object.hasOwn(options,s[k])||s[k]===Object.keys(options)[0])delete s[k];
+    if((s.theme!=='settlement'&&!(isFort(s)&&fortRoadFields.includes(k)))||!Object.hasOwn(options,s[k])||s[k]===Object.keys(options)[0])delete s[k];
   }
 }
 
@@ -58,7 +59,9 @@ export function survey(s,style,rand){
 export const roadWidths={primary:[1.82,2.15],secondary:[1.22,1.48],lane:[.84,1.04],alley:[.58,.71],footpath:[.4,.52],private:[.54,.66]};
 export function classify(s,c,a,b){
   const length=b?Math.hypot(a.cx-b.cx,a.cy-b.cy):Infinity;
-  const type=c.avenue||!b?'primary':!c.required?'alley':
+  const gate=isFort(s)&&b&&c.required&&(a.plannedRole===0||b.plannedRole===0);
+  const type=gate||c.avenue||!b?'primary':!c.required?'alley':
+    isFort(s)?(length>12?'secondary':'lane'):
     [a,b].some(r=>r.structure==='court'&&r.plannedRole!==1)?'footpath':
     a.plannedRole===1||b.plannedRole===1||length>18||b.siteTheme?'secondary':
     length<(a.w+b.w+a.h+b.h)/4+4?'private':'lane';

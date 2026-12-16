@@ -1,3 +1,4 @@
+import {fortGround,isFort} from '../core/fort.js';
 import {field} from './field.js';
 import {rng,key} from '../core/random.js';
 import {approachPlan} from '../core/approach.js';
@@ -20,7 +21,8 @@ const yards=[
 // Reserve half-tile patches using the live edited map. No room contents
 // or scenery are copied into the save file.
 export function villageSites(d,floor,walls){
-  const level=d.levels[0],{width:w,height:h}=level,type=d.settings.landscape;
+  const fort=isFort(d.settings);
+  const level=d.levels[0],{width:w,height:h}=level,type=fort?fortGround(d.settings):d.settings.landscape;
   const rand=rng(d.seed+'/commons'),sites=[],stride=w*2,used=new Uint8Array(stride*h*2);
   const plots=d.rooms.filter(r=>!r.level);
   const formal=['palace','temple'].includes(d.settings.theme);
@@ -54,7 +56,7 @@ export function villageSites(d,floor,walls){
       for(const [a,b] of path)box(x+a*dx-b*dy,y+a*dy+b*dx,margin,margin);
     }
   }
-  for(const wall of walls)if(wall.perimeter){
+  for(const wall of walls)if(wall.perimeter||wall.ward){
     const [x,y]=wall.a,[u,v]=wall.b,n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)*2));
     const pad=wall.door?2.2:1.1;
     for(let i=0;i<=n;i++)box(x+(u-x)*i/n,y+(v-y)*i/n,pad,pad);
@@ -93,13 +95,13 @@ export function villageSites(d,floor,walls){
     return false;
   }
   for(const r of plots){
-    const choice=formal?['garden','bench','sundial']:yards.find(([re])=>re.test(r.purpose))?.[1]??['bench','bucket','cargo'];
+    const choice=fort?['woodpile','bench','casks']:formal?['garden','bench','sundial']:yards.find(([re])=>re.test(r.purpose))?.[1]??['bench','bucket','cargo'];
     const kind=r.purpose==='Market Green'?'well':cave&&choice.includes('sundial')?'bench':rand.pick(choice);
     if(rand()<.8||kind==='well'){
       const long=['washing','garden','woodpile','bench'].includes(kind);
       beside(r,cave&&kind==='garden'?'caps':kind,long?1.65:1.04,kind==='well'?1.12:.86,kind==='well'?1.6:.42);
     }
-    if(!formal&&!cave&&(/Farmhouse|Cottage|Pen|Cropland|Stable|Orchard|Inn/.test(r.purpose)||rand()<.18)){
+    if(!fort&&!formal&&!cave&&(/Farmhouse|Cottage|Pen|Cropland|Stable|Orchard|Inn/.test(r.purpose)||rand()<.18)){
       beside(r,'fence',2.5,.78,3.1);
     }
     if(!cave&&rand()<(forest?.95:.73)){
@@ -119,7 +121,7 @@ export function villageSites(d,floor,walls){
   }
   // Reserve whole farm lots at the fringe. Furrows never pass underneath
   // buildings, roads, defensive walls or the channel.
-  if(!formal&&type==='fields'){
+  if(!fort&&!formal&&type==='fields'){
     const limit=Math.ceil((w+h)/28);
     for(let i=0,n=0;i<180&&n<limit;i++){
       const side=rand.int(0,3),a=rand.int(5,9),b=rand.int(4,6);
@@ -131,6 +133,24 @@ export function villageSites(d,floor,walls){
   // Larger trees and rock outcrops grow in stands. Separate small
   // undergrowth fills pockets along lanes and between buildings.
   const area=w*h;
+  if(fort){
+    // Small encampment details and waymarkers share the road clearance mask.
+    for(const kind of ['well','cairn','cairn','woodpile','cairn']){
+      for(let j=0;j<85;j++){
+        const x=3+rand()*(w-6),y=3+rand()*(h-6);
+        if(floor.has(key(Math.floor(x),Math.floor(y)))!==(kind!=='cairn'))continue;
+        if(add(kind,x,y,kind==='woodpile'?1.7:1.45,1.42,rand()*.4-.2))break;
+      }
+    }
+    if(mountains)for(let i=0;i<area/52;i++){
+      const x=rand()*w,y=rand()*h;
+      for(let j=0;j<4;j++)add('outcrop',x+rand()*5-2.5,y+rand()*3-1.5,.84+rand()*1.52);
+    }
+    for(let i=0;i<area/48;i++){
+      const x=rand()*w,y=rand()*h;
+      for(let j=0;j<4;j++)add(type==='heath'?'heather':'bush',x+rand()*4-2,y+rand()*3-1.5,.38+rand()*.56);
+    }
+  }
   for(let i=0;i<area/(forest?40:95);i++){
     const x=rand()*w,y=rand()*h;
     const edge=Math.min(x,y,w-x,h-y)<11;
@@ -140,6 +160,7 @@ export function villageSites(d,floor,walls){
     for(let j=0;j<(forest?10:rock?7:4);j++){
       const radius=rock?1.4+rand()*2.45:cave?.55+rand()*.7:1.12+rand()*1.38;
       const u=x+rand()*10-5,v=y+rand()*10-5;
+      if(fort&&type==='heath'&&rand()<.68)continue;
       if(rock&&floor.has(key(Math.floor(u),Math.floor(v))))continue;
       add(kind,u,v,radius);
     }
@@ -153,6 +174,7 @@ export function villageSites(d,floor,walls){
 }
 
 const colours={
+  heath:['#c2ae91','#8e835e','#a77865'],
   fields:['#c2c58a','#909c56','#d2af60'],forest:['#a1b37a','#618454','#a8aa55'],
   mountains:['#c2bd9d','#7e915b','#957f69'],caves:['#999490','#656576','#648d83']
 };
@@ -190,7 +212,7 @@ function ground(ctx,d,p,rand,mono){
   }
   // Small patches of exposed soil surround the actual doorways and lots.
   for(const r of d.rooms){
-    if(r.level)continue;
+    if(r.level||r.purpose==='Muster Yard')continue;
     ctx.save();ctx.translate(r.cx+.5,r.cy+.5);ctx.scale(r.w*.6+3,r.h*.6+3);
     const soil=ctx.createRadialGradient(0,0,.44,0,0,1);
     const tint=mono?p.floor:cave?'#c2b5a7':'#d8b583';
@@ -249,6 +271,21 @@ function scenery(ctx,site,p,mono,rand,set,canGrow){
       for(let i=-2;i<=2;i++)box(i*1.14-.11,-.12,.22,.26,'#a78157');
       for(let i=-2;i<=2;i++)if(rand()<.7)shrub(i*.88,.38,.28+rand()*.12);
       break;
+    case 'cairn':
+      for(let j=0;j<3;j++)for(let i=0;i<6-j;i++){
+        const t=i*6.283/(6-j)+j*.6;
+        ctx.beginPath();ctx.ellipse(Math.cos(t)*(.83-j*.26),Math.sin(t)*(.72-j*.23)-j*.12,.48-j*.055,.31,t+1.57,0,6.29);
+        ctx.fillStyle=colour(['#948d7e','#aca591','#cec3a7'][j]);ctx.lineWidth=.066;ctx.fill();ctx.stroke();
+      }
+      box(-.13,-.91,.26,1.37,'#94623d');box(-.64,-.75,1.28,.29,'#c49d6e');
+      break;
+    case 'heather':
+      shrub(0,0,r*.9);
+      for(let i=0;i<12;i++){
+        ctx.fillStyle=colour(i%2?'#b78ba0':'#875471');
+        ctx.beginPath();ctx.arc((rand()-.5)*r,(rand()-.5)*r,.074,0,6.29);ctx.fill();
+      }
+      break;
     case 'bush':
       shrub(-r*.32,r*.21,.6*r);shrub(r*.35,-r*.26,.56*r);shrub(-r*.18,-r*.34,.48*r);break;
     case 'stone':case 'outcrop':{
@@ -298,6 +335,7 @@ export function settlementTerrain(ctx,d,p,desk,floor,walls){
   const {width,height}=d.levels[0],mono=d.settings.palette==='ink';
   const rand=rng(d.seed+'/village-art'),set=setFor(d.settings);
   ctx.save();
+  if(isFort(d.settings))d={...d,settings:{...d.settings,landscape:fortGround(d.settings)}};
   ground(ctx,d,p,rand,mono);
   if(d.levels[0].geography)strata(ctx,d,p,mono);
   for(const site of villageSites(d,floor,walls))scenery(ctx,site,p,mono,rand,set,d.settings.landscape!=='caves');

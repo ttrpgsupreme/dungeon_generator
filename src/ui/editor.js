@@ -7,6 +7,7 @@ import {factionPanel,peopleAt} from './society.js';
 import {writeHistory} from '../core/chronicle.js';
 import {townBuildings,selectedBuildings,propertyRooms} from '../core/town-sites.js';
 import {layoutHint} from '../content/forms.js';
+import {fortSettings,fortRoadFields,isFort} from '../core/fort.js';
 import {innSettings} from '../core/premises.js';
 import {innCuriosities} from '../content/landmarks.js';
 import {centres,landmarks,livestock,landscapes,trades,peoples,sizes as townSizes,scaleOf} from '../content/settlement.js';
@@ -104,6 +105,8 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         <label class="df-temple">Temple setting${select('templeSetting',templeSettings,s.templeSetting??'auto')}</label>
         <label class="df-temple">Temple stone${select('templeStone',templeStones,s.templeStone??'auto')}</label>
         <label class="df-palace">Palace finish${select('palaceStyle',palaceStyles,s.palaceStyle??'auto')}</label>
+        <label class="da-fort-setting">Terrain${select('fortSetting',fortSettings,s.fortSetting??'auto')}</label>
+        <div class="da-fort-roads"></div>
         <label class="da-inn-setting">Inn setting${select('innSetting',innSettings,s.innSetting??'fields')}</label>
         <label class="da-inn-setting">Inn curiosity${select('curiosity',{auto:'Vary with seed',...innCuriosities},s.curiosity??'auto')}</label>
         <div class="da-sizes">${dungeonSizes.map(([n,label])=>`<button type="button" data-count="${n}" aria-pressed="${s.rooms===n}"><b>${n}</b>${label}</button>`).join('')}</div>
@@ -119,7 +122,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         <label>Village centre${select('townCenter',centres,s.townCenter??'auto')}</label>
         <label>Livestock${select('livestock',livestock,s.livestock??'auto')}</label>
         </details>
-        <details><summary>Streets &amp; plots</summary>
+        <details class="da-street-options"><summary>Streets &amp; plots</summary>
         <p>Street plan overrides the layout preset. Riverside adds water and Fortified adds walls when those settings are automatic.</p>
         ${Object.entries(streetOptions).map(([key,[label,choices]])=>`<label>${label}${select(key,choices,s[key]??Object.keys(choices)[0])}</label>`).join('')}
         </details>
@@ -196,6 +199,15 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       f.elements.rooms.min=tower?12:5;
       for(const opt of f.elements.levels.options)opt.disabled=tower&&opt.value!=='3';
       f.querySelector('.da-town').hidden=!town;
+      const fort=isFort({theme:f.elements.theme.value});
+      f.querySelector('.da-fort-setting').hidden=!fort;
+      const options=f.querySelector('.da-fort-roads');
+      options.hidden=!fort;
+      const destination=fort?options:f.querySelector('.da-street-options');
+      for(const key of fortRoadFields){
+        const label=f.elements[key].closest('label');
+        if(label.parentElement!==destination)destination.append(label);
+      }
       const inn=f.elements.theme.value==='inn';
       for(const field of f.querySelectorAll('.da-inn-setting'))field.hidden=!inn;
       for(const theme of ['temple','palace'])for(const field of f.querySelectorAll('.df-'+theme))field.hidden=f.elements.theme.value!==theme;

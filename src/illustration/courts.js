@@ -81,7 +81,7 @@ export function drawCourt(ctx,d,r,p){
   const centre=drill?musterKind(d.seed,r.id):landmarks[r.purpose]?.kind;
   const tint=drill?(mono?p.floor:'#dec397'):streetTint(d.settings,p,streetMaterial(d.settings));
   const soil=centre||market?tint:mono?p.floor:'#d6bb90';
-  for(let i=0;i<8;i++){
+  if(!drill)for(let i=0;i<8;i++){
     const patch=new Path2D();
     for(let j=0;j<60;j++){
       const a=tau*j/60,k=(1-i*.057)*(.91+.07*Math.sin(3*a+phase)+.045*Math.cos(5*a-phase)+rand()*.08);

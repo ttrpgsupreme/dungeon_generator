@@ -5,6 +5,7 @@ import {quietDetail} from '../content/quiet-details.js';
 import {writeHistory} from './chronicle.js';
 import {properties,unpackSites,selectedBuildings,propertyRooms} from './town-sites.js';
 import {routeStairs,stairPlan} from './stairs.js';
+import {fortSettings,isFort} from './fort.js';
 import {innSettings,isPremises,floorName} from './premises.js';
 import {roomIndex} from '../content/catalog.js';
 import {alignSpire,assignSpire,sharedPath} from './spire.js';
@@ -33,6 +34,8 @@ export function normalizeSettings(input={}) {
   const s={...DEFAULT_SETTINGS,...input};
   const bounded=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Math.round(Number(v)))):fallback;
   s.seed=String(s.seed).trim().slice(0,120)||'840291';
+  if(isFort(s))s.fortSetting=Object.hasOwn(fortSettings,input.fortSetting)?input.fortSetting:'auto';
+  else delete s.fortSetting;
   if(s.theme==='brewery')s.theme='cellars';
   delete s.brewerySite;
   if(s.theme==='inn'&&Object.hasOwn(innCuriosities,input.curiosity))s.curiosity=input.curiosity;
@@ -273,8 +276,9 @@ function routeLevel(dungeon,level,streets){
   const byId=new Map(rooms.map(r=>[r.id,r]));
   const form=formFor(dungeon.settings,index).style;
   const routes=dungeon.connections.filter(c=>c.level===index&&!c.siteTheme);
+  const fortNetwork=enclosure&&isFort(dungeon.settings)?traffic(new Map(),owners,existing,dungeon.settings):null;
   const network=streets&&traffic(streets,owners,existing,dungeon.settings);
-  if(network){
+  if(network||fortNetwork){
     const order=['primary','secondary','lane','footpath','private','alley'];
     for(const c of routes)classify(dungeon.settings,c,byId.get(c.a),byId.get(c.b));
     routes.sort((a,b)=>order.indexOf(a.roadClass)-order.indexOf(b.roadClass));
@@ -298,7 +302,7 @@ function routeLevel(dungeon,level,streets){
     const bay=cellDoor?[pair.b.cx,pair.a.cy]:null;
     const path=bay?[...route([pair.a.cx,pair.a.cy],bay,width,height,blocked,existing,null).slice(0,-1),
       ...route(bay,[pair.b.cx,pair.b.cy],width,height,blocked,existing,null)]:dungeon.settings.theme==='settlement'?streetPath(level,pair.a,pair.b,[pair.b.cx,pair.b.cy],blocked,existing,network,streets):
-      shared??route([pair.a.cx,pair.a.cy],[pair.b.cx,pair.b.cy],width,height,blocked,existing,arc);
+      shared??route([pair.a.cx,pair.a.cy],[pair.b.cx,pair.b.cy],width,height,blocked,existing,arc,fortNetwork);
     const doors=[];
     for(let p=1;p<path.length;p++){
       const from=owners.get(key(...path[p-1])),to=owners.get(key(...path[p]));
@@ -311,6 +315,7 @@ function routeLevel(dungeon,level,streets){
       c.required?(roll<.48?1:roll<.84?2:3):(roll<.8?1:2);
     Object.assign(c,{path,doors});
     if(cellDoor)c.doorEnds={a:false,b:true};
+    if(fortNetwork&&c.kind!=='secret')fortNetwork.accept({...c,required:true});
     if(network&&!network.accept(c)){redundant.add(c);continue;}
     const haulage=dungeon.settings.theme==='mine'&&c.kind!=='secret';
     const arch=level.partitioned&&!index&&dungeon.settings.theme==='inn'&&
@@ -350,6 +355,11 @@ function routeLevel(dungeon,level,streets){
   }
   if(redundant.size)dungeon.connections=dungeon.connections.filter(c=>!redundant.has(c));
   if(enclosure&&!network)for(const c of routes){
+    if(fortNetwork){
+      if(c.outdoor===false){delete c.roadClass;delete c.roadWidth;}
+      else widen(dungeon,c,Math.max(1,Math.round(c.roadWidth)),owners);
+      continue;
+    }
     const main=[c.a,c.b].some(id=>byId.get(id).plannedRole===0);
     widen(dungeon,c,c.outdoor===false?c.width:main?3:c.required?2:1,owners);
   }
@@ -377,7 +387,7 @@ function routeLevel(dungeon,level,streets){
         new Set([...halos].filter(([,ids])=>[...ids].some(id=>id!==room.id)).map(([id])=>id));
       spanRoute(level,[room.cx,room.cy],end,blocked,null,null,null,network?.spans);
       const path=dungeon.settings.theme==='settlement'?streetPath(level,room,null,end,blocked,existing,network,streets):
-        route([room.cx,room.cy],end,width,height,blocked,existing);
+        route([room.cx,room.cy],end,width,height,blocked,existing,null,fortNetwork);
       const {entranceStyle,theme:location}=dungeon.settings;
       const grand=['castle','palace','temple','fortress','monastery','dragon'].includes(location);
       const span=i?1:entranceStyle==='narrow'?1:entranceStyle==='grand'?5:
@@ -386,9 +396,9 @@ function routeLevel(dungeon,level,streets){
       const opening=i===2?[[end[0],inset],[end[0]+1,inset]]:[[x,end[1]-extra],[x,end[1]+1+extra]];
       Object.assign(dungeon.entrances[i],{id:`entrance-${i}`,roomId:room.id,level:index,path,opening,name:(enclosure?['Main gate','Postern','Side gate']:theme.natural?['Cave mouth','Side fissure','Upper sinkhole']:['Main entrance','Service entrance','Side entrance'])[i]});
       const entry=dungeon.entrances[i];
-      if(network){
+      if(network||fortNetwork){
         classify(dungeon.settings,entry,room);
-        network.accept({...entry,required:true});
+        (network??fortNetwork).accept({...entry,required:true});
       }
       widen(dungeon,entry,i?(streets?2:location==='mine'?3:1):span,owners);
       if(!enclosure)entry.name+=' — '+approachPlan(dungeon,entry).name;

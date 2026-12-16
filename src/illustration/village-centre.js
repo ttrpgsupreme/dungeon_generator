@@ -23,7 +23,15 @@ export function drawCentre(c,kind,radius,p,mono,rand,entries=[],tint=p.floor){
     c.save();c.translate(x,y);c.rotate(angle);c.scale(w,h);symbol(c,id,'oak',p);c.restore();
   }
   const green=kind==='tree'||kind==='stones';
-  for(let i=0;i<5;i++){
+  const fort=kind==='range'||kind==='gallows';
+  if(fort){
+    for(const x of [-1.9,0,1.9]){
+      c.save();c.translate(x,rand()*.64-.32);c.scale(2,3.6);
+      const wear=c.createRadialGradient(0,0,0,0,0,1);
+      wear.addColorStop(0,tint);wear.addColorStop(1,tint+'00');
+      c.globalAlpha=.52;c.fillStyle=wear;c.fillRect(-1,-1,2,2);c.restore();
+    }
+  }else for(let i=0;i<5;i++){
     c.globalAlpha=.13;
     const patch=new Path2D();
     for(let j=0;j<64;j++){
@@ -42,7 +50,7 @@ export function drawCentre(c,kind,radius,p,mono,rand,entries=[],tint=p.floor){
     apron.lineTo(r*Math.cos(a),r*Math.sin(a));
   }
   apron.closePath();
-  for(const [width,alpha] of [[1.48,.14],[1.14,.26],[.76,.48]]){
+  if(!fort)for(const [width,alpha] of [[1.48,.14],[1.14,.26],[.76,.48]]){
     c.globalAlpha=alpha;c.strokeStyle=tint;c.lineWidth=width;c.stroke(apron);
   }
   // Fort roads already feather into the apron in drawRoads.
@@ -54,7 +62,7 @@ export function drawCentre(c,kind,radius,p,mono,rand,entries=[],tint=p.floor){
     c.lineWidth=Math.min(width,1.2);c.globalAlpha=.42;c.stroke(wear);
     c.restore();
   }
-  c.globalAlpha=.22;c.strokeStyle=ink;c.lineWidth=.047;c.setLineDash([.13,.4,.06,.64]);c.stroke(apron);c.setLineDash([]);
+  if(!fort){c.globalAlpha=.22;c.strokeStyle=ink;c.lineWidth=.047;c.setLineDash([.13,.4,.06,.64]);c.stroke(apron);c.setLineDash([]);}
   for(let i=0;i<60;i++){
     const a=rand()*tau,r=1+rand()*3.45;
     c.save();c.translate(r*Math.cos(a),r*Math.sin(a));c.rotate(a);

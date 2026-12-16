@@ -1,3 +1,4 @@
+import {isFort,fortGround} from '../core/fort.js';
 import {paintStreets} from './streets.js';
 import {finishPlan,floorTile} from './finishes.js';
 import {sizes,oakDimensions,variantFor,fitOak} from '../content/furniture-library.js';
@@ -555,6 +556,11 @@ export function detailMasks(props,lights,stairs){
 
 function drawRoads(ctx,dungeon,palette,streets,town){
   const runs=town?townStreets(streets):streets;
+  if(isFort(dungeon.settings)){
+    const settings={...dungeon.settings,landscape:fortGround(dungeon.settings)};
+    if(settings.theme==='castle')settings.roadSurface??='stone';
+    return paintStreets(ctx,{...dungeon,settings},palette,runs);
+  }
   if(town&&dungeon.settings.theme==='settlement')return paintStreets(ctx,dungeon,palette,runs);
   // Ink all verges before the pale beds so intersections remain open.
   const roadColour=dungeon.settings.palette==='ink'?palette.floor:dungeon.settings.landscape==='caves'?'#d3c4a9':'#ead4a9';
@@ -562,15 +568,7 @@ function drawRoads(ctx,dungeon,palette,streets,town){
     [[.32,.21,palette.ink],[.12,1,palette.floor],[-.14,.045,palette.ink]];
   for(const [offset,opacity,color] of layers){
     ctx.globalAlpha=opacity;ctx.strokeStyle=color;
-    for(const {road,width,yard} of runs){
-      ctx.strokeStyle=color;
-      if(yard){
-        const x=yard.cx+.5,y=yard.cy+.5,r=Math.min(yard.w,yard.h)/2;
-        const fade=ctx.createRadialGradient(x,y,r*.38,x,y,r*1.35);
-        fade.addColorStop(0,color+'00');fade.addColorStop(1,color);ctx.strokeStyle=fade;
-      }
-      ctx.lineWidth=width+offset;ctx.stroke(road);
-    }
+    for(const {road,width} of runs){ctx.lineWidth=width+offset;ctx.stroke(road);}
   }
   if(town){
     // A few short wheel ruts and flecks break up wide, flat areas of dirt.
@@ -615,9 +613,10 @@ function stableLane(ctx,d,palette){
 function drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings){
   // Dust, tufts of grass and the worn tracks between thresholds.
   const yard=rng(dungeon.seed+'/yard');
+  const useStreets=isFort(dungeon.settings)||dungeon.settings.theme==='settlement';
   const town=dungeon.settings.theme==='settlement';
   ctx.save();
-  if(!town){ctx.fillStyle=palette.ink;ctx.globalAlpha=.12;ctx.fill(ground);}
+  if(!town){ctx.fillStyle=palette.ink;ctx.globalAlpha=isFort(dungeon.settings)?.046:.12;ctx.fill(ground);}
   ctx.fillStyle=palette.ink;
   if(!town)for(const id of floor){
     const [x,y]=unkey(id);
@@ -633,7 +632,7 @@ function drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings){
   const owners=new Map(dungeon.rooms.filter(r=>r.level===levelIndex&&!openYard(r)).flatMap(r=>r.cells.map(p=>[p.join(','),r.id])));
   for(const c of [...dungeon.connections,...dungeon.entrances]){
     if(c.level!==levelIndex||!c.path||c.kind==='secret'||c.outdoor===false)continue;
-    const road=new Path2D(),pts=c.path.map(([x,y])=>town?[x+.5,y+.5]:[x+.46+yard()*.08,y+.46+yard()*.08]);
+    const road=new Path2D(),pts=c.path.map(([x,y])=>useStreets?[x+.5,y+.5]:[x+.46+yard()*.08,y+.46+yard()*.08]);
     // Align the road on both sides of each facade with the actual opening.
     for(const m of mouthsOf(c,owners)){
       const span=spans.get(m.edge);
@@ -646,7 +645,7 @@ function drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings){
       for(const [a,b] of path)pts.push([x+a*dx-b*dy,y+a*dy+b*dx]);
       pts.push([x+dx*(path.length+2),y+dy*(path.length+2)]);
     }
-    if(town){
+    if(useStreets){
       const drive=c.roadWidth?new Set():null;
       if(c.roadWidth)for(let i=1;i<c.path.length;i++){
         if(owners.has(c.path[i-1].join())||owners.has(c.path[i].join()))drive.add(i);
@@ -660,12 +659,11 @@ function drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings){
     }
     road.lineTo(...pts.at(-1));
     const major=c.name==='Main gate'||[c.a,c.b].some(id=>dungeon.rooms.some(r=>r.id===id&&r.plannedRole===0));
-    const muster=dungeon.rooms.find(r=>r.purpose==='Muster Yard'&&(r.id===c.a||r.id===c.b));
-    streets.push({road,yard:muster,width:c.width??(major?2.65:c.required?1.72:1.2)});
+    streets.push({road,width:c.width??(major?2.65:c.required?1.72:1.2)});
   }
-  drawRoads(ctx,dungeon,palette,streets,town);
+  drawRoads(ctx,dungeon,palette,streets,useStreets);
   if(town)drawGrounds(ctx,dungeon,levelIndex,palette);
-  if(!town)landscape(ctx,dungeon,levelIndex,palette,yard,floor,walls);
+  if(!town&&!isFort(dungeon.settings))landscape(ctx,dungeon,levelIndex,palette,yard,floor,walls);
   ctx.restore();
   for(const r of dungeon.rooms)if(r.level===levelIndex&&isCourt(r))drawCourt(ctx,dungeon,r,palette);
   drawPlots(ctx,dungeon,palette);
@@ -696,14 +694,15 @@ function drawBelow(ctx,d,p,mono,desk){
   const ground=outlinePath(rings);
   ctx.save();ctx.globalAlpha=1;
   const town=d.settings.theme==='settlement';
-  if(town)settlementTerrain(ctx,d,p,desk,floor,walls);
+  const fort=isFort(d.settings);
+  if(town||fort)settlementTerrain(ctx,d,p,desk,floor,walls);
   else if(!mono)terrain(ctx,ground,walls,p,d.settings,rng(d.seed+'/detail/0/'+d.illustrationRevision));
-  if(!town)drawTrees(ctx,d,floor,walls,p);
+  if(!town&&!fort)drawTrees(ctx,d,floor,walls,p);
   if(!town)drawGrounds(ctx,d,0,p);
   if(level.riverBank||(!town&&level.rift?.river))drawRiver(ctx,d,level,p,mono);
   if(buildings){
     ctx.save();
-    if(!town){ctx.clip(ground,'evenodd');ctx.fillStyle=p.floor;ctx.fill(ground,'evenodd');}
+    if(!town){ctx.clip(ground,'evenodd');if(!fort){ctx.fillStyle=p.floor;ctx.fill(ground,'evenodd');}}
     drawYard(ctx,d,0,p,floor,walls,ground,buildings);
     if(level.rift?.river)drawRiver(ctx,d,level,p,mono);
     ctx.restore();
@@ -826,16 +825,17 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   const detail=rng(dungeon.seed+'/detail/'+levelIndex+'/'+dungeon.illustrationRevision);
   ctx.globalAlpha=1;
   const buried=inRock(dungeon.settings,levelIndex);
+  const fort=!levelIndex&&isFort(dungeon.settings);
   const country=!buried&&['inn','palace','temple'].includes(dungeon.settings.theme);
   if(buried)bedrock(ctx,dungeon,level,ground,palette);
   else if(country){
     const landscape=dungeon.settings.theme==='temple'?templeGround(dungeon.settings):dungeon.settings.innSetting??'fields';
     settlementTerrain(ctx,{...dungeon,settings:{...dungeon.settings,landscape}},palette,options.desk,levelIndex?floorSet(dungeon,0):floor,levelIndex?contours(dungeon,0).walls:walls);
   }
-  else if(town)settlementTerrain(ctx,dungeon,palette,options.desk,floor,walls);
+  else if(town||fort)settlementTerrain(ctx,dungeon,palette,options.desk,floor,walls);
   else if(!mono)terrain(ctx,ground,walls,palette,dungeon.settings,detail);
   if(!buildings&&!level.storey)hatch(ctx,walls,palette.ink,rng(dungeon.seed+'/hatch/'+levelIndex+'/'+dungeon.illustrationRevision));
-  if(!levelIndex&&!town&&!country&&!buried)drawTrees(ctx,dungeon,floor,walls,palette);
+  if(!levelIndex&&!town&&!fort&&!country&&!buried)drawTrees(ctx,dungeon,floor,walls,palette);
   if(!town)drawGrounds(ctx,dungeon,country?0:levelIndex,palette);
   if(country&&dungeon.settings.theme==='inn')stableLane(ctx,dungeon,palette);
   for(const r of dungeon.rooms)if(r.level===levelIndex&&r.structure==='openGallery'){
@@ -853,7 +853,7 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   if(level.riverBank||level.rift?.river){
     if(!town||level.riverBank)drawRiver(ctx,dungeon,level,palette,mono);
   }else drawChannel(ctx,dungeon,level,tones);
-  if(!town){ctx.fillStyle=tones?.[0]??palette.floor;ctx.fill(ground,"evenodd");}
+  if(!town&&!fort){ctx.fillStyle=tones?.[0]??palette.floor;ctx.fill(ground,"evenodd");}
 
   ctx.save();
   if(!town)ctx.clip(ground,"evenodd");

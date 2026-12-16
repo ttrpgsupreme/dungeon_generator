@@ -2,7 +2,7 @@ import {key,rng} from '../core/random.js';
 import {openYard} from '../core/geometry.js';
 
 export const FLOORS={match:'Match building',honey:'Honey pine',walnut:'Wide walnut',washed:'Weathered boards',parquet:'Basket weave',limestone:'Limestone',blueslate:'Split slate',terracotta:'Terracotta'};
-Object.assign(FLOORS,{sandflags:'Sandstone flags',riverstone:'River cobbles',fracture:'Fractured basalt'});
+Object.assign(FLOORS,{sandflags:'Sandstone flags',riverstone:'River cobbles',fracture:'Fractured basalt',dirt:'Packed dirt',mud:'Wet mud',sand:'Rippled sand',moss:'Mossy earth'});
 export const floorFor=s=>Object.hasOwn(FLOORS,s.floorStyle)?s.floorStyle:'match';
 export const paintedWalls={hewn:'Hewn oak',plaster:'Timber and plaster',sandstone:'Dressed sandstone',greywall:'Grey fieldstone',redbrick:'Fired brick'};
 export const paintedDoors={batten:'Battened pine',strap:'Forged straps',panel:'Carved panels',stable:'Braced oak'};
@@ -82,7 +82,78 @@ function stroke(c,color,width,...points){
   for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);c.stroke();
 }
 Object.assign(stones,{sandflags:['#d6b889','#c9a575','#e4c89d'],riverstone:['#929b91','#b3afa1','#838e88'],fracture:['#737882','#878991','#656972']});
+const soils={
+  dirt:['#ba9066','#775338','#e4be8f'],
+  mud:['#856a51','#513e32','#a7b3a1'],
+  sand:['#e1c28c','#ad8551','#ffe7b3'],
+  moss:['#8b9157','#4a5e37','#c5c975']
+};
+
+// Continuous grain across room and passage cells, with no paver joints.
+function soilTile(c,x,y,floor,p,seed){
+  const random=rng(seed+'/soil/'+x+'/'+y),mono=p.paper==='#faf9f4';
+  const [base,dark,light]=soils[floor].map(color=>tone(p,color));
+  const grain=(u,v)=>Math.sin(u*1.4+Math.cos(v*.91))+Math.cos(v*1.65-u*.52);
+  c.save();c.translate(x,y);
+  c.fillStyle=base;c.globalAlpha=mono?.21:.77;c.fillRect(0,0,1,1);
+  c.lineCap='round';
+  function spot(u,v,w,h,angle,color,alpha){
+    c.globalAlpha=alpha;c.fillStyle=color;c.beginPath();c.ellipse(u,v,w,h,angle,0,Math.PI*2);c.fill();
+  }
+  for(let i=0;i<12;i++){
+    const u=random(),v=random(),n=grain(x+u,y+v);
+    spot(u,v,.09+random()*.14,.04+random()*.07,n*.28,n>0?light:dark,.045+Math.abs(n)*.049);
+    spot(u,v,.014+random()*.032,.015,random(),i%3?p.ink:p.floor,.13+random()*.23);
+  }
+  if(floor==='mud'&&grain(x+.5,y+.5)>.25){
+    const u=.28+random()*.44,v=.27+random()*.46,w=.16+random()*.24;
+    c.translate(u,v);c.rotate(random()*.55-.275);
+    const pool=new Path2D();
+    for(let i=0;i<18;i++){
+      const t=i*Math.PI/9,r=w*(.86+random()*.22+.09*Math.sin(3*t));
+      pool.lineTo(r*Math.cos(t),r*.48*Math.sin(t));
+    }
+    pool.closePath();c.globalAlpha=.56;c.fillStyle=light;c.fill();
+    c.strokeStyle=dark;c.lineWidth=.035;c.stroke();
+    c.globalAlpha=.79;stroke(c,p.floor,.026,-w*.57,-.02,-w*.1,-.02);
+    stroke(c,p.floor,.018,w*.04,.04,w*.46,.04);
+  }else if(floor==='sand'){
+    c.globalAlpha=.43;
+    for(let j=0;j<3;j++){
+      const v=j/3+.17;
+      const wave=u=>v+.104*Math.sin((x+u)*2+y+j*.46);
+      for(const [color,dy] of [[dark,0],[light,-.045]]){
+        c.strokeStyle=color;c.lineWidth=.027;c.beginPath();
+        for(let i=0;i<=10;i++)c.lineTo(i/10,wave(i/10)+dy);
+        c.stroke();
+      }
+    }
+  }else if(floor==='moss'){
+    for(let j=0;j<4;j++){
+      const u=random(),v=random();
+      if(grain(x+u,y+v)<-.48)continue;
+      for(let i=0;i<9;i++){
+        const a=u+(random()-.5)*.32,b=v+(random()-.5)*.28;
+        spot(a,b,.078,.053,random(),dark,.48);
+        spot(a-.012,b-.028,.048,.029,random(),light,.6);
+      }
+    }
+  }else{
+    for(let i=0;i<3;i++){
+      const u=random(),v=random(),w=.035+random()*.068;
+      spot(u,v,w,w*.59,-.25,dark,.6);
+      spot(u-.01,v-.022,w*.7,w*.36,-.25,base,.89);
+    }
+    if(floor==='dirt'&&random()<.29){
+      c.globalAlpha=.52;stroke(c,dark,.021,.19,.51,.34,.47,.46,.55,.61,.49);
+      stroke(c,dark,.017,.34,.47,.37,.35,.45,.31);
+    }
+  }
+  c.restore();return true;
+}
+
 export function floorTile(c,x,y,{floor,vertical},p,seed){
+  if(Object.hasOwn(soils,floor))return soilTile(c,x,y,floor,p,seed);
   const wood=woods[floor],colors=wood??stones[floor];
   if(!colors)return false;
   const mod=(v,n)=>(v%n+n)%n;
