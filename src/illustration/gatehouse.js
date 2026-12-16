@@ -1,8 +1,9 @@
 // Local x follows the opening. Negative y faces the approach.
 // All the ornament sits on the flanks or on the existing door line.
 export function gatehouse(c,length,stone,p,ward){
-  const ink=p.ink,mono=p.paper==='#faf9f4',main=length>2;
-  const r=Math.min(ward?1.16:1.86,main?1.28+length*.12:.99);
+  const ink=p.ink,mono=p.paper==='#faf9f4',wide=length>2;
+  // A narrow passage still sits between full-size outer towers.
+  const r=ward?(wide?1.16:.99):Math.min(1.86,Math.max(1.55,1.28+length*.12));
   const oak=mono?p.floor:'#b47d4c',light=mono?p.paper:'#d8a66c';
   const iron=mono?p.faint:'#555657',gold=mono?p.floor:'#e4b453';
   const slate=mono?[p.floor,p.paper,p.faint]:stone?['#72818a','#8998a0','#56616c']:['#a25e37','#c27e48','#85492f'];
@@ -25,28 +26,34 @@ export function gatehouse(c,length,stone,p,ward){
   }
   // A short drawbridge with paired iron runners and staggered grain.
   if(!ward){
-    const depth=main?3.7:2.12,n=Math.ceil(depth/.42),step=depth/n;
-    box(-.1,-depth,length+.2,depth,oak,.13);
+    const depth=wide?3.7:3.25,n=Math.ceil(depth/.42),step=depth/n;
+    // Extend the landing under the towers, keeping the sill at its true width.
+    const span=Math.max(2.55,length),left=(length-span)/2,right=left+span;
+    box(left-.1,-depth,span+.2,depth,oak,.13);
     for(let j=0;j<n;j++){
       const y=-depth+j*step;
-      box(0,y,length,step,j%3===1?oak:light,.045);
+      box(left,y,span,step,j%3===1?oak:light,.045);
       for(let k=0;k<3;k++){
-        const x=length*(.1+((j*17+k*13)%57)/100),v=y+step*(.21+k*.25);
-        line([x,v],[x+length*.21,v+.018],.023,mono?p.faint:'#885734');
+        const x=left+span*(.1+((j*17+k*13)%57)/100),v=y+step*(.21+k*.25);
+        line([x,v],[x+span*.21,v+.018],.023,mono?p.faint:'#885734');
       }
     }
-    for(const x of [0,length]){
+    for(const x of [left,right]){
       box(x-.095,-depth,.19,depth,iron,.055);
       for(let i=0;i<n;i+=2)disc(x,-depth+(i+.5)*step,.048,gold,.018);
     }
-    if(stone&&main){
-      for(const x of [.44,length-.44])line([x,-depth+.07],[x,-.18],.069,iron);
+    if(stone){
+      for(const x of [left+.44,right-.44])line([x,-depth+.07],[x,-.18],.069,iron);
     }
   }
   // Continuous sill and a pair of studded oak leaves.
   const half=length/2;
   box(0,-.34,length,.68,iron,.095);
-  for(const side of [-1,1]){
+  if(!wide&&!ward){
+    const count=Math.ceil(length/.28);
+    for(let i=0;i<count;i++)box(i*length/count,-.26,length/count,.52,i%2?light:oak,.035);
+    disc(half,0,.155,iron,.033);disc(half,0,.085,gold,.022);
+  }else for(const side of [-1,1]){
     c.save();c.translate(half,0);c.scale(side,1);
     const count=Math.max(2,Math.ceil(half/.32));
     for(let i=0;i<count;i++)box(i*half/count,-.25,half/count,.5,i%2?light:oak,.035);
@@ -56,7 +63,7 @@ export function gatehouse(c,length,stone,p,ward){
     }
     c.restore();
   }
-  if(main)poly([[half,-.31],[half+.23,0],[half,.31],[half-.23,0]],gold,.066);
+  if(wide)poly([[half,-.31],[half+.23,0],[half,.31],[half-.23,0]],gold,.066);
 
   for(const x of [-r+.05,length+r-.05]){
     c.save();c.translate(x,0);c.scale(r,r);
@@ -93,7 +100,7 @@ export function gatehouse(c,length,stone,p,ward){
       c.restore();
     }
     disc(0,0,.144,iron,.044);disc(0,0,.084,gold,.021);
-    if(main&&!ward){
+    if(!ward){
       // Split-tail house colours hang over the outer parapet.
       poly([[-.214,-.72],[.214,-.72],[.214,-1.47],[0,-1.31],[-.214,-1.47]],red,.04);
       poly([[0,-.88],[.105,-1.058],[0,-1.22],[-.105,-1.058]],gold,.022);
