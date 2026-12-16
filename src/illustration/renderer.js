@@ -1,3 +1,4 @@
+import {gatehouse} from './gatehouse.js';
 import {isFort,fortGround} from '../core/fort.js';
 import {paintStreets} from './streets.js';
 import {finishPlan,floorTile} from './finishes.js';
@@ -376,29 +377,7 @@ function fortifications(ctx,segments,towers,stone,p,walk,timberTown=false,ward=[
     });
   }
   for(const gate of all.filter(s=>s.door))frame(gate,length=>{
-    const main=length>2,r=main?1.33:.76;
-    if(main&&!gate.ward&&!timberTown){
-      box(-.14,-3.8,length+.28,4,p.paper,.13);
-      for(let y=-3.49;y<0;y+=.38)stroke([[-.11,y],[length+.11,y]]);
-      for(const x of [.11,length-.11])stroke([[x,-3.76],[x,.16]],.14);
-    }
-    for(const x of [-r,length+r]){
-      if(stone){
-        for(const [scale,color] of [[1,p.ink],[.86,p.floor],[.64,p.ink],[.55,p.paper]]){
-          ctx.beginPath();ctx.arc(x,0,r*scale,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
-        }
-        for(let i=0;i<10;i++){
-          const a=i*Math.PI/5;
-          stroke([.6,.94].map(v=>[x+Math.cos(a)*r*v,Math.sin(a)*r*v]),.095);
-        }
-      }else{
-        box(x-r,-r,2*r,2*r,p.paper,.17);
-        for(const k of [-1,1])stroke([[x+k*r,-r],[x-k*r,r]],.14);
-      }
-    }
-    box(0,-.22,length,.44,p.floor,.12);
-    for(let x=.16;x<length;x+=.32)stroke([[x,-.19],[x,.19]],.086);
-    if(main)box(length/2-.1,-.35,.2,.7,p.ink);
+    gatehouse(ctx,length,stone,p,gate.ward);
   });
   ctx.restore();
 }

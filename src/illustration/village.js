@@ -58,7 +58,7 @@ export function villageSites(d,floor,walls){
   }
   for(const wall of walls)if(wall.perimeter||wall.ward){
     const [x,y]=wall.a,[u,v]=wall.b,n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)*2));
-    const pad=wall.door?2.2:1.1;
+    const pad=wall.door?(wall.ward?2.2:3.85):1.1;
     for(let i=0;i<=n;i++)box(x+(u-x)*i/n,y+(v-y)*i/n,pad,pad);
   }
   if(level.riverBank||level.rift?.river){
