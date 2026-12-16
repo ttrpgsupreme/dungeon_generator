@@ -1,4 +1,4 @@
-import {key} from './random.js';
+import {key,rng} from './random.js';
 
 // Build a shared shell from live room footprints. Closing only short
 // gaps lets an edited wing detach without stretching a roof over the yard.
@@ -91,7 +91,19 @@ export function townWard(d,level,plan,perimeter){
       };
       const path=[1,2,3,0].map(k=>corners[(i+k)%4]);
       path[0]=meet(path[0]);path[3]=meet(path[3]);
-      if(path[0]&&path[3])return wardCircuit(d,level,path,true);
+      if(path[0]&&path[3]){
+        // Cut only inside the five-cell setback, leaving both anchors fixed.
+        const rand=rng(d.seed+'/ward');
+        const outline=[path[0]];
+        for(const k of [1,2]){
+          const corner=path[k],cut=3+rand()*4;
+          const toward=other=>corner.map((v,j)=>v+Math.sign(other[j]-v)*cut);
+          outline.push(toward(path[k-1]));
+          if(rand()<.5)outline.push(corner.map((v,j)=>v+Math.sign(corners[(i+k+2)%4][j]-v)*cut*.29));
+          outline.push(toward(path[k+1]));
+        }
+        return wardCircuit(d,level,[...outline,path[3]],true);
+      }
     }
   }
   const [[l,r],[t,b]]=castleBox,c=4;

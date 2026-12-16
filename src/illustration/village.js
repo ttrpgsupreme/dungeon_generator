@@ -42,7 +42,7 @@ export function villageSites(d,floor,walls){
   for(const r of plots)box(r.cx+.5,r.cy+.5,r.w/2+.36,r.h/2+.36);
   for(const c of [...d.connections,...d.entrances]){
     if(c.level!==0||!c.path)continue;
-    const pad=(c.width??2)/2+.42;
+    const pad=Math.max(c.roadWidth??0,c.width??2)/2+.42;
     for(const [x,y] of c.path)box(x+.5,y+.5,pad,pad);
     for(let i=2;i<c.path.length-2;i+=4){
       const [x,y]=c.path[i],[u,v]=c.path[i+1];
@@ -64,6 +64,19 @@ export function villageSites(d,floor,walls){
     for(let t=-2;t<river.length+2;t+=.5){
       const [x,y]=river.point(t),a=river.radius(t)+1.45;
       box(x,y,a,a);
+    }
+  }
+  // Reserve the exposed stretches of the formation before scattering trees.
+  if(level.geography){
+    const roll=rng(d.seed+'/outcrops');
+    for(const radius of [6.2,3.8,1.75,.87]){
+      for(let i=0;i<w*h/9;i++){
+        const x=roll()*w,y=roll()*h;
+        const distance=Math.abs(y-fault(level,x));
+        if(distance>radius+2.8||roll()<distance/(radius+4))continue;
+        const r=radius*(.74+.46*roll());
+        add(level.geography,x,y,r,r,Math.atan(fault(level,x+.5)-fault(level,x-.5))+roll()*.9-.45);
+      }
     }
   }
   const cave=type==='caves',forest=type==='forest',mountains=type==='mountains';
@@ -186,8 +199,11 @@ function ground(ctx,d,p,rand,mono){
   }
 }
 
-function scenery(ctx,site,p,mono,rand,set){
+function scenery(ctx,site,p,mono,rand,set,canGrow){
   const {x,y,a,b,angle,kind}=site,r=Math.min(a,b);
+  if(kind==='springs'||kind==='basalt'){
+    formation(ctx,site,p,mono,rand,canGrow);return;
+  }
   if(kind==='tree'){tree(ctx,x,y,r*.92,p,mono,rand);return;}
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
   ctx.globalAlpha=1;ctx.strokeStyle=p.ink;ctx.lineWidth=.065;
@@ -283,7 +299,8 @@ export function settlementTerrain(ctx,d,p,desk,floor,walls){
   const rand=rng(d.seed+'/village-art'),set=setFor(d.settings);
   ctx.save();
   ground(ctx,d,p,rand,mono);
-  for(const site of villageSites(d,floor,walls))scenery(ctx,site,p,mono,rand,set);
+  if(d.levels[0].geography)strata(ctx,d,p,mono);
+  for(const site of villageSites(d,floor,walls))scenery(ctx,site,p,mono,rand,set,d.settings.landscape!=='caves');
 
   // Feather the paper into the editor desk at the sheet edge.
   if(desk){
@@ -299,3 +316,136 @@ export function settlementTerrain(ctx,d,p,desk,floor,walls){
   ctx.restore();
 }
 
+
+// Continue the same stratum beneath roads, plots and the town wall.
+function fault({width,height,geography},x){
+  const t=x/width;
+  return height*(.5+(geography==='springs'?1:-1)*(.64*(t-.5)+.105*Math.sin(t*9)))+1.5*Math.cos(x*.17);
+}
+function strata(c,d,p,mono){
+  const level=d.levels[0],springs=level.geography==='springs';
+  const rand=rng(d.seed+'/seam');
+  c.save();c.strokeStyle=mono?p.ink:springs?'#93a78a':'#857e6c';
+  c.globalAlpha=mono?.008:.037;
+  const ridge=new Path2D();
+  for(let x=-4;x<level.width+6;x+=.5)ridge.lineTo(x,fault(level,x));
+  for(let i=1;i<=14;i++){c.lineWidth=i*1.65;c.stroke(ridge);}
+  if(springs){
+    c.strokeStyle=p.floor;
+    for(const width of [4.2,6.6,9.7]){
+      c.globalAlpha=.12;c.lineWidth=.07;
+      for(const sign of [-1,1]){
+        c.beginPath();
+        for(let x=-4;x<level.width+6;x+=.25)
+          c.lineTo(x,fault(level,x)+sign*(width+.41*Math.cos(x*.7+width)+.14*Math.sin(x*2)));
+        c.stroke();
+      }
+    }
+  }
+  for(let i=0;i<level.width*11;i++){
+    const x=rand()*level.width,y=fault(level,x)+(rand()+rand()-1)*10;
+    c.globalAlpha=rand()*.21;c.fillStyle=rand()<.5?p.ink:p.floor;
+    c.beginPath();c.ellipse(x,y,.07+rand()*.29,.03+rand()*.09,rand()-.5,0,Math.PI*2);c.fill();
+  }
+  c.restore();
+}
+
+function formation(c,{x,y,a,angle,kind},p,mono,rand,canGrow){
+  // Match the scale of the etched outlines on nearby trees and fieldstones.
+  const tau=Math.PI*2,ink=p.ink,unit=1/Math.max(1.8,a),springs=kind==='springs';
+  c.save();c.translate(x,y);c.rotate(angle);c.scale(a*.93,a*.93);
+  c.lineJoin='round';c.lineCap='round';
+  function polygon(points){
+    const path=new Path2D();
+    for(const pt of points)path.lineTo(...pt);
+    path.closePath();return path;
+  }
+  function paint(path,color,width=.054,alpha=1){
+    c.save();c.globalAlpha=alpha;c.fillStyle=color;c.fill(path);
+    if(width){c.strokeStyle=ink;c.lineWidth=width*unit;c.stroke(path);}
+    c.restore();
+  }
+  function mark(x,y,u,v,color=ink,alpha=.5,width=.037){
+    c.save();c.globalAlpha=alpha;c.strokeStyle=color;c.lineWidth=width*unit;
+    c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();c.restore();
+  }
+  function bank(u,v,r,phase){
+    const pts=[];
+    for(let i=0;i<56;i++){
+      const t=tau*i/56,k=r*(.9+.095*Math.sin(3*t+phase)+.052*Math.sin(5*t)+.034*Math.cos(9*t+phase)+rand()*.025);
+      pts.push([u+k*Math.cos(t),v+k*.74*Math.sin(t)]);
+    }
+    return pts;
+  }
+  function pebble(u,v,r){
+    const rock=polygon([[u-r,v],[u-r*.54,v-r*.68],[u+r*.4,v-r*.73],[u+r,v],[u+r*.38,v+r*.7],[u-r*.46,v+r*.58]]);
+    paint(rock,mono?p.floor:rand.pick(['#b1a99a','#aba993','#979382']),.04);
+    mark(u-r*.68,v,u+r*.28,v-r*.57,p.floor,.87,.058);
+  }
+  const halo=c.createRadialGradient(0,0,0,0,0,1.14);
+  halo.addColorStop(0,ink);halo.addColorStop(1,ink+'00');
+  paint(new Path2D('M-1.2 -1.2H1.2V1.2H-1.2Z'),halo,0,.27);
+  const fringe=bank(0,0,.99,rand()*tau);
+  for(const [u,v] of fringe){
+    if(rand()<.32)pebble(u,v,.024+rand()*.048);
+    else if(rand()<.65)for(let i=-1;i<=1;i++)
+      mark(u,v,u+.033*i,v-.022-rand()*.08,mono?ink:'#5f693d',.74,.042);
+  }
+  if(springs){
+    function pool(u,v,r){
+      const rim=bank(u,v,r,rand()*tau);
+      const contour=(k,dy)=>polygon(rim.map(([x,y])=>[u+(x-u)*k,v+(y-v)*k+dy]));
+      paint(contour(1,.082*r),ink,0,.19);
+      paint(contour(1,.041*r),mono?p.faint:'#a39b7f');
+      paint(contour(1,0),mono?p.floor:'#d7c7a6',.06);
+      paint(contour(.86,0),mono?p.faint:'#859b83',.049);
+      paint(contour(.78,-.01*r),mono?p.floor:'#8baca1',0);
+      paint(contour(.62,-.045*r),mono?p.faint:'#668e86',0,mono?.22:.81);
+      paint(contour(.49,-.09*r),mono?p.faint:'#547674',0,.44);
+      for(const [x,y] of rim){
+        const dx=x-u,dy=y-v;
+        if(dy>0)mark(x,y,x-.018*r,y+.046*r,ink,.48,.028);
+        if(rand()<.48)mark(x-dx*.04,y-dy*.04,x-dx*.12,y-dy*.12,ink,.44,.032);
+        if(rand()<.2)pebble(x,y,r*(.026+rand()*.063));
+      }
+      for(let i=0;i<17;i++){
+        const x=u+(rand()-.52)*r*.78,y=v+(rand()-.5)*r*.55;
+        mark(x,y,x+r*(.04+rand()*.1),y-.012*r,mono?ink:p.floor,mono?.25:.75,.043);
+      }
+    }
+    const big=rand()*.25+.62;
+    pool(-.91+big,0,big);
+    if(a>2){
+      const side=rand()<.5?1:-1;
+      pool(.52,side*.27,.24+rand()*.21);
+      if(rand()<.65)pool(.24,-side*.45,.24+rand()*.19);
+    }
+  }else{
+    const slope=rand()*.35-.175;
+    for(let j=-2;j<=2;j++)for(let i=-3;i<=3;i++){
+      const u=(i+(j%2)*.5)*.232,v=j*.19+u*slope;
+      if(Math.abs(v)+Math.abs(u)*.36>.49+rand()*.14)continue;
+      if(a<1.4&&(Math.abs(u)>.35||Math.abs(v)>.22))continue;
+      const radius=.13+rand()*.049,h=.045+rand()*.14+.12*(1-Math.abs(u)),turn=rand()*.41-.2;
+      const pts=Array.from({length:6},(_,i)=>{
+        const t=i*tau/6+turn,r=radius*(.88+rand()*.23);
+        return [u+r*Math.sin(t),v+r*Math.cos(t)*.86-h];
+      });
+      const faces=[pts[4],pts[5],pts[0],pts[1],pts[2]];
+      paint(polygon([...faces,...faces.slice().reverse().map(([x,y])=>[x+.026,y+h])]),mono?p.faint:'#827d6f');
+      for(const [x,y] of faces)mark(x,y,x+.026,y+h,ink,.88,.044);
+      for(let k=0;k<5;k++){
+        const x=u+.023*k;
+        mark(x,v-h+.11,x+.026,v+.076,ink,.53,.031);
+      }
+      paint(polygon(pts),mono?p.floor:rand.pick(['#ada899','#a29f90','#999787','#b5ae9a']));
+      paint(polygon([pts[4],pts[3],pts[2],[u,v-h],pts[5]]),p.floor,0,.42);
+      mark(...pts[5],u,v-h,ink,.48);
+      mark(u,v-h,...pts[2],ink,.37);
+      if(rand()<.55)mark(u,v-h,...pts[0],ink,.41);
+    }
+  }
+  // Low scrub rooted in the same soil as the surrounding canopy.
+  if(canGrow&&a>2&&rand()<.85)tree(c,.56,-.46,.19+rand()*.12,p,mono,rand);
+  c.restore();
+}

@@ -1,3 +1,4 @@
+import {paintStreets} from './streets.js';
 import {finishPlan,floorTile} from './finishes.js';
 import {sizes,oakDimensions,variantFor,fitOak} from '../content/furniture-library.js';
 import {entrancePaint} from './thresholds.js';
@@ -74,6 +75,20 @@ function inkWall(ctx,s,random,palette,material,style) {
     if(s.door===2){inkWall(ctx,{...s,door:0},random,palette,material,style);return;}
     ctx.save();ctx.translate((ax+bx)/2,(ay+by)/2);ctx.rotate(Math.atan2(dy,dx));
     threshold(ctx,style,palette,length);
+    ctx.restore();return;
+  }
+  if(material==='yardRail'||material==='yardPicket'){
+    const iron=material==='yardRail',n=Math.max(1,Math.round(length/(iron?.42:.64)));
+    ctx.save();ctx.translate(ax,ay);ctx.rotate(Math.atan2(dy,dx));
+    const mono=palette.paper==='#faf9f4';
+    ctx.fillStyle=mono?palette.floor:iron?'#879093':'#bf9667';
+    ctx.strokeStyle=palette.ink;ctx.lineWidth=.052;
+    ctx.fillRect(0,-.07,length,.14);
+    for(let i=0;i<n;i++){
+      const x=(i+.5)*length/n,w=iron?.095:.16;
+      ctx.fillRect(x-w,-.22,2*w,.44);ctx.strokeRect(x-w,-.22,2*w,.44);
+      ctx.beginPath();ctx.arc(x,0,.042,0,Math.PI*2);ctx.stroke();
+    }
     ctx.restore();return;
   }
   if(length<.22||detailedWall(ctx,s,material,palette,random))return;
@@ -233,7 +248,19 @@ export function levelDimensions(level,cell=50){return {width:(level.width+4)*cel
 // The circuit is clockwise. Local negative Y always points out of the yard.
 function fortifications(ctx,segments,towers,stone,p,walk,timberTown=false,ward=[]){
   ctx.save();
-  const wall=segments.filter(s=>!s.door);
+  const shared=ward[0]?.shared;
+  const anchors=shared?[ward[0].a,ward.at(-1).b]:[];
+  const nearJoin=(s,u,margin)=>{
+    if(!shared)return false;
+    const dx=s.b[0]-s.a[0],dy=s.b[1]-s.a[1],t=u/(Math.hypot(dx,dy)||1);
+    return anchors.some(([x,y])=>Math.hypot(x-s.a[0]-dx*t,y-s.a[1]-dy*t)<margin);
+  };
+  // A timber perimeter stays in front of the stone approach.
+  if(shared&&!stone)fortifications(ctx,ward,[],true,p,true);
+  const joined=shared&&stone;
+  const runs=joined?[segments,ward]:[segments];
+  const all=joined?segments.concat(ward):segments;
+  const wall=all.filter(s=>!s.door);
   const frame=({a,b},draw)=>{
     ctx.save();ctx.translate(...a);
     ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
@@ -247,16 +274,26 @@ function fortifications(ctx,segments,towers,stone,p,walk,timberTown=false,ward=[
   };
   if(walk&&segments.length){
     // Lay a two-square paved walk on the courtyard side of the collision line.
-    const circuit=new Path2D();
-    circuit.moveTo(...segments[0].a);
-    for(const s of segments)circuit.lineTo(...s.b);
-    if(!segments[0].shared)circuit.closePath();
-    ctx.save();ctx.clip(circuit);ctx.lineJoin='round';
+    const circuits=runs.map(run=>{
+      const path=new Path2D();
+      path.moveTo(...run[0].a);
+      for(const s of run)path.lineTo(...s.b);
+      if(!run[0].shared)path.closePath();
+      return path;
+    });
+    ctx.save();ctx.clip(circuits[0]);ctx.lineJoin='round';
+    // Paint both outlines before either fill so the walks share one landing.
     for(const [width,color] of [[5.55,p.ink],[5.34,p.faint],[5.02,p.floor]]){
-      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(circuit);
+      ctx.strokeStyle=color;ctx.lineWidth=width;
+      for(const path of circuits){
+        ctx.save();ctx.clip(path);ctx.stroke(path);ctx.restore();
+      }
     }
     const flights=[];
-    for(const s of wall)frame(s,len=>{
+    for(const s of wall){
+      ctx.save();
+      if(s.shared)ctx.clip(circuits.at(-1));
+      frame(s,len=>{
       const n=Math.max(1,Math.round(len/1.32));
       ctx.save();ctx.globalAlpha=.38;
       for(let i=0;i<n;i++){
@@ -269,7 +306,7 @@ function fortifications(ctx,segments,towers,stone,p,walk,timberTown=false,ward=[
       const x=(s.a[0]+s.b[0])/2,y=(s.a[1]+s.b[1])/2;
       if(len<(s.ward?4.6:10)||flights.some(([u,v])=>Math.hypot(u-x,v-y)<25))return;
       // Leave the narrow lane between two curtain walls clear.
-      if(ward.some(({a,b})=>{
+      if(!s.ward&&ward.some(({a,b})=>{
         const dx=b[0]-a[0],dy=b[1]-a[1];
         const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
         return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<5.6;
@@ -284,10 +321,13 @@ function fortifications(ctx,segments,towers,stone,p,walk,timberTown=false,ward=[
       }
       box(-2,-.06,3.1,.14,p.paper,.055);
       box(-2,1.3,4,.14,p.paper,.055);
-    });
+      });
+      ctx.restore();
+    }
     ctx.restore();
   }
-  // Continuous underlying strokes keep diagonal joints closed.
+  // Stroke each masonry layer across the entire junction before the next.
+  ctx.lineCap='round';
   for(const [width,color] of timberTown?[[.66,p.ink],[.43,p.floor]]:[[stone?1.67:.9,p.ink],[stone?1.28:.63,p.faint],[stone?.99:.44,p.floor]]){
     for(const s of wall)line(ctx,[s.a,s.b],width,color);
   }
@@ -295,6 +335,7 @@ function fortifications(ctx,segments,towers,stone,p,walk,timberTown=false,ward=[
     const count=Math.max(1,Math.round(length/(stone?1.18:.43))),step=length/count;
     for(let i=0;i<count;i++){
       const u=(i+.5)*step;
+      if(joined&&nearJoin(s,u,s.ward?1.22:.52))continue;
       if(stone){
         stroke([[u,-.12],[u,.57]],.046);
         box(u-step*.29,-.85,step*.58,.69,p.floor,.117);
@@ -333,7 +374,7 @@ function fortifications(ctx,segments,towers,stone,p,walk,timberTown=false,ward=[
       }
     });
   }
-  for(const gate of segments.filter(s=>s.door))frame(gate,length=>{
+  for(const gate of all.filter(s=>s.door))frame(gate,length=>{
     const main=length>2,r=main?1.33:.76;
     if(main&&!gate.ward&&!timberTown){
       box(-.14,-3.8,length+.28,4,p.paper,.13);
@@ -514,13 +555,22 @@ export function detailMasks(props,lights,stairs){
 
 function drawRoads(ctx,dungeon,palette,streets,town){
   const runs=town?townStreets(streets):streets;
+  if(town&&dungeon.settings.theme==='settlement')return paintStreets(ctx,dungeon,palette,runs);
   // Ink all verges before the pale beds so intersections remain open.
   const roadColour=dungeon.settings.palette==='ink'?palette.floor:dungeon.settings.landscape==='caves'?'#d3c4a9':'#ead4a9';
   const layers=town?[[.72,.055,palette.ink],[.34,.13,palette.ink],[.1,1,roadColour]]:
     [[.32,.21,palette.ink],[.12,1,palette.floor],[-.14,.045,palette.ink]];
   for(const [offset,opacity,color] of layers){
     ctx.globalAlpha=opacity;ctx.strokeStyle=color;
-    for(const {road,width} of runs){ctx.lineWidth=width+offset;ctx.stroke(road);}
+    for(const {road,width,yard} of runs){
+      ctx.strokeStyle=color;
+      if(yard){
+        const x=yard.cx+.5,y=yard.cy+.5,r=Math.min(yard.w,yard.h)/2;
+        const fade=ctx.createRadialGradient(x,y,r*.38,x,y,r*1.35);
+        fade.addColorStop(0,color+'00');fade.addColorStop(1,color);ctx.strokeStyle=fade;
+      }
+      ctx.lineWidth=width+offset;ctx.stroke(road);
+    }
   }
   if(town){
     // A few short wheel ruts and flecks break up wide, flat areas of dirt.
@@ -596,7 +646,13 @@ function drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings){
       for(const [a,b] of path)pts.push([x+a*dx-b*dy,y+a*dy+b*dx]);
       pts.push([x+dx*(path.length+2),y+dy*(path.length+2)]);
     }
-    if(town){streets.push({pts,width:c.width??2});continue;}
+    if(town){
+      const drive=c.roadWidth?new Set():null;
+      if(c.roadWidth)for(let i=1;i<c.path.length;i++){
+        if(owners.has(c.path[i-1].join())||owners.has(c.path[i].join()))drive.add(i);
+      }
+      streets.push({pts,width:c.roadWidth??c.width??2,drive});continue;
+    }
     road.moveTo(...pts[0]);
     for(let i=1;i<pts.length-1;i++){
       const [x,y]=pts[i],[u,v]=pts[i+1];
@@ -604,7 +660,8 @@ function drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings){
     }
     road.lineTo(...pts.at(-1));
     const major=c.name==='Main gate'||[c.a,c.b].some(id=>dungeon.rooms.some(r=>r.id===id&&r.plannedRole===0));
-    streets.push({road,width:c.width??(major?2.65:c.required?1.72:1.2)});
+    const muster=dungeon.rooms.find(r=>r.purpose==='Muster Yard'&&(r.id===c.a||r.id===c.b));
+    streets.push({road,yard:muster,width:c.width??(major?2.65:c.required?1.72:1.2)});
   }
   drawRoads(ctx,dungeon,palette,streets,town);
   if(town)drawGrounds(ctx,dungeon,levelIndex,palette);
@@ -656,7 +713,7 @@ function drawBelow(ctx,d,p,mono,desk){
     const stone=level.enclosure==='curtain';
     const ward=walls.filter(w=>w.ward);
     fortifications(ctx,walls.filter(w=>w.perimeter),towers,stone,p,stone,!stone&&d.settings.theme==='settlement',ward);
-    if(ward.length)fortifications(ctx,ward,[],true,p,true);
+    if(ward.length&&!ward[0].shared)fortifications(ctx,ward,[],true,p,true);
   }
   const courts=d.rooms.filter(r=>!r.level&&(openYard(r)||r.purpose==='Cloister'));
   const shells=buildings??rings;
@@ -800,6 +857,7 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
 
   ctx.save();
   if(!town)ctx.clip(ground,"evenodd");
+  const lights=lightsFor(fullMap,globalLevel,walls,floor);
   if(buildings)drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings);
   if(town&&level.rift?.river)drawRiver(ctx,dungeon,level,palette,mono);
   for(const [size,opacity] of mono?[[.48,.085]]:[[1.24,.065],[.84,.10],[.56,.16]]){
@@ -817,7 +875,6 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   const field=conditionField(dungeon,levelIndex);
   const clearance=wallClearance(walls);
   const props=new Map(rooms.map(room=>[room.id,natural?fitCaveProps(room,clearance):fitInteriorProps(room,clearance)]));
-  const lights=lightsFor(fullMap,globalLevel,walls,floor);
   const masks=detailMasks(props,lights,rooms.flatMap(r=>flights.get(r.id)??[]));
   const outsideTracks=trackKind(dungeon.settings);
   ctx.restore();
@@ -836,10 +893,19 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
     for(const [x,y] of r.cells)shape.rect(x,y,1,1);
     ctx.clip(shape);drawCourt(ctx,dungeon,r,palette);ctx.restore();
   }
+  // On enclosed maps the ground clip follows the town wall. Trim the
+  // square floor tiles to the actual facades, including courtyard holes.
+  if(buildings)ctx.clip(outlinePath(buildings),'evenodd');
   for(const id of paving){
     if(yard.has(id))continue;
     const [x,y]=unkey(id),material=building.floor;
     const finish=finishes.cells.get(id)??finishes.defaults;
+    if(finish.wall==='yardRail'||finish.wall==='yardPicket'){
+      ctx.fillStyle=mono?palette.faint:'#ab8855';ctx.globalAlpha=.32;ctx.fillRect(x,y,1,1);
+      ctx.fillStyle=palette.ink;ctx.globalAlpha=.19;
+      for(let j=0;j<4;j++)ctx.fillRect(x+surface(),y+surface(),.087,.043);
+      continue;
+    }
     if(floorTile(ctx,x,y,finish,palette,dungeon.seed))continue;
     const roll=surface();
     const mark=(...points)=>line(ctx,points.map(([u,v])=>[x+u,y+v]),.028,palette.ink);
@@ -921,7 +987,7 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
       for(const [x,y] of room.cells)clip.rect(x,y,1,1);
       ctx.clip(clip);
     }
-    if(dungeon.settings.theme!=='settlement'||!openYard(room))wearRoom(ctx,dungeon,room,palette,mono,field.get(room.id));
+    if(!['Training Yard','Inner Bailey','Muster Yard'].includes(room.purpose)&&(dungeon.settings.theme!=='settlement'||!openYard(room)))wearRoom(ctx,dungeon,room,palette,mono,field.get(room.id));
     const condition=dungeon.settings.condition;
     // Keep the main floor design readable. Never stack two rugs or diagrams.
     const landmark=room.extraFeatures?.some(f=>f.motif);
@@ -967,7 +1033,7 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
     const stone=level.enclosure==='curtain';
     const ward=walls.filter(s=>s.ward);
     fortifications(ctx,walls.filter(s=>s.perimeter),towers,stone,palette,stone,!stone&&dungeon.settings.theme==='settlement',ward);
-    if(ward.length)fortifications(ctx,ward,[],true,palette,true);
+    if(ward.length&&!ward[0].shared)fortifications(ctx,ward,[],true,palette,true);
   }
   // Ink the continuous backing first. Otherwise the round cap of
   // each new segment paints a black disc over the previous stone.

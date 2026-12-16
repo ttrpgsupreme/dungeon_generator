@@ -97,7 +97,12 @@ const special={
   'Scrap Workshop':['workshop','mallet ingots'],'Bunk Nook':['dorm','chest'],
   'Feasting Cave':['meal','table stool'],'Counting Room':['study','desk chair ledger'],
   'Council Chamber':['hall','table chair chair'], 'Guard Hall':['passage','rack bench shields'],
-  'Inner Bailey':['passage',''],Cropland:['wild',''], 'Stock Pen':['passage','trough'],
+  'Cell Block':['dorm','basin'], 'Solitary Cell':['dorm',''],
+  'Intake Hall':['study','desk chair'], 'Interrogation Room':['study','chair chair'],
+  'Holding Cell':['dorm','bench'], 'Remand Cell':['dorm','stool'],
+  'Recovery Cell':['dorm','bandage'], 'Debtors’ Cell':['dorm','ledger'],
+  'Exercise Yard':['passage','bench'],
+  'Training Yard':['passage',''],Cropland:['wild',''], 'Stock Pen':['passage','trough'],
   'Goat Terrace':['passage','trough'],'Market Green':['store','counter basket'],
   'Great Well':['passage','well'],'Old Mineshaft':['passage','winch'],
   'Standing Stones':['wild','rock'],'Elder Tree':['wild','root']

@@ -1,10 +1,12 @@
+import {musterKind} from '../content/landmarks.js';
+import {streetMaterial,streetTint} from './streets.js';
 import {landmarks} from '../content/settlement.js';
 import {drawCentre} from './village-centre.js';
 import {rng} from '../core/random.js';
 import {bounds} from '../core/footprint.js';
 
 const tau=Math.PI*2;
-const courts=['Market Green','Inner Bailey','Muster Yard','Caravan Yard'];
+const courts=['Market Green','Inner Bailey','Training Yard','Muster Yard','Caravan Yard'];
 export const isCourt=r=>!!landmarks[r.purpose]||courts.includes(r.purpose)||r.structure==='coachYard';
 
 // Work in local squares. Preserve the street centre lines, the key and any
@@ -68,18 +70,24 @@ function stall(ctx,p,mono,rand){
 
 export function drawCourt(ctx,d,r,p){
   const rand=rng(d.seed+'/court/'+r.id),mono=d.settings.palette==='ink';
-  const market=r.purpose==='Market Green',stone=r.purpose==='Inner Bailey',drill=r.purpose==='Muster Yard';
+  const market=r.purpose==='Market Green',training=['Inner Bailey','Training Yard'].includes(r.purpose),drill=r.purpose==='Muster Yard';
   const w=r.w/2,h=r.h/2,phase=rand()*tau;
   ctx.save();ctx.translate(r.cx+.5,r.cy+.5);ctx.lineCap='round';ctx.lineJoin='round';
+  if(training){
+    ridingLanes(ctx,w,h,p,mono,rand);
+    ctx.restore();return;
+  }
   // Feather the road junction into worn earth with broken, overlapping edges.
-  const soil=mono?p.floor:market?'#e8cfa3':stone?'#c4b297':drill?'#d3ae78':'#d6bb90';
+  const centre=drill?musterKind(d.seed,r.id):landmarks[r.purpose]?.kind;
+  const tint=drill?(mono?p.floor:'#dec397'):streetTint(d.settings,p,streetMaterial(d.settings));
+  const soil=centre||market?tint:mono?p.floor:'#d6bb90';
   for(let i=0;i<8;i++){
     const patch=new Path2D();
     for(let j=0;j<60;j++){
       const a=tau*j/60,k=(1-i*.057)*(.91+.07*Math.sin(3*a+phase)+.045*Math.cos(5*a-phase)+rand()*.08);
       patch.lineTo(w*k*Math.cos(a),h*k*Math.sin(a));
     }
-    patch.closePath();ctx.globalAlpha=.19+i*.047;ctx.fillStyle=soil;ctx.fill(patch);
+    patch.closePath();ctx.globalAlpha=centre?.036+i*.011:market?.096+i*.026:.19+i*.047;ctx.fillStyle=soil;ctx.fill(patch);
   }
   for(let i=0;i<w*h*7;i++){
     const a=rand()*tau,t=Math.sqrt(rand()),x=Math.cos(a)*t*w,y=Math.sin(a)*t*h;
@@ -90,9 +98,18 @@ export function drawCourt(ctx,d,r,p){
       for(let j=-1;j<=1;j++){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+j*.13,y-.11-rand()*.15);ctx.stroke();}
     }
   }
-  if(landmarks[r.purpose]){
+  if(centre){
     ctx.globalAlpha=1;
-    drawCentre(ctx,landmarks[r.purpose].kind,Math.min(w,h),p,mono,rand);
+    // Follow the strongest actual approach, even after a path edit.
+    const entries=[];
+    for(const c of d.connections){
+      if(!c.path||c.level!==r.level||c.outdoor===false||![c.a,c.b].includes(r.id))continue;
+      const path=c.a===r.id?c.path:[...c.path].reverse();
+      const at=path.find(([x,y])=>Math.hypot(x-r.cx,y-r.cy)>=4);
+      if(at)entries.push({angle:Math.atan2(at[1]-r.cy,at[0]-r.cx),width:c.roadWidth??c.width??1});
+    }
+    entries.sort((a,b)=>b.width-a.width);
+    drawCentre(ctx,centre,Math.min(w,h),p,mono,rand,entries,tint);
     ctx.restore();return;
   }
   // Salvaged cobbles follow arcs, thinning into bare earth near the verge.
@@ -115,13 +132,13 @@ export function drawCourt(ctx,d,r,p){
       }
     }
     ctx.restore();
-  }else if(stone||market){
-    const radius=Math.min(w,h)*(stone?.84:.51);
+  }else if(market){
+    const radius=Math.min(w,h)*.51;
     for(let rad=.39;rad<radius;rad+=.34){
       const n=Math.ceil(tau*rad/.6),start=rand()*tau;
       for(let i=0;i<n;i++){
         const a=start+i*tau/n;
-        if(rand()<(stone?.05:.21)+.55*(rad/radius)**3+.14*Math.sin(a*3+phase))continue;
+        if(rand()<.21+.55*(rad/radius)**3+.14*Math.sin(a*3+phase))continue;
         const cobble=new Path2D();
         cobble.arc(0,0,rad+.29,a,a+tau/n-.034/rad);
         cobble.arc(0,0,rad,a+tau/n-.05/rad,a+.02/rad,true);cobble.closePath();
@@ -130,12 +147,11 @@ export function drawCourt(ctx,d,r,p){
       }
     }
   }else{
-    // Scuffed training circles or paired ruts in the wagon yard.
+    // Paired ruts in the wagon yard.
     for(const side of [-1,1]){
       ctx.globalAlpha=.31;ctx.strokeStyle=mono?p.ink:'#82532f';ctx.lineWidth=.065;
       ctx.setLineDash([.56,.11,.24,.06,1,.34]);ctx.beginPath();
-      if(drill)ctx.ellipse(side*w*.43,side*h*.22,w*.32,h*.39,phase*.05,0,tau);
-      else for(let i=-h+.3;i<h;i+=.15)ctx.lineTo(side*.48+Math.sin(i*.56)*.32,i);
+      for(let i=-h+.3;i<h;i+=.15)ctx.lineTo(side*.48+Math.sin(i*.56)*.32,i);
       ctx.stroke();ctx.setLineDash([]);
     }
   }
@@ -145,4 +161,71 @@ export function drawCourt(ctx,d,r,p){
     stall(ctx,p,mono,rand);ctx.restore();
   }
   ctx.restore();
+}
+
+
+// The rail follows the long axis, leaving both ends open for turning.
+function ridingLanes(c,w,h,p,mono,rand){
+  if(h>w)c.rotate(Math.PI/2);
+  const half=Math.max(w,h)*.68,scale=Math.min(1,Math.min(w,h)/5);
+  c.scale(scale,scale);
+  const length=half/scale,n=Math.ceil(length/1.25);
+  const dust=groundWash(c);
+  const earth=mono?p.floor:'#d9b685',rut=mono?p.faint:'#996c42';
+  dust(0,0,length*1.42,4.65,earth,.56);
+  for(const side of [-1,1]){
+    const track=x=>side*(1.36+.12*Math.sin(1.4*x+side));
+    for(let x=-length;x<=length;x+=.56){
+      const y=track(x);
+      dust(x,y,1.6,1.3+rand()*.7,earth,.34);
+      dust(x,y+rand()*.46-.23,1.12,.53+rand()*.56,rut,.17+rand()*.12);
+      for(let i=0;i<12;i++){
+        const u=x+rand()-.5,v=y+(rand()-.5)*2.4;
+        c.globalAlpha=.1+rand()*.2;c.fillStyle=rand()<.52?p.ink:p.floor;
+        c.beginPath();c.ellipse(u,v,.025+rand()*.085,.026,rand()-.5,0,tau);c.fill();
+      }
+      if(rand()<.55){
+        c.globalAlpha=.42;c.strokeStyle=mono?p.ink:'#66733e';c.lineWidth=.036;
+        const v=y+side*(.87+rand()*1.12);
+        for(let j=-1;j<=1;j++){
+          c.beginPath();c.moveTo(x,v);c.lineTo(x+j*.14,v-.08-rand()*.17);c.stroke();
+        }
+      }
+    }
+    c.strokeStyle=p.ink;c.lineWidth=.04;
+    for(let i=0;i<length*4;i++){
+      const x=(i*.5-length+rand()*.21)*side;
+      c.globalAlpha=(.13+rand()*.32)*Math.min(1,length-Math.abs(x)+.3);
+      c.beginPath();c.arc(x,track(x)+(i%2?-.23:.16)+rand()*.18,.083,side>0?-2:1,side>0?2:5);c.stroke();
+    }
+  }
+  c.globalAlpha=1;
+  const oak=mono?p.faint:'#94603b',gold=mono?p.floor:'#edbf61';
+  function board(x,y,a,b,color){
+    c.fillStyle=color;c.fillRect(x,y,a,b);
+    c.strokeStyle=p.ink;c.lineWidth=.053;c.strokeRect(x,y,a,b);
+  }
+  c.fillStyle='#38251750';c.fillRect(-length+.12,.09,2*length,.27);
+  board(-length,-.1,2*length,.2,oak);
+  for(let i=0;i<=n;i++){
+    const x=length*(2*i/n-1);
+    board(x-.16,-.16,.32,.32,mono?p.floor:'#d8ab71');
+    if(i!==0&&i!==n)continue;
+    c.save();c.translate(x,0);if(i)c.rotate(Math.PI);
+    const flag=new Path2D('M0 0L.18 -.91L.49 -.65L.88 -.83L.69 -.41L1 -.17Z');
+    c.fillStyle=mono?p.faint:i?'#385c75':'#a44338';c.fill(flag);c.stroke(flag);
+    c.fillStyle=gold;c.beginPath();c.arc(.39,-.38,.115,0,tau);c.fill();
+    c.restore();
+  }
+}
+
+
+function groundWash(c){
+  // Build wear from translucent patches so the local terrain shows through.
+  return function dust(x,y,rx,ry,color,alpha){
+    c.save();c.translate(x,y);c.scale(rx,ry);
+    const fade=c.createRadialGradient(0,0,0,0,0,1);
+    fade.addColorStop(0,color);fade.addColorStop(1,color+'00');
+    c.globalAlpha=alpha;c.fillStyle=fade;c.fillRect(-1,-1,2,2);c.restore();
+  };
 }

@@ -26,7 +26,7 @@ function stroke(ctx,points,color,width){
 // room number and condition layers above it. Clip irregular room outlines.
 export function drawLandmark(ctx,d,r,p,mono,lights){
   const k=r.extraFeatures?.find(f=>f.motif)?.motif;
-  if(!k||k==='drill')return;
+  if(!k||k==='drill'||r.purpose==='Inner Bailey')return;
   const rand=rng(d.seed+'/feature/'+r.id+'/'+k);
   const ink=p.ink,paper=p.floor,tint=p.faint;
   const accent=mono?'#82817d':k==='caps'&&d.settings.theme==='spider'?'#c7becd':pigments[k]??'#986947';
@@ -269,10 +269,25 @@ export function drawLandmark(ctx,d,r,p,mono,lights){
       }
       break;
     }
-    case 'ring':case 'track':case 'dais':
+    case 'track':{
+      const rim=t=>[Math.cos(t)*long*.81,Math.sin(t)*.75];
+      ctx.save();
+      for(const width of [.42,.29,.17]){
+        ctx.globalAlpha=.13;
+        line(loop(97,(_,i)=>rim(i*Math.PI/48)),accent,width);
+      }
+      loop(62,(t,i)=>{
+        const [x,y]=rim(t);
+        const shift=(i%2?1:-1)*.047;
+        ctx.globalAlpha=.17+rand()*.26;
+        const u=x+shift*Math.cos(t),v=y+shift*Math.sin(t);
+        line([[u,v],[u-.05*Math.sin(t),v+.05*Math.cos(t)]],ink,.025);
+      });
+      ctx.restore();break;
+    }
+    case 'ring':case 'dais':
       for(let j=0;j<4;j++)oval(0,0,long*(.98-j*.115),.91-j*.105,j%2?paper:accent);
       if(k==='ring')loop(14,t=>dot(Math.cos(t)*long*.96,Math.sin(t)*.9,.05,ink));
-      if(k==='track')loop(56,(t,i)=>dot(Math.cos(t)*long*.82,Math.sin(t)*(.75+(i%2)*.04),.023,ink));
       break;
     case 'kiln':case 'hearth':
       if(k==='kiln'){

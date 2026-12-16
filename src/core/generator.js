@@ -1,3 +1,4 @@
+import {normalizeRoads,classify,traffic} from './roads.js';
 import {templeSettings,templeStones,palaceStyles} from '../content/grand-finishes.js';
 import {grandSite} from './grand-plan.js';
 import {quietDetail} from '../content/quiet-details.js';
@@ -97,12 +98,15 @@ export function normalizeSettings(input={}) {
   if(!['direct','mixed','winding'].includes(s.passages))s.passages='mixed';
   s.secrets=Boolean(s.secrets);s.locks=Boolean(s.locks);
   s.culture=String(s.culture).slice(0,80); s.clues=Boolean(s.clues);s.factions=Boolean(s.factions);
+  normalizeRoads(s);
   return s;
 }
 
 function roomContext(d,r){
   return r.siteTheme?{...d,settings:{...d.settings,...d.levels[r.level].location,condition:d.settings.condition,theme:r.siteTheme}}:d;
 }
+
+const isCell=r=>[2,4,14,15,16,17].includes(r.plannedRole);
 
 function populateRoom(dungeon,room,revision=0,stairs=stairPlan(dungeon),architecture) {
   dungeon=roomContext(dungeon,room);
@@ -132,9 +136,9 @@ export function fortification(site,choice,count=32){
 function buildLevel(dungeon,index,count,offset) {
   const random=rng(`${dungeon.seed}/geometry/${index}`),theme=THEMES[dungeon.settings.theme];
   const town=dungeon.settings.theme==='settlement';
-  const {rooms,edges:selected,dense,streets}=town?townPlan(dungeon.settings,count,properties(dungeon.settings,generateDungeon)):growFloor(dungeon.settings,theme,index,count);
+  const {rooms,edges:selected,dense,streets,pattern}=town?townPlan(dungeon.settings,count,properties(dungeon.settings,generateDungeon)):growFloor(dungeon.settings,theme,index,count);
   const margin=town?15:dungeon.settings.theme==='tower'?18:index?4:rooms.some(r=>r.structure==='keep')?15:['castle','watch'].includes(dungeon.settings.theme)?8:10;
-  const rift=splitBanks(dungeon.settings,index,rooms,selected,margin);
+  const rift=splitBanks(dungeon.settings,index,rooms,selected,margin,pattern);
   const west=Math.min(...rooms.map(r=>r.cx-(r.w-1)/2))-margin;
   const extent=Math.max(...rooms.map(r=>r.cx+(r.w+1)/2))+margin-west;
   const water=riverMode(dungeon.settings,index);
@@ -158,12 +162,17 @@ function buildLevel(dungeon,index,count,offset) {
     dungeon.levels[index].keepShape=keepOutline(dungeon.settings);
   }
   const {theme:site,defences}=dungeon.settings;
-  const enclosure=index===0&&fortification(site,defences,count);
+  const enclosure=index===0&&fortification(site,pattern==='fortified'&&defences==='auto'?'curtain':defences,count);
   if(enclosure)Object.assign(dungeon.levels[index],{enclosure,name:site==='castle'?'Castle grounds':'Outpost grounds'});
   dungeon.rooms.push(...rooms);
   const pairs=[];
   for(let i=0;i<rooms.length;i++)for(let j=i+1;j<rooms.length;j++){
     if(rooms[i].site||rooms[j].site)continue;
+    if(site==='prison'){
+      const pair=[rooms[i],rooms[j]];
+      if(pair.some(r=>isCell(r))||
+        Math.hypot(pair[0].cx-pair[1].cx,pair[0].cy-pair[1].cy)>18)continue;
+    }
     const a=rooms[i],b=rooms[j],dx=Math.abs(a.cx-b.cx),dy=Math.abs(a.cy-b.cy);
     // Prefer links across one shared bay. A room two bays along the
     // same axis is a poor shortcut if it requires bypassing a third room.
@@ -176,6 +185,7 @@ function buildLevel(dungeon,index,count,offset) {
       distance=Math.hypot(dx,dy)+random()*1.5;
       if(a.structure==='rotunda'||b.structure==='rotunda')distance+=100;
     }
+    if(site==='prison')distance+=random()*10;
     pairs.push({a,b,distance});
   }
   pairs.sort((a,b)=>a.distance-b.distance);
@@ -204,18 +214,32 @@ function buildLevel(dungeon,index,count,offset) {
   }
   const used=new Set(selected.map(({a,b})=>[a.id,b.id].sort().join('/')));
   const target=Math.round(count*({simple:.1,branching:.22,labyrinth:.4}[dungeon.settings.complexity]));
-  if(site!=='tower'&&!isPremises(dungeon.settings)&&!grandSite(dungeon.settings))for(const pair of pairs){if(selected.length>=count-1+target)break;if(!used.has([pair.a.id,pair.b.id].sort().join('/')))selected.push({...pair,required:false});}
+  if(town){
+    // Only buy shortcuts between different blocks with a real detour.
+    // A shared wall or a pair already served by the same parent buys nothing.
+    const {roadDensity,alleyFrequency}=dungeon.settings;
+    const budget=Math.round(count*({low:.04,high:.24}[roadDensity]??.12)*
+      ({none:0,high:2}[alleyFrequency]??1));
+    const joined=new Set(),adj=new Map(rooms.map(r=>[r,new Set()]));
+    for(const {a,b} of selected){adj.get(a).add(b);adj.get(b).add(a);}
+    for(const {a,b} of pairs){
+      if(joined.size>=budget*2)break;
+      if(joined.has(a)||joined.has(b)||a.ward===b.ward||a.plannedRole===1||b.plannedRole===1||
+        adj.get(a).has(b)||[...adj.get(a)].some(r=>adj.get(b).has(r))||Math.hypot(a.cx-b.cx,a.cy-b.cy)>16)continue;
+      selected.push({a,b,required:false});joined.add(a);joined.add(b);
+    }
+  }else if(site!=='tower'&&!isPremises(dungeon.settings)&&!grandSite(dungeon.settings))for(const pair of pairs){if(selected.length>=count-1+target)break;if(!used.has([pair.a.id,pair.b.id].sort().join('/')))selected.push({...pair,required:false});}
   for(const [i,pair] of selected.entries()){
     const kind=town||pair.required||pair.arcade?'passage':(i%3===0&&dungeon.settings.secrets?'secret':i%3===1&&dungeon.settings.locks?'locked':'shortcut');
     dungeon.connections.push({id:`passage-${index}-${i}`,a:pair.a.id,b:pair.b.id,level:index,kind,...(pair.arcade?{arcade:true}:{}),...(pair.avenue?{avenue:true}:{}),...(enclosure||pair.stableLane?{outdoor:true}:{}),required:pair.required,
-      benefit:town?(pair.avenue?'Main street between the gate and the market.':pair.required?'Local street connecting neighbouring plots.':'A side lane offers another way around the block.'):pair.arcade?'Covered cloister walk between adjoining wings.':enclosure&&kind==='passage'?'Open yard. Tracks and sight lines connect the buildings.':kind==='secret'?'Concealed approach: bypass the defended main route.':kind==='locked'?'Quiet route: obtain a key or negotiate access.':kind==='shortcut'?'Fast route: exposed to patrols, but shortens the return journey.':'Broad approach: readable landmarks and signs of regular use.'});
+      benefit:town?(pair.avenue?'Main street between the gate and the village centre.':pair.required?'Local street connecting neighbouring plots.':'A side lane offers another way around the block.'):pair.arcade?'Covered cloister walk between adjoining wings.':enclosure&&kind==='passage'?'Open yard. Tracks and sight lines connect the buildings.':kind==='secret'?'Concealed approach: bypass the defended main route.':kind==='locked'?'Quiet route: obtain a key or negotiate access.':kind==='shortcut'?'Fast route: exposed to patrols, but shortens the return journey.':'Broad approach: readable landmarks and signs of regular use.'});
   }
   if(index===0){
     const entryRooms=[...rooms].sort((a,b)=>a.cx-b.cx||a.cy-b.cy);
     const main=rooms.find(r=>r.plannedRole===0)??entryRooms[0];
     // Keep secondary doors on exposed walls, with a preference for working
     // rooms. A vault or private suite should not become a public back door.
-    const candidates=entryRooms.filter(r=>!r.site&&r!==main&&r.plannedRole!==1);
+    const candidates=entryRooms.filter(r=>(site!=='prison'||!isCell(r))&&!r.site&&r!==main&&r.plannedRole!==1);
     function access(r){
       if(enclosure)return 0;
       const name=plannedName(site,r);
@@ -249,20 +273,31 @@ function routeLevel(dungeon,level,streets){
   const byId=new Map(rooms.map(r=>[r.id,r]));
   const form=formFor(dungeon.settings,index).style;
   const routes=dungeon.connections.filter(c=>c.level===index&&!c.siteTheme);
+  const network=streets&&traffic(streets,owners,existing,dungeon.settings);
+  if(network){
+    const order=['primary','secondary','lane','footpath','private','alley'];
+    for(const c of routes)classify(dungeon.settings,c,byId.get(c.a),byId.get(c.b));
+    routes.sort((a,b)=>order.indexOf(a.roadClass)-order.indexOf(b.roadClass));
+  }
+  const redundant=new Set();
   for(const [i,c] of routes.entries()){
     const pair={a:byId.get(c.a),b:byId.get(c.b),required:c.required};
     const blocked=level.compact
       ?new Set([...owners].filter(([,id])=>id!==c.a&&id!==c.b).map(([p])=>p))
       :new Set([...halos].filter(([,ids])=>[...ids].some(id=>id!==pair.a.id&&id!==pair.b.id)).map(([id])=>id));
-    spanRoute(level,[pair.a.cx,pair.a.cy],[pair.b.cx,pair.b.cy],blocked,c,dungeon.settings.theme,dungeon.settings.bridgeStyle);
+    spanRoute(level,[pair.a.cx,pair.a.cy],[pair.b.cx,pair.b.cy],blocked,c,dungeon.settings.theme,dungeon.settings.bridgeStyle,network?.spans);
     const stream=rng(dungeon.seed+'/passage/'+index+'/'+i);
     const mode=dungeon.settings.passages;
     const plannedAxis=pair.required&&pair.a.plannedRole!==undefined&&pair.b.plannedRole!==undefined;
-    const curved=mode==='winding'||(mode==='mixed'&&form!=='fracture'&&
-      (form==='braid'||(stream()<style.bends&&(!plannedAxis||theme.natural))));
+    const curved=dungeon.settings.theme!=='prison'&&(mode==='winding'||(mode==='mixed'&&form!=='fracture'&&
+      (form==='braid'||(stream()<style.bends&&(!plannedAxis||theme.natural)))));
     const arc=curved&&!c.arcade?{amplitude:(stream()<.5?-1:1)*(1.2+stream()*2.9),waves:stream()<.28?2:1}:null;
     const shared=level.drum||level.partitioned?sharedPath(pair.a,pair.b,owners):null;
-    const path=dungeon.settings.theme==='settlement'?streetPath(level,pair.a,pair.b,[pair.b.cx,pair.b.cy],blocked,existing,arc,streets):
+    const cellDoor=dungeon.settings.theme==='prison'&&isCell(pair.b)&&!level.rift;
+    // Cross the hall first so each door is centred on its own cell.
+    const bay=cellDoor?[pair.b.cx,pair.a.cy]:null;
+    const path=bay?[...route([pair.a.cx,pair.a.cy],bay,width,height,blocked,existing,null).slice(0,-1),
+      ...route(bay,[pair.b.cx,pair.b.cy],width,height,blocked,existing,null)]:dungeon.settings.theme==='settlement'?streetPath(level,pair.a,pair.b,[pair.b.cx,pair.b.cy],blocked,existing,network,streets):
       shared??route([pair.a.cx,pair.a.cy],[pair.b.cx,pair.b.cy],width,height,blocked,existing,arc);
     const doors=[];
     for(let p=1;p<path.length;p++){
@@ -271,10 +306,12 @@ function routeLevel(dungeon,level,streets){
     }
     const gallery=style.plan==='spine'&&pair.required&&pair.a.cy===pair.b.cy&&mode!=='winding';
     const roll=rng(dungeon.seed+'/width/'+c.id)();
-    const breadth=c.arcade?2:c.kind==='secret'?1:gallery?3:theme.natural?
+    const breadth=dungeon.settings.theme==='prison'?1:c.arcade?2:c.kind==='secret'?1:gallery?3:theme.natural?
       (roll<.22?1:roll<.6?2:roll<.92?3:4):
       c.required?(roll<.48?1:roll<.84?2:3):(roll<.8?1:2);
     Object.assign(c,{path,doors});
+    if(cellDoor)c.doorEnds={a:false,b:true};
+    if(network&&!network.accept(c)){redundant.add(c);continue;}
     const haulage=dungeon.settings.theme==='mine'&&c.kind!=='secret';
     const arch=level.partitioned&&!index&&dungeon.settings.theme==='inn'&&
       [pair.a,pair.b].every(r=>r.plannedRole<=1);
@@ -284,7 +321,7 @@ function routeLevel(dungeon,level,streets){
       c.benefit='A cart path leads across the yard to the stables.';
       c.doorCounts={a:1,b:1};
     }
-    widen(dungeon,c,stableLane?2:arch?3:shared&&grandSite(dungeon.settings)&&pair.required&&pair.a.cy===pair.b.cy&&pair.b.plannedRole<=2?3:shared?1:level.drum||haulage?3:breadth,owners);
+    widen(dungeon,c,network?Math.max(1,Math.round(c.roadWidth)):stableLane?2:arch?3:shared&&grandSite(dungeon.settings)&&pair.required&&pair.a.cy===pair.b.cy&&pair.b.plannedRole<=2?3:shared?1:level.drum||haulage?3:breadth,owners);
     for(const p of path)if(!owners.has(key(...p)))existing.add(key(...p));
   }
   if(enclosure==='curtain'&&dungeon.settings.theme!=='settlement'){
@@ -311,14 +348,15 @@ function routeLevel(dungeon,level,streets){
       c.benefit='A covered passage joins the two wings.';
     }
   }
-  if(enclosure)for(const c of routes){
-    const main=streets?c.avenue:[c.a,c.b].some(id=>byId.get(id).plannedRole===0);
+  if(redundant.size)dungeon.connections=dungeon.connections.filter(c=>!redundant.has(c));
+  if(enclosure&&!network)for(const c of routes){
+    const main=[c.a,c.b].some(id=>byId.get(id).plannedRole===0);
     widen(dungeon,c,c.outdoor===false?c.width:main?3:c.required?2:1,owners);
   }
   if(index===0){
     // End the covered passage near the facade. Keep a broad clear strip
     // outside the door, including when a wing projects past the main hall.
-    const built=[...rooms.flatMap(r=>r.cells),...routes.flatMap(c=>[...c.path,...c.shoulders])];
+    const built=[...rooms.flatMap(r=>r.cells),...routes.filter(c=>!redundant.has(c)).flatMap(c=>[...c.path,...c.shoulders])];
     for(let i=0;i<dungeon.settings.entrances;i++){
       const room=byId.get(dungeon.entrances[i].roomId);
       let inset=3+(i===0?(level.riverBank??0):0);
@@ -337,8 +375,8 @@ function routeLevel(dungeon,level,streets){
       const end=i===0?[inset,room.cy]:i===1?[width-1-inset,room.cy]:[room.cx,inset];
       const blocked=level.compact?new Set([...owners].filter(([,id])=>id!==room.id).map(([p])=>p)):
         new Set([...halos].filter(([,ids])=>[...ids].some(id=>id!==room.id)).map(([id])=>id));
-      spanRoute(level,[room.cx,room.cy],end,blocked);
-      const path=dungeon.settings.theme==='settlement'?streetPath(level,room,null,end,blocked,existing,null,streets):
+      spanRoute(level,[room.cx,room.cy],end,blocked,null,null,null,network?.spans);
+      const path=dungeon.settings.theme==='settlement'?streetPath(level,room,null,end,blocked,existing,network,streets):
         route([room.cx,room.cy],end,width,height,blocked,existing);
       const {entranceStyle,theme:location}=dungeon.settings;
       const grand=['castle','palace','temple','fortress','monastery','dragon'].includes(location);
@@ -348,6 +386,10 @@ function routeLevel(dungeon,level,streets){
       const opening=i===2?[[end[0],inset],[end[0]+1,inset]]:[[x,end[1]-extra],[x,end[1]+1+extra]];
       Object.assign(dungeon.entrances[i],{id:`entrance-${i}`,roomId:room.id,level:index,path,opening,name:(enclosure?['Main gate','Postern','Side gate']:theme.natural?['Cave mouth','Side fissure','Upper sinkhole']:['Main entrance','Service entrance','Side entrance'])[i]});
       const entry=dungeon.entrances[i];
+      if(network){
+        classify(dungeon.settings,entry,room);
+        network.accept({...entry,required:true});
+      }
       widen(dungeon,entry,i?(streets?2:location==='mine'?3:1):span,owners);
       if(!enclosure)entry.name+=' — '+approachPlan(dungeon,entry).name;
     }
@@ -450,12 +492,16 @@ export function generateDungeon(input={}) {
     const secondary=lower.filter(r=>r!==arrival).at(-2);
     const back=upper.at(-2);
     const landings=[[departure,arrival]];
+    if(settings.theme==='prison'){
+      const hall=rooms=>rooms.find(r=>r.plannedRole===5);
+      landings[0]=[hall(upper),hall(lower)];
+    }
     if(isPremises(settings)){
       const roles=settings.theme==='inn'?[0,3]:[0,4];
       for(const [i,role] of roles.entries()){
         landings[i]=[upper.find(r=>r.plannedRole===role),lower.find(r=>r.plannedRole===role)];
       }
-    }else if(!tower)landings.push([back,secondary]);
+    }else if(!tower&&settings.theme!=='prison')landings.push([back,secondary]);
     for(const [i,[a,b]] of landings.entries()){
       dungeon.connections.push({id:`stairs-${l}-${i}`,a:a.id,b:b.id,kind:'stairs',required:true,
         benefit:i===0?'Broad public stair.':'Secondary maintenance stair: an alternative vertical approach.'});

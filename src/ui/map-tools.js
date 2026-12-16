@@ -432,13 +432,13 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
         widths.append(button);
         button.dataset.width=n;
         button.setAttribute('aria-label',n*5+' feet');
-        button.setAttribute('aria-pressed',String(p.c.width===n));
+        button.setAttribute('aria-pressed',String(!p.c.roadWidth&&p.c.width===n));
         button.onclick=()=>{
-          if(n!==p.c.width)save(()=>model=setPathWidth(model,p.c.id,n),'Path width set to '+n*5+' ft.');
+          if(p.c.roadWidth||n!==p.c.width)save(()=>model=setPathWidth(model,p.c.id,n),'Path width set to '+n*5+' ft.');
         };
       }
       const yard=model.levels[level].enclosure&&p.c.outdoor!==false;
-      add('p',(p.c.width?p.c.width*5+' ft':'Original width')+(yard?' across open ground.':' where space allows. Openings follow the available wall.'));
+      add('p',p.c.roadWidth?p.c.roadClass+' / '+(p.c.roadWidth*5).toFixed(1)+' ft of worn ground. Choose a width to override.':(p.c.width?p.c.width*5+' ft':'Original width')+(yard?' across open ground.':' where space allows. Openings follow the available wall.'));
       add('h3','Door settings');
       for(const m of p.ends){
         const yard=model.levels[level].enclosure&&openYard(room(m.id));

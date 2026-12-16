@@ -21,7 +21,7 @@ export function routeStairs(d){
   for(const level of d.levels){
     const rooms=d.rooms.filter(r=>r.level===level.index);
     const links=d.connections.filter(c=>c.kind==='stairs'&&rooms.some(r=>r.id===c.a));
-    if(!links.length||level.storey||d.settings.theme==='tower'||d.settings.floorPlan==='stacked'||d.settings.theme==='settlement')continue;
+    if(!links.length||d.settings.theme==='prison'||level.storey||d.settings.theme==='tower'||d.settings.floorPlan==='stacked'||d.settings.theme==='settlement')continue;
     const incoming=d.connections.find(c=>c.kind==='stairs'&&rooms.some(r=>r.id===c.b));
     const start=rooms.find(r=>incoming?r.id===incoming.b:r.number===1)??rooms[0];
     const primary=links[0],end=d.rooms.find(r=>r.id===primary.b);

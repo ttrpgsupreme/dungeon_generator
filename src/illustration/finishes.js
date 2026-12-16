@@ -2,6 +2,7 @@ import {key,rng} from '../core/random.js';
 import {openYard} from '../core/geometry.js';
 
 export const FLOORS={match:'Match building',honey:'Honey pine',walnut:'Wide walnut',washed:'Weathered boards',parquet:'Basket weave',limestone:'Limestone',blueslate:'Split slate',terracotta:'Terracotta'};
+Object.assign(FLOORS,{sandflags:'Sandstone flags',riverstone:'River cobbles',fracture:'Fractured basalt'});
 export const floorFor=s=>Object.hasOwn(FLOORS,s.floorStyle)?s.floorStyle:'match';
 export const paintedWalls={hewn:'Hewn oak',plaster:'Timber and plaster',sandstone:'Dressed sandstone',greywall:'Grey fieldstone',redbrick:'Fired brick'};
 export const paintedDoors={batten:'Battened pine',strap:'Forged straps',panel:'Carved panels',stable:'Braced oak'};
@@ -49,6 +50,10 @@ export function finishPlan(d,rooms,base){
       if(matchDoor)finish.door=door;
       finish.vertical=roll()<.5;
     }
+    if(r.purpose==='Exercise Yard'){
+      finish.floor='earth';
+      finish.wall=roll()<.5?'yardRail':'yardPicket';
+    }
     byRoom.set(r.id,finish);
     for(const cell of r.cells)cells.set(key(...cell),finish);
   }
@@ -76,6 +81,7 @@ function stroke(c,color,width,...points){
   c.strokeStyle=color;c.lineWidth=width;c.beginPath();
   for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);c.stroke();
 }
+Object.assign(stones,{sandflags:['#d6b889','#c9a575','#e4c89d'],riverstone:['#929b91','#b3afa1','#838e88'],fracture:['#737882','#878991','#656972']});
 export function floorTile(c,x,y,{floor,vertical},p,seed){
   const wood=woods[floor],colors=wood??stones[floor];
   if(!colors)return false;
@@ -92,7 +98,34 @@ export function floorTile(c,x,y,{floor,vertical},p,seed){
     stroke(c,'#fff8de9a',.024,a+.01,b+.02,a+w-.01,b+.02);
     stroke(c,edge,.023,a,b,a+w,b);
   }
-  if(floor==='parquet'){
+  if(floor==='fracture'){
+    // Adjacent cells share the same break points along each edge.
+    const split=(a,b)=>.22+.56*rng(seed+'/fault/'+a+'/'+b)();
+    const t=split(x,y),r=split(x+1,y),b=split(x,y+1),l=split(x,y);
+    const m=.3+random()*.4,n=.3+random()*.4;
+    for(const pts of [[0,l,0,0,t,0],[t,0,1,0,1,r],[1,r,1,1,b,1],[b,1,0,1,0,l]]){
+      c.beginPath();c.moveTo(m,n);
+      for(let i=0;i<6;i+=2)c.lineTo(pts[i],pts[i+1]);
+      c.fillStyle=tone(p,colors[Math.floor(random()*3)]);c.fill();
+      stroke(c,edge,.035,pts[0],pts[1],m,n);
+      stroke(c,'#ffffff55',.014,pts[0]+.022,pts[1],m+.022,n);
+    }
+  }else if(floor==='riverstone'||floor==='sandflags'){
+    const cobble=floor==='riverstone',rows=cobble?3:2;
+    c.fillStyle=tone(p,colors[2]);c.fillRect(0,0,1,1);
+    for(let j=0;j<rows;j++){
+      const count=cobble?2+Math.floor(random()*2):1+mod(x+y+j,2);
+      let a=0;
+      for(let i=1;i<=count;i++){
+        const end=i===count?1:(i+random()*.32-.16)/count;
+        c.beginPath();c.roundRect(a+.012,j/rows+.012,end-a-.024,1/rows-.024,cobble?.14:.045);
+        c.fillStyle=tone(p,colors[Math.floor(random()*3)]);c.fill();
+        c.lineWidth=.023;c.strokeStyle=edge;c.stroke();
+        stroke(c,'#fff8de99',.021,a+.09,j/rows+.07,end-.09,j/rows+.065);
+        a=end;
+      }
+    }
+  }else if(floor==='parquet'){
     if(mod(u+v,2)) {c.translate(1,0);c.rotate(Math.PI/2)}
     for(let i=0;i<4;i++){
       fill(0,i/4,1,.25,u+i-v);

@@ -43,7 +43,7 @@
       "style": "concentric"
     }
   ],
-  "program": ["Gatehouse", "Audience Chamber", "Inner Bailey", "Guard Tower", "Watchtower", "Great Hall", "Barracks", "Armory", "Royal Apartments", "Kitchen", "Treasury", "Council Chamber", "Chapel", "Pantry", "Cistern", "Infirmary", "Forge"],
+  "program": ["Gatehouse", "Audience Chamber", "Training Yard", "Guard Tower", "Watchtower", "Great Hall", "Barracks", "Armory", "Royal Apartments", "Kitchen", "Treasury", "Council Chamber", "Chapel", "Pantry", "Cistern", "Infirmary", "Forge"],
   "repeat": ["Barracks", "Pantry", "Armory", "Infirmary"],
   "wild": false,
   "rooms": [
@@ -164,11 +164,11 @@
     },
     {
       "slot": 14,
-      "name": "Inner Bailey",
-      "zone": "worship",
+      "name": "Training Yard",
+      "zone": "defense",
       "assets": [],
       "base": "Cloister",
-      "recipe": "Inner Bailey",
+      "recipe": "Training Yard",
       "station": ["trough", "bucket"]
     },
     {
@@ -192,8 +192,8 @@
   ],
   "landmarks": [
     {
-      "room": "Inner Bailey",
-      "motif": "ring",
+      "room": "Training Yard",
+      "motif": "drill",
       "name": "Tournament ground",
       "action": "Inspect the tracks at the rail",
       "effect": "A distinctive split hoofprint leaves the practice ground."

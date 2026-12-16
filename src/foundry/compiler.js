@@ -11,7 +11,7 @@ export function roomJournalHTML(dungeon,room,references={},lights) {
   const exits=dungeon.connections.filter(c=>c.a===room.id||c.b===room.id).map(c=>{
     const target=dungeon.rooms.find(r=>r.id===(c.a===room.id?c.b:c.a));
     const ref=references[target.id];
-    return `<li>${ref?`@UUID[${ref}]{Room ${target.number}}`:`Room ${target.number}`} — ${h(c.outdoor&&c.kind==='passage'?'across the yard':c.kind)}. ${h(c.benefit??'')}</li>`;
+    return `<li>${ref?`@UUID[${ref}]{Room ${target.number}}`:`Room ${target.number}`} — ${h(c.outdoor&&c.kind==='passage'?(c.roadClass?c.roadClass+' route':'across the yard'):c.kind)}. ${h(c.benefit??'')}</li>`;
   }).join('');
   const faction=dungeon.factions.find(f=>f.id===room.factionId);
   const clues=dungeon.clues.filter(c=>c.roomId===room.id).map(c=>`<p><strong>${h(c.medium)}:</strong> ${h(c.text)}</p>`).join('');

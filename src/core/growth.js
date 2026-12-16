@@ -120,7 +120,7 @@ export function growFloor(settings,theme,index,count){
 }
 
 const radial=new Set(['Observatory','Summoning Circle','Ritual Chamber','Cistern','Bone Well','Watchtower','Guard Tower','Beacon Chamber','Settling Tank','Reliquary','Inner Sanctum','Offering Room','Urn Chamber','Overflow Basin']);
-const rectangular=new Set(['Apprentice Quarters','Cell Block','Solitary Cell','Barracks','Mess Kitchen','Kitchen','Pantry','Dormitory','Infirmary','Workshop','Forge','Armory','Scriptorium','Closed Stacks','Great Hall','Refectory','Provision Store','Guard Hall','Gatehouse','Muster Yard','Inner Bailey','Cloister']);
+const rectangular=new Set(['Apprentice Quarters','Cell Block','Solitary Cell','Barracks','Mess Kitchen','Kitchen','Pantry','Dormitory','Infirmary','Workshop','Forge','Armory','Scriptorium','Closed Stacks','Great Hall','Refectory','Provision Store','Guard Hall','Gatehouse','Muster Yard','Inner Bailey','Training Yard','Cloister']);
 const excavated=new Set(['Extraction Face','Cargo Cavern','Underground Pool','Crystal Hollow','Fossil Gallery','Spore Grotto','Dripstone Hollow']);
 
 // Rank candidates together. This keeps a small tower from accidentally
@@ -186,7 +186,7 @@ export function shapeFloor(rooms,theme,settings,level,keepShape){
         else if(random()<.56)shape='recessed';
       }
     }
-    if(room.structure==='keep')shape='rectangle';
+    if(settings.theme==='prison'||room.structure==='keep')shape='rectangle';
     if(t&&settings.theme==='hideout'&&/Escape Tunnel|Lookout|Hidden Dock|Cargo Cavern/.test(name))shape='cave';
 
     carve(room,random,shape,settings.roundness);

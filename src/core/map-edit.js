@@ -263,6 +263,17 @@ export function moveItem(model,id,index,x,y,turn=false){
 
 // Carve from the selected wall outward. Separate interior searches keep
 // concave rooms from acquiring an unintended second hole in the wall.
+// A drag reuses one immutable layout. Cache the other routes for the
+// selected address only and let the old layout go after an edit.
+const previewRoutes=new WeakMap();
+function otherRoutes(graph,c){
+  const last=previewRoutes.get(graph);
+  if(last?.c===c)return last.existing;
+  const existing=new Set();
+  for(const q of graph.paths)if(q.c!==c)for(const p of q.c.path)existing.add(at(p));
+  previewRoutes.set(graph,{c,existing});
+  return existing;
+}
 export function planPath(d,graph,id,change){
   const {c,ends}=graph.paths.find(p=>p.c.id===id);
   // A junction shares the host's run to a real room. Keep the room graph
@@ -298,10 +309,9 @@ export function planPath(d,graph,id,change){
       reachable(d.rooms,proposed,d.rooms[0].id,true).size<reachable(d.rooms,d.connections,d.rooms[0].id,true).size)
       throw new Error('This would cut off a room. Keep a public route to every room.');
   }
-  const blocked=new Set(graph.owners.keys()),existing=new Set();
+  const blocked=new Set(graph.owners.keys()),existing=otherRoutes(graph,c);
   if(!d.levels[c.level].compact)for(const r of graph.rooms)if(r.id!==a.id&&r.id!==b?.id)
     for(const p of r.cells)for(const q of neighbors(...p))blocked.add(at(q));
-  for(const q of graph.paths)if(q.c!==c)for(const p of q.c.path)existing.add(at(p));
   const start=a.outside,end=b?.outside??c.path.at(-1);
   const bends=change.bends??(change.via?[...(c.bends??[]),change.via]:c.bends??[]);
   if(bends.length>32)throw Error('Use up to 32 bends per path.');
@@ -340,6 +350,7 @@ export function setPathWidth(model,id,width){
   const d=clone(model),c=find(d,id);
   if(!c)throw new Error('Select a path on this floor.');
   widen(d,c,width);
+  if(c.roadClass)delete c.roadWidth;
   if(width>1&&(!d.levels[c.level].enclosure||c.outdoor===false)&&!c.shoulders.length)
     {
       const spans=doorways(d,c.level),owners=layout(d,c.level).owners;

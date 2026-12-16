@@ -57,7 +57,7 @@ export function route(start, end, width, height, blocked, existing = new Set(), 
         const offset=arc.amplitude*Math.sin(Math.PI*t*arc.waves);
         drift=Math.min(4,Math.abs((vx*v-vy*u)/length-offset))*.92;
       }
-      const cost = g + drift + (bend?(arc?.13:2):0) + (streets?(existing.has(nk)?1:streets.get(nk)??9):(existing.has(nk)?2.8:1));
+      const cost = g + drift + (bend?(streets?.bend??(arc?.13:2)):0) + (streets?(existing.has(nk)?1:streets.get(nk)??9):(existing.has(nk)?2.8:1));
       if (cost >= (scores.get(nk) ?? Infinity)) continue;
       scores.set(nk,cost); previous.set(nk,id);
       open.push({p:next,g:cost,f:cost+Math.abs(x-end[0])+Math.abs(y-end[1])});
@@ -274,7 +274,7 @@ export function doorAt(p,q) {
 // Trace each building envelope on its own layer, keeping threshold endpoints
 // pinned. The resulting cuts are shared by the illustration and Foundry.
 export function openYard(room){
-  return outdoors.has(room.purpose)||room.purpose==='Inner Bailey'||room.purpose==='Muster Yard';
+  return outdoors.has(room.purpose)||['Inner Bailey','Training Yard'].includes(room.purpose)||room.purpose==='Muster Yard';
 }
 function compound(dungeon,level,spans){
   const {width,height}=dungeon.levels[level];

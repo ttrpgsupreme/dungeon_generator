@@ -1,3 +1,4 @@
+import {musterKind} from './landmarks.js';
 import items from './data/items.json' with {type:'json'};
 import {itemName} from './item-names.js';
 import {CONDITIONS} from './themes.js';
@@ -28,8 +29,10 @@ export function describeRoom(d,room,random){
   const opening=group?(numbers[counts[group[0]]]??counts[group[0]])+' '+group[1]+'. ':'';
   const wet=d.environment.affectedRoomIds.includes(room.id);
   const atmosphere=wet?'A dark tide mark runs along the stone.':d.settings.condition==='flooded'?condition.sensory:random.pick([condition.detail,condition.sensory]);
-  const yard=['Inner Bailey','Muster Yard'].includes(room.purpose);
-  const lead=yard?'Worn tracks cross the open ground between the buildings. ':opening;
+  const yard=['Inner Bailey','Training Yard','Muster Yard'].includes(room.purpose);
+  const lead=room.purpose==='Muster Yard'?(musterKind(d.seed,room.id)==='range'
+    ?'Three painted straw targets stand between the fort pennants. '
+    :'An empty gallows overlooks the yard from a weathered timber platform. '):room.purpose==='Training Yard'?'Hoofprints run along both sides of a timber rail hung with pennants. ':yard?'Worn tracks cross the open ground between the buildings. ':opening;
   room.description=lead+sight+(yard||group||room.number%3?'':' '+atmosphere);
   room.discovery=linked(discovery);
   room.feature={name:target?itemName(target.type)[0].toUpperCase()+itemName(target.type).slice(1)+' '+position(room,target):'Loose flagstone',action,effect:linked(effect)};

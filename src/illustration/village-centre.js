@@ -2,7 +2,7 @@ import {drawPassage} from './passages.js';
 import {symbol} from './symbols.js';
 
 // The 11-square green keeps an apron on all four sides of the landmark.
-export function drawCentre(c,kind,radius,p,mono,rand){
+export function drawCentre(c,kind,radius,p,mono,rand,entries=[],tint=p.floor){
   c.save();
   const k=Math.min(1,radius/5.5);
   c.scale(k,k);
@@ -32,6 +32,29 @@ export function drawCentre(c,kind,radius,p,mono,rand){
     }
     shape(patch,mono?p.faint:green?'#89944b':kind==='shaft'?'#776957':'#c4a882',0);
   }
+  // An apron worn around the roots or masonry connects the incoming
+  // tracks. Leave the spaces between the approaches in the local ground.
+  const radiusWalk=green?4.07:kind==='shaft'?3.7:3.22;
+  const lead=entries[0]?.angle??Math.PI/2;
+  const apron=new Path2D();
+  for(let j=0;j<96;j++){
+    const a=j*tau/96,r=radiusWalk+.11*Math.sin(5*a+lead)+.08*Math.sin(a*3);
+    apron.lineTo(r*Math.cos(a),r*Math.sin(a));
+  }
+  apron.closePath();
+  for(const [width,alpha] of [[1.48,.14],[1.14,.26],[.76,.48]]){
+    c.globalAlpha=alpha;c.strokeStyle=tint;c.lineWidth=width;c.stroke(apron);
+  }
+  // Fort roads already feather into the apron in drawRoads.
+  if(kind!=='range'&&kind!=='gallows')for(const {angle,width} of entries){
+    c.save();c.rotate(angle);
+    const wear=new Path2D();
+    wear.moveTo(5.45,0);wear.quadraticCurveTo(radiusWalk,0,radiusWalk-.23,1.12);
+    wear.moveTo(5.45,0);wear.quadraticCurveTo(radiusWalk,0,radiusWalk-.23,-1.12);
+    c.lineWidth=Math.min(width,1.2);c.globalAlpha=.42;c.stroke(wear);
+    c.restore();
+  }
+  c.globalAlpha=.22;c.strokeStyle=ink;c.lineWidth=.047;c.setLineDash([.13,.4,.06,.64]);c.stroke(apron);c.setLineDash([]);
   for(let i=0;i<60;i++){
     const a=rand()*tau,r=1+rand()*3.45;
     c.save();c.translate(r*Math.cos(a),r*Math.sin(a));c.rotate(a);
@@ -41,7 +64,66 @@ export function drawCentre(c,kind,radius,p,mono,rand){
     c.restore();
   }
   c.globalAlpha=1;
-  if(kind==='well'){
+  if(kind==='range'||kind==='gallows'){
+    const oak=mono?p.floor:'#bc8d5d',shadow=mono?p.faint:'#795535';
+    const red=mono?ink:'#9f4535',gold=mono?p.floor:'#dfbb70';
+    function plank(x,y,w,h,fill=oak){
+      const board=new Path2D();board.rect(x,y,w,h);shape(board,fill,.058);
+      c.save();c.globalAlpha=.46;
+      for(let i=0;i<3;i++){
+        const a=x+w*(.06+rand()*.4),b=y+h*(.12+rand()*.74);
+        const grain=new Path2D();grain.moveTo(a,b);grain.lineTo(a+w*(.18+rand()*.34),b+.016);
+        shape(grain,null,.022);
+      }
+      c.restore();
+    }
+    if(kind==='range'){
+      // Keep the line of targets on the far side of the approach.
+      if(Math.sin(lead)<0)c.rotate(Math.PI);
+      for(const x of [-1.89,0,1.89]){
+        c.save();c.translate(x,0);
+        for(let i=0;i<25;i++){
+          c.globalAlpha=.11+rand()*.2;
+          dot((rand()-.5)*1.12,rand()*3.35-1.28,.028+rand()*.052,ink,0);
+        }
+        c.globalAlpha=1;
+        plank(-.57,1.54,1.14,.17);
+        c.translate(0,-1.46);c.rotate(rand()*.15-.075);
+        dot(.12,.16,.87,'#3021174d',0);
+        for(const side of [-1,1]){
+          c.save();c.rotate(side*.48);plank(-.1,.46,.2,.65,shadow);c.restore();
+        }
+        dot(0,0,.82,gold,.072);
+        around(26,.714,()=>path('M0 -.079L.033 .066',null,.028));
+        dot(0,0,.61,light);dot(0,0,.46,red,.032);
+        dot(0,0,.31,light,.03);dot(0,0,.155,red,.036);
+        c.restore();
+      }
+      for(const side of [-1,1]){
+        c.save();c.translate(side*2.78,.29);c.scale(side,1);
+        path('M0 -.61L.66 -.44L.43 -.22L.65 .02L0 -.07Z',red,.061);
+        plank(-.064,-.77,.128,1.57);dot(0,-.76,.11,gold);c.restore();
+      }
+    }else{
+      // Empty gallows on a boarded dais, seen from above.
+      path('M-2.05 -1.44H2.61V1.76H1.21V2.68H-.68V1.76H-2.05Z','#30211755',0);
+      for(let i=0;i<4;i++)plank(-.93,1.18+i*.275,1.86,.28,i%2?wood:oak);
+      for(let i=0;i<8;i++)plank(-2.26,-1.83+i*.39,4.52,.395,i%3?oak:wood);
+      for(const x of [-2.04,2.04])for(const y of [-1.58,1.03])dot(x,y,.075,ink);
+      plank(-.72,-.55,1.44,1.38,shadow);
+      for(let i=0;i<4;i++)plank(-.65,-.48+i*.31,1.3,.306,oak);
+      for(const y of [-.37,.46])plank(-.68,y,.42,.12,stone);
+      for(const x of [-1.74,1.74]){
+        plank(x-.18,-1.59,.36,1.37,shadow);
+        plank(x-.25,-1.34,.5,.5,oak);
+      }
+      plank(-2.08,-1.27,4.16,.33,wood);
+      for(const x of [-1.74,1.74])dot(x,-1.1,.09,stone);
+      const cord='M0 -1.07V-.34C-.17 -.11 -.54 .4 0 .44C.54 .4 .17 -.11 0 -.34';
+      path(cord,null,.14);path(cord,null,.075,gold);
+      for(let i=0;i<4;i++)plank(-.12,-.67+i*.09,.24,.087,gold);
+    }
+  }else if(kind==='well'){
     for(const r of [2.48,2.98]){
       around(Math.round(r*9),r,()=>{
         if(rand()>.84)return;
@@ -54,7 +136,7 @@ export function drawCentre(c,kind,radius,p,mono,rand){
     item('rope',-2.42,-1.08,.89,.89,-.5);
     item('trough',-1.49,2.86,1.9,.73,.54);
   }else if(kind==='shaft'){
-    c.rotate(rand()<.5?0:Math.PI/2);
+    c.rotate(lead-Math.PI/2);
     for(const x of [-1.38,1.38]){
       for(let y=-1.9;y<=1.9;y+=.49)item('planks',x,y,2.5,.7,rand()*.05);
     }
@@ -77,7 +159,7 @@ export function drawCentre(c,kind,radius,p,mono,rand){
       path('M-.28 .31L.35 .25M-.17 -.41L-.05 -.17L-.14 .1',null,.034);
       dot(.28,-.2,.08,mono?ink:'#56705d',.03);
       dot(-.76,.21,.107,stone,.03);
-    },rand()*.8);
+    },lead+Math.PI/2+Math.PI/7);
     around(14,1.77,()=>path('M-.17 0L.01 -.09L.19 .01L0 .06Z',light,.026));
     item('alms',-.58,-.39,.74,.74,.2);
     item('wreath',.46,.28,.87,.87,.84);

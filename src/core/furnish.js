@@ -22,7 +22,9 @@ function candidate(ctx,index,compact=false){
   const random=rng(seed+'/'+index+'/'+compact),walk=circulation(s);
   const assets=[],fixtures=new Map(),missing=[],repairs=[];
   const state=settings.condition,amount=(conditionScale[state]??1)*(richness[settings.wealth]??1);
-  const budget=clamp(Math.round(s.cells.length*(.07+settings.density*.0018)*amount*profile.density),4,45);
+  const training=r.purpose==='Training Yard',muster=r.purpose==='Muster Yard';
+  const cell=profile.pattern==='cells';
+  const budget=cell||muster?3:clamp(Math.round(s.cells.length*(.07+settings.density*.0018)*amount*profile.density),4,training?6:45);
   const mirror=formal||random()<.5?1:-1;
   const zones=layout.zones.map(z=>({...z,u:Math.round(z.x*a)*mirror,v:Math.round(z.y*b)}));
   const [head,left,right,rear,stock]=zones;
@@ -39,7 +41,9 @@ function candidate(ctx,index,compact=false){
     if(tile){head.u=tile.u;head.v=tile.v;}
   }
   const aisle=new Set(),taken=new Set();
-  const available=p=>p&&!walk.occupied[p.i]&&!reserved.has(p.id)&&!aisle.has(p.id);
+
+  const inTrack=p=>Math.abs(p.x-r.cx)<r.w*(r.w>=r.h?.4:.28)&&Math.abs(p.y-r.cy)<r.h*(r.w>=r.h?.28:.4);
+  const available=p=>p&&(!muster||Math.hypot(p.x-r.cx,p.y-r.cy)>Math.min(3.75,Math.min(r.w,r.h)*.37))&&(!training||!inTrack(p))&&!walk.occupied[p.i]&&!reserved.has(p.id)&&!aisle.has(p.id);
   let alignment=0,pairs=0;
   const limit=(r.shape==='joined'?300:50)-s.fixed.filter(o=>o.freeform).length;
   function record(o,tiles,front){
@@ -242,7 +246,7 @@ function candidate(ctx,index,compact=false){
     for(let i=0;i<3&&assets.length<budget;i++)nearby('cask',fixtures.get('cask'),i-1,1);
   }
   const group=profile.assembly;
-  if(profile.furnishings.length&&assets.length<budget){
+  if(!cell&&profile.furnishings.length&&assets.length<budget){
     const kind=profile.furnishings[index%profile.furnishings.length];
     if(kind==='nightstand'&&fixtures.has('bed'))nearby(kind,fixtures.get('bed'),1,0,1.8);
     else if(kind==='canopybed'&&!suite&&settings.wealth==='extravagant')add(kind,stock);
@@ -270,7 +274,7 @@ function candidate(ctx,index,compact=false){
   if(suite){
     const desk=add('desk',right);
     if(desk&&!seatAt(desk))rollback(assets.length-1);
-  }else if(profile.pattern!=='transit'){
+  }else if(!cell&&!muster&&profile.pattern!=='transit'){
     for(const z of zones.slice(1))station(z);
     if(budget>=16)for(const z of zones.slice(1))station({...z,v:Math.round(z.v*.45),u:Math.round(z.u*.6)});
   }

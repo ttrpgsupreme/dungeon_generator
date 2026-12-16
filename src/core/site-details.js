@@ -68,7 +68,7 @@ export function placeWindows(d,index,geometry){
   const random=rng(d.seed+'/fenestration');
   if(random()>.82)return;
   const rooms=new Map();
-  for(const r of d.rooms)if(r.level===index&&!['Inner Bailey','Muster Yard'].includes(r.purpose))
+  for(const r of d.rooms)if(r.level===index&&!['Inner Bailey','Training Yard','Muster Yard'].includes(r.purpose))
     for(const p of r.cells)rooms.set(key(...p),r);
   const occupied=new Set(rooms.keys());
   for(const c of [...d.connections,...d.entrances]){

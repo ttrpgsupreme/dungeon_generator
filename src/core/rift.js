@@ -6,6 +6,7 @@ export const riverSite=theme=>['surface','underground'].includes(siteFor(theme)?
 export function riverMode(settings,index){
   const {theme,river}=settings;
   if(!riverSite(theme)||river==='off'||index&&surfaceRiver(theme))return null;
+  if(theme==='settlement'&&settings.settlementPattern==='riverside'&&river==='auto')return 'through';
   if(surfaceRiver(theme)&&river==='outside')return 'outside';
   if(river==='through'||river==='outside')return 'through';
   if(river!=='on'&&rng(settings.seed+'/river/'+theme+'/'+index)()>=.28)return null;
@@ -19,7 +20,7 @@ const names={
   sewer:'Service crossing above the interceptor',hideout:'Smugglers’ gangway across a hidden inlet',
   glacier:'Ice bridge over an open crevasse',basalt:'Basalt arch over flowing lava',tide:'Rock causeway over a tidal channel'};
 export const channelSite=theme=>Object.hasOwn(names,theme);
-export function splitBanks(settings,index,rooms,edges,margin){
+export function splitBanks(settings,index,rooms,edges,margin,pattern){
   if(settings.theme==='tower'&&!rooms.some(r=>r.structure==='spire'))return;
   const winding=riverMode(settings,index)==='through';
   if(!winding&&(!Object.hasOwn(names,settings.theme)||settings.theme==='caves'&&settings.river==='off'))return;
@@ -28,6 +29,7 @@ export function splitBanks(settings,index,rooms,edges,margin){
   const random=rng(settings.seed+'/fault/'+index);
   let best;
   for(const axis of [0,1]){
+    if(settings.theme==='settlement'&&pattern==='riverside'&&!axis)continue;
     const center=r=>axis?r.cy:r.cx,half=r=>((axis?r.h:r.w)-1)/2;
     const sorted=[...rooms].sort((a,b)=>center(a)-center(b));
     const min=Math.min(...rooms.map(r=>center(r)-half(r))),max=Math.max(...rooms.map(r=>center(r)+half(r)));
@@ -65,11 +67,16 @@ export function splitBanks(settings,index,rooms,edges,margin){
 
 // Keep a five-square approach on each bank. The router can only cross
 // at the chosen span. The same path feeds the drawing and Foundry walls.
-export function spanRoute(level,start,end,blocked,connection,theme,bridgeStyle){
+export function spanRoute(level,start,end,blocked,connection,theme,bridgeStyle,spans){
   if(!level.rift)return;
   const {axis,at}=level.rift,half=level.rift.river?8:4;
   const cross=(start[axis]<at)!==(end[axis]<at);
-  const lane=Math.round((start[1-axis]+end[1-axis])/2);
+  let lane=Math.round((start[1-axis]+end[1-axis])/2);
+  if(cross&&spans){
+    // One public crossing per district, shared by local address routes.
+    const near=spans.find(i=>Math.abs(i-lane)<26);
+    if(near!==undefined)lane=near;else spans.push(lane);
+  }
   const length=axis?level.width:level.height;
   for(let i=0;i<length;i++){
     if(cross&&i===lane)continue;

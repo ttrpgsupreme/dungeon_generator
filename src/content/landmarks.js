@@ -4,6 +4,10 @@ export const landmarks=catalog.landmarks;
 export const innCuriosities=Object.fromEntries(landmarks.inn.map(([,id,name])=>[id,name]));
 
 
+export function musterKind(seed,id){
+  return rng(seed+'/muster/'+id)()<.65?'range':'gallows';
+}
+
 export function placeLandmarks(d){
   const {theme,curiosity}=d.settings;
   const choices=theme==='inn'&&Object.hasOwn(innCuriosities,curiosity)
@@ -18,7 +22,11 @@ export function placeLandmarks(d){
       if(placed.has(motif))continue;
       const room=rooms.find(r=>!r.extraFeatures?.some(f=>f.motif)&&r.purpose===purpose);
       if(!room)continue;
-      (room.extraFeatures??=[]).push({motif,name,action,effect});
+      const detail={motif,name,action,effect};
+      if(purpose==='Muster Yard')Object.assign(detail,musterKind(d.seed,room.id)==='range'
+        ?{name:'Archery range',action:'Examine the straw targets',effect:'A folded duty roster is tucked behind the middle target.'}
+        :{name:'Empty gallows',action:'Read the names carved in the steps',effect:'The last name belongs to a guard still on duty.'});
+      (room.extraFeatures??=[]).push(detail);
       placed.add(motif);
       if(placed.size===limit)break;
     }

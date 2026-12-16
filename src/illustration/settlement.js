@@ -105,23 +105,38 @@ export function drawPlots(ctx,d,p){
 }
 
 // Merge coincident routes before inking them. Junctions and thresholds stay
-// fixed while a short moving average softens raster steps between junctions.
+// fixed. Bound each curve to its own verge and carry decoration along it.
 export function townStreets(paths){
-  const graph=new Map(),runs=[];
+  const graph=new Map(),runs=[],manual=new Set();
   function node(x,y){
     const id=Math.round(x*2)+','+Math.round(y*2);
     if(!graph.has(id))graph.set(id,{x,y,links:new Map()});
     return graph.get(id);
   }
-  for(const {pts,width} of paths){
+  for(const {pts,width,drive} of paths){
     let a;
-    for(const p of pts){
+    for(const [i,p] of pts.entries()){
       const b=node(...p);
       if(a&&a!==b){
-        const w=Math.max(width,a.links.get(b)??0);
+        if(!drive){manual.add(a);manual.add(b);}
+        const w=Math.max(drive?.has(i)?Math.min(.67,width):width,a.links.get(b)??0);
         a.links.set(b,w);b.links.set(a,w);
       }
       a=b;
+    }
+  }
+  // Two independent parallel runs one or two cells apart need a
+  // surviving strip of grass. Leave intersections and manual widths alone.
+  for(const a of graph.values())for(const [b,width] of a.links){
+    if(manual.has(a)||manual.has(b)||a.links.size>2||b.links.size>2)continue;
+    const dx=b.x-a.x,dy=b.y-a.y;
+    if(Math.abs(dx)+Math.abs(dy)!==1)continue;
+    for(const n of [-2,-1,1,2]){
+      const across=p=>graph.get(Math.round((p.x+n*dy)*2)+','+Math.round((p.y-n*dx)*2));
+      const u=across(a),v=across(b);
+      if(!u?.links.has(v)||a.links.has(u)||b.links.has(v))continue;
+      const cap=Math.min(a.links.get(b),Math.abs(n)*.78);
+      a.links.set(b,cap);b.links.set(a,cap);
     }
   }
   const junctions=new Set([...graph.values()].filter(a=>a.links.size!==2||new Set(a.links.values()).size>1));
@@ -134,16 +149,22 @@ export function townStreets(paths){
       points.push(b);a=b;
     }while(a.links.size&&!junctions.has(a)&&a!==start);
     const road=new Path2D();
+    // Smooth only the interior of a chain. A capped displacement prevents
+    // a hairpin from cutting across the neighbouring plot.
+    const curve=points.map((p,i)=>{
+      const n=Math.min(i,points.length-1-i,2);
+      if(!n)return p;
+      let dx=0,dy=0;
+      for(let j=i-n;j<=i+n;j++){dx+=points[j].x-p.x;dy+=points[j].y-p.y;}
+      const scale=1/Math.max(2*n+1,Math.hypot(dx,dy)/Math.min(.72,width*.54));
+      return {x:p.x+dx*scale,y:p.y+dy*scale};
+    });
     road.moveTo(start.x,start.y);
     for(let i=1;i<points.length-1;i++){
-      const n=Math.min(i,points.length-i-1,3);
-      let x=0,y=0;
-      for(let j=-n;j<=n;j++){
-        x+=points[i+j].x;y+=points[i+j].y;
-      }
-      road.lineTo(x/(2*n+1),y/(2*n+1));
+      const {x,y}=curve[i],b=curve[i+1];
+      road.quadraticCurveTo(x,y,(x+b.x)/2,(y+b.y)/2);
     }
-    road.lineTo(a.x,a.y);runs.push({road,width});
+    road.lineTo(a.x,a.y);runs.push({road,width,points:curve});
   }
   return runs;
 }

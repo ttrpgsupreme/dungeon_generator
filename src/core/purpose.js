@@ -21,13 +21,17 @@ export function assignPurposes(d){
   }
   for(const floor of d.levels){
     const spaces=d.rooms.filter(r=>r.level===floor.index);
+    if(theme==='prison'){
+      for(const r of spaces)r.templateIndex=roomIndex(theme,plannedName(theme,r));
+      continue;
+    }
     const free=[...spaces];
     const roles=floor.index&&['castle','watch'].includes(theme)
-      ?templates.filter(t=>!['Muster Yard','Inner Bailey','Guard Tower','Watchtower'].includes(t[0])).map(t=>t[0])
+      ?templates.filter(t=>!['Muster Yard','Inner Bailey','Training Yard','Guard Tower','Watchtower'].includes(t[0])).map(t=>t[0])
       :site.program??templates.map(t=>t[0]);
     const total=free.length;
     const first=floor.index?spaces.find(r=>r.plannedRole===0)?.id??d.connections.find(c=>c.kind==='stairs'&&free.some(r=>r.id===c.b)).b:d.entrances[0].roomId;
-    const repeats=site.repeat??roles.filter(n=>!['Muster Yard','Inner Bailey','Guard Tower','Watchtower'].includes(n)&&!privateRooms.has(n)&&n!==roles[1]&&n!==roles[0]);
+    const repeats=site.repeat??roles.filter(n=>!['Muster Yard','Inner Bailey','Training Yard','Guard Tower','Watchtower'].includes(n)&&!privateRooms.has(n)&&n!==roles[1]&&n!==roles[0]);
     for(let i=0;i<total;i++){
       const role=roles[i]??repeats[(i-roles.length)%repeats.length];
       const index=roomIndex(theme,role);

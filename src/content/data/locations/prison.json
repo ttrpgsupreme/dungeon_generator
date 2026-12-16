@@ -139,7 +139,7 @@
       "zone": "defense",
       "assets": [],
       "base": "Guard Hall",
-      "recipe": "Guard Hall",
+      "recipe": "Registration",
       "station": ["keys", "ledger"]
     },
     {
@@ -166,7 +166,7 @@
       "zone": "industry",
       "assets": [],
       "base": "Workshop",
-      "recipe": "Workshop",
+      "recipe": "Interview",
       "station": ["ledger", "shackles"]
     },
     {
@@ -249,7 +249,11 @@
       "assets": [],
       "base": "Cistern",
       "recipe": "Cistern"
-    }
+    },
+    {"slot":14,"name":"Holding Cell","zone":"domestic","assets":[],"base":"Barracks","recipe":"Cell Block","station":["bench"]},
+    {"slot":15,"name":"Remand Cell","zone":"domestic","assets":[],"base":"Barracks","recipe":"Cell Block","station":["stool"]},
+    {"slot":16,"name":"Recovery Cell","zone":"domestic","assets":[],"base":"Infirmary","recipe":"Cell Block","station":["bandage"]},
+    {"slot":17,"name":"Debtors’ Cell","zone":"domestic","assets":[],"base":"Barracks","recipe":"Cell Block","station":["ledger"]}
   ],
   "landmarks": [
     {

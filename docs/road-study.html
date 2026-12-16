@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>Delve Forge • Streets</title>
+<style>
+body{background:#262628;color:#efd59f;font:15px Georgia;margin:12px}main{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}figure{margin:0;text-align:center}canvas{width:100%;height:calc(30vh - 18px);object-fit:contain;background:#373737;cursor:zoom-in}select,button{margin:0 10px 7px;background:#413d39;color:inherit;padding:6px;border:1px solid #86704c}main.pair{grid-template-columns:1fr 1fr}.pair canvas{height:80vh}dialog{background:#252525}dialog canvas{height:88vh;cursor:zoom-out}</style>
+<b>DELVE FORGE &nbsp; / &nbsp; Streets</b>
+<select id="batch"><option>Hamlets</option><option>Villages</option><option>Towns</option><option>Small cities</option></select>
+<select id="view"><option>Network</option><option>Landmarks</option><option>Compare</option><option>Compare centre</option></select>
+<select id="pattern"></select><span id="status"></span><main></main><dialog></dialog>
+<script type="module">
+import {generateDungeon} from '../src/core/generator.js';
+import {renderMap} from '../src/illustration/renderer.js';
+import {cases} from './street-cases.js';
+const [batch,view,pattern]=document.querySelectorAll('select'),main=document.querySelector('main'),dialog=document.querySelector('dialog'),status=document.querySelector('#status');
+for(const s of cases(0))pattern.add(new Option(s.settlementPattern));
+dialog.onclick=()=>dialog.close();
+let revision=0;
+async function draw(){
+  const token=++revision,pair=view.selectedIndex>=2,focus=view.selectedIndex%2;
+  pattern.hidden=!pair;main.className=pair?'pair':'';main.replaceChildren();
+  for(const [i,s] of cases(batch.selectedIndex).entries()){
+    if(pair&&i!==pattern.selectedIndex)continue;
+    for(const old of pair?[true,false]:[false]){
+      status.textContent='Drawing '+s.seed;
+      const fig=document.createElement('figure'),canvas=document.createElement('canvas');
+      main.append(fig);
+      try{
+        const gen=old?(await import('../tmp/roads-base/src/core/generator.js')).generateDungeon:generateDungeon;
+        const render=old?(await import('../tmp/roads-base/src/illustration/renderer.js')).renderMap:renderMap;
+        const d=gen(s),r=d.rooms.find(r=>!r.level&&r.plannedRole===1),cell=focus?30:Math.min(16,Math.ceil(1100/Math.max(d.levels[0].width,d.levels[0].height)));
+        const crop=focus?{x:(r.cx-8)*cell,y:(r.cy-8)*cell,width:21*cell,height:21*cell}:undefined;
+        await render(canvas,d,0,{cell,desk:true,roofs:true,gm:false,crop});
+        fig.textContent=(old?'Before · ':'')+s.seed+' · '+r.purpose;
+        fig.prepend(canvas);
+        canvas.onclick=()=>{dialog.replaceChildren(canvas);dialog.onclose=()=>fig.prepend(canvas);dialog.showModal()};
+      }catch(e){fig.textContent=old?'Baseline unavailable. See street-cases.js':String(e)}
+      await new Promise(resolve=>setTimeout(resolve,5));if(token!==revision)return;
+    }
+  }
+  status.textContent='Complete';
+}
+for(const el of [batch,view,pattern])el.onchange=draw;
+draw();
+</script>

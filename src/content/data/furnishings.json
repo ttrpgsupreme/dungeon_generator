@@ -12,17 +12,19 @@
       "extra": ["barrel", "rope"]
     },
     "Muster Yard": {
-      "focus": "firepit",
+      "focus": "barrel",
       "pattern": "camp",
       "extra": ["crate", "barrel", "rope"]
     },
-    "Inner Bailey": {
-      "focus": "well",
+    "Training Yard": {
+      "focus": "trough",
       "pattern": "stores",
-      "extra": ["barrel", "crate", "rope"]
+      "extra": ["bucket", "barrel", "rope"]
     },
+    "Interview": {"focus":"table","pattern":"writing","extra":["chair","ledger"]},
+    "Registration": {"focus":"desk","pattern":"writing","extra":["keys","ledger","bench"]},
     "Cell Block": {
-      "focus": "drain",
+      "focus": "cot",
       "pattern": "cells",
       "extra": ["basin", "stool"]
     },

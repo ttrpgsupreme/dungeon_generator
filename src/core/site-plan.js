@@ -22,7 +22,6 @@ const wings={
   cult:[[2,0,'E'],[1,2,'N'],[3,1,'E'],[4,1,'N'],[5,2,'S'],[6,3,'NE'],[7,2,'E'],[8,5,'W'],[9,4,'EN'],[10,5,'E'],[11,10,'S'],[12,9,'N'],[13,6,'E']],
   catacomb:[[1,0,'E'],[2,1,'E'],[3,2,'S'],[4,2,'N'],[5,3,'S'],[6,2,'E'],[7,6,'S'],[8,6,'E'],[9,1,'S'],[10,8,'N'],[11,8,'E'],[12,9,'S'],[13,0,'N']],
   // Supervised intake, cell wing, fenced exercise yard and staff services.
-  prison:[[5,0,'E'],[2,5,'E'],[1,2,'S'],[3,0,'N'],[4,2,'E'],[6,5,'N'],[7,5,'S'],[8,7,'S'],[9,3,'N'],[10,1,'S'],[11,0,'S'],[12,2,'N'],[13,10,'E']],
   library:[[1,0,'E'],[2,1,'E'],[3,1,'N'],[4,2,'N'],[5,3,'W'],[6,2,'E'],[7,3,'N'],[8,5,'N'],[9,1,'S'],[10,2,'S'],[11,0,'S'],[12,10,'S'],[13,6,'ES']],
   // Receiving, heat, casting and quenching form a continuous production line.
   foundry:[[1,0,'E'],[2,1,'E'],[3,2,'E'],[4,1,'N'],[5,3,'S'],[6,2,'S'],[7,2,'N'],[8,0,'N'],[9,0,'S'],[10,9,'S'],[11,10,'E'],[12,5,'ES'],[13,3,'E']],
@@ -34,7 +33,7 @@ const wings={
 };
 
 const offsets={E:[1,0],W:[-1,0],N:[0,-1],S:[0,1]};
-const compact=new Set(['monastery','alchemy','library','prison']);
+const compact=new Set(['monastery','alchemy','library']);
 // Bay dimensions belong to the room. A chapel no longer forces every
 // storeroom above and below it to have the same width.
 function dimensions(theme,role,style,adjust,random){
@@ -64,6 +63,7 @@ export function sitePlan(settings,level,count){
   const theme=settings.theme,form=formFor(settings,level);
   const random=rng(settings.seed+'/building/'+theme+'/'+level);
   if(grandSite(settings))return grandPlan(settings,level,count,form.name,random);
+  if(theme==='prison')return prisonPlan(level,count,form.style,random);
   if(theme==='tower')return spirePlan(settings,level,count);
   if(isPremises(settings))return premisesPlan(settings,level,count);
   const rules=wings[theme];
@@ -156,4 +156,46 @@ export function sitePlan(settings,level,count){
   }
   while(rooms.length<count)extend(undefined,undefined,'');
   return {rooms,edges,dense};
+}
+
+
+// Each range is a hall with six single-door cells. The intake and service
+// rooms stay together even when a larger population needs another range.
+function prisonPlan(level,count,style,random){
+  const rooms=[],edges=[],flip=random.pick([-1,1]);
+  function add(role,cx,cy,w,h,parent){
+    if(rooms.length>=count)return;
+    const room={cx,cy:cy*flip,w,h,level,locked:false,plannedRole:role};
+    rooms.push(room);
+    if(parent)edges.push({a:parent,b:room,required:true});
+    return room;
+  }
+  const intake=add(level?5:0,0,0,9,7);
+  let hall=add(5,12,0,13,5,intake),slot=0;
+  function cell(){
+    const i=slot++%6,side=i%2?1:-1;
+    const solitary=i===5;
+    const role=[2,14,15,16,17,4][i];
+    add(role,hall.cx+4*(Math.floor(i/2)-1),side*(solitary?5:6),3,solitary?3:5,hall);
+  }
+  cell();
+  if(!level)add(1,0,-15,style==='court'?15:11,11,intake);
+  else add(count<6?3:10,0,-10,9,7,intake);
+  const mess=add(8,0,11,11,7,intake);
+  const interview=add(3,-10,0,7,5,intake);
+  cell();
+  add(7,11,14,7,7,mess);
+  cell();cell();
+  add(6,-12,11,9,7,mess);
+  cell();cell();
+  add(9,-11,-7,5,5,interview);
+  while(rooms.length<count){
+    if(slot%6===0){
+      const x=hall.cx+(style==='fan'?17:15);
+      hall=add(5,x,0,13,5,hall);
+      if(rooms.length>=count)break;
+    }
+    cell();
+  }
+  return {rooms,edges,dense:true};
 }

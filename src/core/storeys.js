@@ -9,7 +9,7 @@ const purpose=(d,r)=>r.purpose??THEMES[d.settings.theme].rooms[r.templateIndex][
 function building(d,r){
   if(d.settings.theme==='settlement')return !outdoors.has(purpose(d,r));
   if(r.structure==='keep')return true;
-  return r.structure!=='court'&&!/^(Inner Bailey|Muster Yard|Cloister|Courtyard|Garden|Cistern|Well)$/i.test(purpose(d,r));
+  return r.structure!=='court'&&!/^(Inner Bailey|Training Yard|Muster Yard|Cloister|Courtyard|Garden|Cistern|Well)$/i.test(purpose(d,r));
 }
 
 export function canBuildAbove(d,r){

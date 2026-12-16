@@ -1,3 +1,4 @@
+import {roadWidths} from './roads.js';
 import {presets} from './lighting.js';
 import {THEMES,CONDITIONS} from '../content/themes.js';
 import {key,neighbors} from './random.js';
@@ -135,6 +136,8 @@ export function importDungeon(text) {
   }
   for(const c of [...d.connections,...d.entrances]){
     if(c.bends!==undefined&&(!Array.isArray(c.bends)||c.bends.length>32||!c.bends.every(point)))fail();
+    if(c.roadClass!==undefined&&!Object.hasOwn(roadWidths,c.roadClass))fail();
+    if(c.roadWidth!==undefined&&(!Number.isFinite(c.roadWidth)||c.roadWidth<.25||c.roadWidth>5))fail();
     if(c.width!==undefined&&(!Number.isInteger(c.width)||c.width<1||c.width>5))fail();
     if(c.shoulders!==undefined&&(!Array.isArray(c.shoulders)||c.shoulders.length>12000||!c.shoulders.every(point)))fail();
     if(c.doorCounts!==undefined&&(!c.doorCounts||typeof c.doorCounts!=='object'||Array.isArray(c.doorCounts)||
