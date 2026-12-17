@@ -117,12 +117,9 @@ try{
   assert(fixture.querySelector('.da-timeline')&&fixture.querySelector('[data-work="info"].active'),'Info opens History.');
   await click('[data-tab="factions"]');
   assert(fixture.querySelector('.df-person'),'Factions show expandable resident dossiers.');
-  await click('[data-tab="routes"]');assert(fixture.querySelectorAll('.da-topology circle').length===20,'Topology displays every room.');
-  const destination=fixture.querySelector('[data-path="end"]');
-  destination.value=editor.model.rooms[1].id;
-  destination.dispatchEvent(new Event('change',{bubbles:true}));await settled();
-  const stops=fixture.querySelectorAll('.da-trail button');
-  assert(stops.length>=2&&stops.length===fixture.querySelectorAll('.da-topology g.on-route').length&&stops[stops.length-1].dataset.room===destination.value,'Route highlights follow the chosen destination.');
+  assert(!fixture.querySelector('[data-tab="routes"]'),'Info no longer has a Routes tab.');
+  await click('[data-tab="residents"]');
+  assert(fixture.querySelector('.df-vertex'),'Residents displays the relationship map.');
   await click('[data-tab="map"]');
   fixture.querySelector('.da-room-form [name="name"]').value='Browser edited room';fixture.querySelector('.da-room-form').requestSubmit();await settled();
   assert(firstKey().name==='Browser edited room'&&firstKey().locked,'Saving a room edits its model and locks it.');

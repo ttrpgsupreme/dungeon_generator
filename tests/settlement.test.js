@@ -94,3 +94,25 @@ test('livestock overrides follow the pen through save and reload',()=>{
     assert.ok(pen.description.includes(pen.herd));
   }
 });
+
+test('timber wall walks stay inside the collision line and clear of scenery',async()=>{
+  const {floorSet}=await import('../src/core/geometry.js');
+  const {villageSites}=await import('../src/illustration/village.js');
+  for(const theme of ['watch','settlement']){
+    const d=generateDungeon({seed:'Hearth',theme,defences:'palisade',rooms:14,levels:1});
+    const {walls}=contours(d,0),floor=floorSet(d,0),sites=villageSites(d,floor,walls);
+    let samples=0;
+    for(const {a:[x,y],b:[u,v],door,perimeter} of walls){
+      const length=Math.hypot(u-x,v-y);
+      if(!perimeter||door||length<6)continue;
+      for(let i=2;i<length-2;i++){
+        const a=x+((u-x)*i-(v-y)*1.3)/length,b=y+((v-y)*i+(u-x)*1.3)/length;
+        assert.ok(floor.has(Math.floor(a)+','+Math.floor(b)));
+        assert.ok(!sites.some(s=>Math.abs(s.x-a)<s.a&&Math.abs(s.y-b)<s.b));
+        samples++;
+      }
+    }
+    assert.ok(samples>10);
+    assert.ok(walls.some(s=>s.perimeter&&s.door));
+  }
+});

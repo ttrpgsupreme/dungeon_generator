@@ -1,3 +1,4 @@
+import {initializeWorld,indexRooms} from '../world/identity.js';
 import {normalizeRoads,classify,traffic} from './roads.js';
 import {templeSettings,templeStones,palaceStyles} from '../content/grand-finishes.js';
 import {grandSite} from './grand-plan.js';
@@ -101,6 +102,8 @@ export function normalizeSettings(input={}) {
   if(!['direct','mixed','winding'].includes(s.passages))s.passages='mixed';
   s.secrets=Boolean(s.secrets);s.locks=Boolean(s.locks);
   s.culture=String(s.culture).slice(0,80); s.clues=Boolean(s.clues);s.factions=Boolean(s.factions);
+  if(s.theme==='settlement')s.generationMode=s.generationMode==='map'?'map':'profile';
+  else delete s.generationMode;
   normalizeRoads(s);
   return s;
 }
@@ -475,7 +478,7 @@ function placeHoard(d){
   far.templateIndex=vault;
 }
 
-export function generateDungeon(input={}) {
+export function generateDungeon(input={},locationId=undefined) {
   const settings=normalizeSettings(input),random=rng(`${settings.seed}/identity`),theme=THEMES[settings.theme];
   const dungeon={schemaVersion:1,generatorVersion:VERSION,id:`dungeon-${settings.seed.replace(/[^a-z0-9_-]/gi,'-')}`,seed:settings.seed,name:siteName(settings.theme,theme.names,random),settings,levels:[],rooms:[],connections:[],entrances:[],illustrationRevision:0};
   const floors=settings.floorPlan==='stacked'?1:settings.levels;
@@ -545,6 +548,7 @@ export function generateDungeon(input={}) {
   const stairs=stairPlan(dungeon);
   const plans=dungeon.levels.map(l=>architecturalPlan(dungeon,l.index));
   for(const room of dungeon.rooms)populateRoom(dungeon,room,0,stairs,plans[room.level]);
+  initializeWorld(dungeon,locationId);
   writeHistory(dungeon);
   dungeon.validation=validateDungeon(dungeon);return dungeon;
 }
@@ -552,6 +556,7 @@ export function generateDungeon(input={}) {
 export function addStorey(model,id){
   const d=clone(model),source=d.rooms.find(r=>r.id===id);
   const added=extendBuilding(d,source);
+  indexRooms(d,added);
   for(const room of added)populateRoom(d,room);
   d.validation=validateDungeon(d);
   if(!d.validation.valid)throw new Error(d.validation.errors.join(' '));

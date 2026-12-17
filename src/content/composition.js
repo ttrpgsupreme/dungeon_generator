@@ -105,7 +105,8 @@ const special={
   'Training Yard':['passage',''],Cropland:['wild',''], 'Stock Pen':['passage','trough'],
   'Goat Terrace':['passage','trough'],'Market Green':['store','counter basket'],
   'Great Well':['passage','well'],'Old Mineshaft':['passage','winch'],
-  'Standing Stones':['wild','rock'],'Elder Tree':['wild','root']
+  'Standing Stones':['wild','rock'],'Elder Tree':['wild','root'],
+  'Coin Fountain':['passage','well'],'Star Dial':['passage',''],'Sunken Theatre':['passage','']
 };
 const programmes={
   smith:'heating|hammering|quenching|finishing|stock',brew:'mashing|fermenting|preparation|cellaring|packing',

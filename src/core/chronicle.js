@@ -3,12 +3,15 @@ import {incidents} from '../content/incidents.js';
 import {buildSociety} from './society.js';
 import {THEMES,CONDITIONS} from '../content/themes.js';
 import {rng} from './random.js';
+import {writeTown} from './town-stories.js';
+import {updateProfile} from '../world/profile.js';
 
 export function storyKey(d){
   const data=[d.name,d.settings.condition,d.environment.state,d.settings.factions,d.settings.familySize,d.clues,d.entrances,d.levels.map(l=>l.name),
     d.connections.map(c=>[c.a,c.b,c.kind,c.access,c.link,c.secret,c.locked,c.path]),
     d.rooms.map(r=>[r.id,r.number,r.level,r.name,r.siteTheme,r.district,r.purpose,r.resident,r.above,r.description,r.discovery,r.feature,r.extraFeatures,r.cells,
       r.assets.map(a=>[a.type,a.x,a.y,a.top?.map(t=>t.type)])])];
+  if(d.settings.theme==='settlement')data.push(d.world?.profile,d.settings.trade,d.settings.landscape,d.settings.people);
   return rng(JSON.stringify(data))().toString(36);
 }
 
@@ -19,12 +22,26 @@ function detail(r){
   return r.discovery||r.description||r.purpose;
 }
 export function writeHistory(d,reroll=false){
+  const town=d.settings.theme==='settlement';
+  const revision=(Number.isSafeInteger(d.storyRevision)?d.storyRevision:0)+(reroll===true?1:0);
+  const historyRevision=(Number.isSafeInteger(d.historyRevision)?d.historyRevision:0)+(reroll==='history'?1:0);
+  if(town&&reroll===true&&d.world.chronicle){
+    if(d.storyKey!==storyKey(d))throw Error('Refresh history after map or profile changes before rerolling rumours.');
+    writeTown(d,historyRevision,revision,true);
+    d.storyRevision=revision;
+    return;
+  }
   const {families,factions}=buildSociety(d);
   d.factions=factions;
   d.households=families;
   const control=new Map(factions.flatMap(f=>f.territory.map(id=>[id,f.id])));
   for(const r of d.rooms)r.factionId=control.get(r.id)??null;
-  const revision=(Number.isSafeInteger(d.storyRevision)?d.storyRevision:0)+(reroll===true?1:0);
+  if(town){
+    if(d.settings.generationMode==='profile'&&!d.world.profile)updateProfile(d);
+    writeTown(d,historyRevision,revision,false);
+    d.historyRevision=historyRevision;d.storyRevision=revision;d.storyKey=storyKey(d);
+    return;
+  }
   const random=rng(d.seed+'/chronicle/'+revision),theme=THEMES[d.settings.theme];
   const rooms=new Map(d.rooms.map(r=>[r.id,r])),entries=[];
   const add=(era,event,...sites)=>entries.push({era,event,roomIds:[...new Set(sites.map(r=>r.id))]});
@@ -36,7 +53,6 @@ export function writeHistory(d,reroll=false){
   }
   const distances=new Map([[start.id,0]]);
   for(const [id,n] of distances)for(const next of graph.get(id))if(!distances.has(next))distances.set(next,n+1);
-  const historyRevision=(Number.isSafeInteger(d.historyRevision)?d.historyRevision:0)+(reroll==='history'?1:0);
   const main=rng(d.seed+'/leads/'+historyRevision).shuffle(d.rooms.filter(r=>!d.levels[r.level].location&&distances.has(r.id)));
   const target=main.sort((a,b)=>rank(b)-rank(a))[0]??start;
   function rank(r){

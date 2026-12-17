@@ -1,11 +1,10 @@
 import {rollDossiers} from './dossiers.js';
 import {rng} from './random.js';
 import {THEMES} from '../content/themes.js';
-import {plots,trades} from '../content/settlement.js';
+import {ancestry,plots,trades} from '../content/settlement.js';
 import {claims} from '../content/faction-claims.js';
 import {firstNames} from './settlement.js';
 
-const ancestry={dwarves:'Dwarven',elves:'Elven',halflings:'Halfling',goblins:'Goblin',humans:'Human'};
 const origins={fields:'the floodplain farms',forest:'the old timber camps',mountains:'the high passes',caves:'the deep settlements'};
 const problems={fields:'seed grain has been pledged twice',forest:'the woodcutters lost their access rights',mountains:'the pass toll consumes half a load',caves:'lamp oil is being rationed'};
 const lean=[
@@ -14,38 +13,64 @@ const lean=[
  /farm|crop|orchard|pen|terrace|mushroom|mill|dairy|stable/i
 ];
 
+// Choose the core family before filling spare places with extended kin.
+// Residents already assigned to upper floors must have adult roles.
+function familyPlan(rand,setting,home,adults){
+  const roll=rand.int(1,100),extended=setting==='large',small=setting==='small';
+  const solo=!extended&&!home&&adults===1&&roll<=7;
+  if(solo)return [];
+  const siblings=roll>7&&roll<=13;
+  const single=roll>13&&roll<=24;
+  const couple=!extended&&!home&&roll>24&&roll<=38&&adults<=2;
+  const size=extended?rand.int(5,8):small?couple||siblings?2:3:
+    couple?2:siblings?rand.int(2,4):rand.int(3,home?6:5);
+  const plan=[];
+  if(siblings)plan.push('Sibling');
+  else if(!single)plan.push('Partner');
+  while(plan.length<adults-1)plan.push(siblings?'Sibling':'Adult child');
+  const rest=siblings?['Parent','Parent','Cousin','Aunt or uncle','Grandparent','Cousin']:
+    rand.pick([
+      ['Child','Child','Parent','Parent','Sibling','Cousin','Grandparent'],
+      ['Child','Parent','Parent','Child','Sibling','Niece or nephew','Cousin'],
+      ['Child','Child','Child','Sibling','Parent','Parent','Cousin']
+    ]);
+  return plan.concat(rest).slice(0,Math.max(adults,size)-1);
+}
+
 function households(d,rooms,s){
-  const families=[],byName=new Map(),byId=new Map(rooms.map(r=>[r.id,r]));
+  const families=[],byBuilding=new Map(),byId=new Map(rooms.map(r=>[r.id,r]));
+  const used=new Set(rooms.map(r=>r.resident).filter(Boolean));
   for(const r of rooms.filter(r=>r.resident)){
     let base=r;
     for(let n=0;n<rooms.length&&byId.has(base.above);n++)base=byId.get(base.above);
     const head=base.resident??r.resident,surname=head.split(' ').at(-1);
-    let family=byName.get(surname);
+    let family=byBuilding.get(base.id);
     if(!family){
       const rand=rng(d.seed+'/kin/'+s.seed+'/'+surname);
       const people=s.people==='mixed'?rand.pick(Object.keys(ancestry)):s.people;
       family={surname,lineage:ancestry[people],people,origin:origins[s.landscape],generation:rand.int(1,6),members:[],sites:[]};
-      byName.set(surname,family);families.push(family);
+      byBuilding.set(base.id,family);families.push(family);
     }
     family.sites.push(r.id);
     const existing=family.members.find(m=>m.name===r.resident);
     if(existing)continue;
-    family.members.push({name:r.resident,role:plots[r.purpose]?.[1]??r.purpose,room:r.id,
-      relation:!family.members.length?'Household head':r.above?'Adult child':'Cousin'});
+    family.members.push({name:r.resident,role:plots[r.purpose]?.[1]??r.purpose,room:r.id});
   }
   for(const f of families){
-    const rand=rng(d.seed+'/family/'+s.seed+'/'+f.surname);
+    const rand=rng(d.seed+'/family/'+s.seed+'/'+f.surname+'/'+f.sites[0]);
     const home=f.sites.map(id=>byId.get(id)).find(r=>/farmhouse|lodging|cottage/i.test(r.purpose));
-    const size=s.familySize==="small"?rand.int(1,3):s.familySize==="large"?rand.int(5,8):Math.min(8,rand.int(1,4)+(home?2:0)+(f.sites.length>1?1:0));
-    const pool=rand.shuffle(firstNames[f.people].split(' ').filter(n=>!f.members.some(m=>m.name===n+' '+f.surname)));
-    const relations=rng(d.seed+"/relations/"+s.seed+"/"+f.surname).pick([
-        ['Partner','Child','Child','Parent','Sibling','Niece or nephew','Cousin'],
-        ['Sibling','Child','Parent','Child','Partner','Aunt or uncle','Cousin'],
-        ['Child','Partner','Parent','Sibling','Child','Grandparent','Cousin']
-      ]);
-    while(f.members.length<size&&pool.length){
-      const relation=relations.shift();
-      f.members.push({name:pool.pop()+' '+f.surname,relation,role:relation==='Child'?'Dependent':relation.includes('parent')||relation==='Parent'?'Retired':rand.pick(['Apprentice','Courier','Household steward']),room:home?.id??f.sites[0]});
+    const plan=familyPlan(rand,s.familySize,home,f.members.length);
+    f.members.forEach((m,i)=>m.relation=i?plan[i-1]:'Household head');
+    const pool=rand.shuffle(firstNames[f.people].split(' '));
+    const fallback=Object.values(firstNames).join(' ').split(' ');
+    while(f.members.length<=plan.length){
+      const relation=plan[f.members.length-1];
+      let first;
+      do{first=pool.pop()??fallback.pop();}while(first&&used.has(first+' '+f.surname));
+      if(!first)break;
+      const name=first+' '+f.surname;
+      used.add(name);
+      f.members.push({name,relation,role:relation==='Child'?'Dependent':['Parent','Grandparent'].includes(relation)?'Retired':rand.pick(['Apprentice','Courier','Household steward']),room:home?.id??f.sites[0]});
     }
     f.pressure=f.members.length>=5?'Needs a winter allotment for '+f.members.length+' people.':f.generation===1?'Needs a sponsor for permanent rights.':'Wants its inherited rights recorded before the next levy.';
   }

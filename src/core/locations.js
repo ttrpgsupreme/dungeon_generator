@@ -1,3 +1,4 @@
+import {indexRooms} from '../world/identity.js';
 import {clone} from './random.js';
 import {THEMES} from '../content/themes.js';
 import {generateDungeon} from './generator.js';
@@ -28,6 +29,7 @@ export function attachLocation(model,roomId,theme,access='down',rooms=8){
     locks:false,secrets:false,clues:false,factions:false});
   if(offset+child.levels.length>24||d.rooms.length+child.rooms.length>150)
     throw Error('This location needs '+child.rooms.length+' rooms and '+child.levels.length+' floors. Maps support 150 rooms and 24 floors.');
+  const firstNew=d.rooms.length;
   const entry=prefix+child.entrances[0].roomId;
   for(const l of child.levels)d.levels.push({...l,id:prefix+l.id,index:offset+l.index,
     location:child.settings,origin:offset,name:child.name+(child.levels.length>1?' / '+l.name:'')});
@@ -49,6 +51,7 @@ export function attachLocation(model,roomId,theme,access='down',rooms=8){
     for(const id of [roomId,entry])if(!plan.get(id)?.some(s=>s.connection===prefix+'link'))
       throw Error('No clear landing in '+d.rooms.find(r=>r.id===id).name+'. Free some floor space or choose another room.');
   }
+  indexRooms(d,d.rooms.slice(firstNew));
   d.validation=validateDungeon(d);
   if(!d.validation.valid)throw Error(d.validation.errors[0]);
   return {model:d,entry};

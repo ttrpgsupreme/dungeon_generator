@@ -20,7 +20,7 @@ test('each site generates a replayable history after furnishing',()=>{
     writeHistory(d);
     assert.deepEqual(d,initial);
     const text=d.history.map(e=>e.event).join(' ');
-    assert.ok(text.includes(THEMES[theme].truth),theme);
+    assert.ok(text.includes(theme==='settlement'?d.world.chronicle.identity.problem:THEMES[theme].truth),theme);
     assert.doesNotMatch(text,/undefined|\[object Object\]/);
     assert.ok(d.history.every(e=>e.roomIds.every(id=>d.rooms.some(r=>r.id===id))));
     writeHistory(d,true);
@@ -68,4 +68,32 @@ test('every location offers varied complete historical scenarios',()=>{
     assert.ok(sets.size>=100,theme);
   }
   assert.ok(titles.size>=70);
+});
+
+import {oldRoads} from '../src/content/old-roads.js';
+import {annals} from '../src/content/town-annals.js';
+
+test('town tables cover every other generator with over 500 distinct authored outcomes',()=>{
+  assert.deepEqual(new Set(oldRoads.map(r=>r.theme)),new Set(Object.keys(THEMES).filter(t=>t!=='settlement')));
+  const outcomes=new Set(annals.map(e=>e.past));
+  for(const site of oldRoads){
+    assert.ok(site.title&&site.story&&site.secret);
+    for(const table of [site.approach,site.obstacle,site.treasure,site.evidence]){
+      assert.equal(table.length,4);
+      for(const entry of table){assert.ok(entry);outcomes.add(entry);}
+    }
+  }
+  assert.ok(outcomes.size>=500);
+  const d=generateDungeon({theme:'settlement',seed:'hooks',rooms:20,chronicle:{hooks:'High'}});
+  const dates=d.history.filter(e=>e.section==='timeline').map(e=>parseInt(e.era)).filter(Number.isFinite);
+  assert.ok(dates.length>=14);
+  assert.deepEqual(dates,[...new Set(dates)].sort((a,b)=>b-a));
+  const roads=d.history.filter(e=>e.destination);
+  assert.equal(new Set(roads.map(e=>e.destination)).size,6);
+  for(const lead of roads){
+    assert.ok(lead.event.length>130&&lead.answer&&lead.evidence);
+    assert.ok(lead.event.includes(d.rooms.find(r=>r.id===lead.roomIds[0]).name));
+  }
+  assert.ok(d.history.filter(e=>e.localTale).every(t=>d.history.some(e=>e.section==='timeline'&&e.era.endsWith(t.era))));
+  assert.match(chroniclePanel(d,'rumours'),/data-plan-site/);
 });

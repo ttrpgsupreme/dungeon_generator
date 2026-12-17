@@ -1,3 +1,7 @@
+import {restoreWorld} from '../world/identity.js';
+import {checkChronicle} from '../world/chronicle-check.js';
+import {storyKey} from './chronicle.js';
+import {validateMarket} from '../world/market.js';
 import {roadWidths} from './roads.js';
 import {presets} from './lighting.js';
 import {THEMES,CONDITIONS} from '../content/themes.js';
@@ -163,6 +167,9 @@ export function importDungeon(text) {
     }
   }
   if(!d.environment||!Array.isArray(d.environment.affectedRoomIds)||!['high','low'].includes(d.environment.state))fail();
+  restoreWorld(d,fail);
+  if(d.world.chronicle!==undefined)checkChronicle(d,d.storyKey===storyKey(d));
+  if(d.world.pf2e!==undefined)validateMarket(d.world.pf2e);
   d.validation=validateDungeon(d);if(!d.validation.valid)throw new Error(d.validation.errors.join(' '));
   return d;
 }

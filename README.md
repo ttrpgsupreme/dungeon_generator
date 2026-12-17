@@ -8,6 +8,42 @@ Choose **Locations → Towns & cities**. Use the environment filter to narrow th
 
 The market and gates anchor the main streets. Lanes follow irregular ward boundaries and share routes to building entrances. Search the room list by district. Toggle **Roofs** for the ground-floor overview or open an editing tool to work inside. PNG exports follow the roof setting. Foundry scenes use playable interiors. Livestock and planted rows are illustrations attached to the plot.
 
+### Settlement profiles
+
+New towns automatically generate a settlement profile. Local trades, prosperity and security influence which buildings appear. To add a profile to an existing town, open **Info → History → Add settlement profile to this map**. Adding or editing a profile preserves the layout and households.
+
+### History and rumours
+
+Under **Info → History**, open **History & rumours** to set age, depth, turbulence, magic, politics, report counts and tone. A shared region name gives neighbouring towns the same recent incident with consequences specific to their trade. These settings carry into the next town generated from the editor. Custom event counts exclude the present day, connected sites and the optional shared regional event.
+
+**New rumours** draws fresh reports from the saved facts. **New timeline** replans the past and rebuilds dependent facts. **Refresh history** reconciles older saves and map or profile edits with the current generation settings. Review the preview before applying. Refreshing may change residents and factions. Undo restores the previous draft.
+
+Open **GM notebook** for historical sites, current affairs, public reports, secrets, storylines and NPC knowledge. Inspect a linked room to see its historical traces. **Adventure seeds** include proposed destinations. **Plan** starts a connection from the source building. The GM places clues and treasure. Direct Foundry compilation includes the notebook and site details in the private journal.
+
+Run `node scripts/audit-towns.mjs 100` or `node scripts/audit-towns.mjs 1000` to check generated references, dates, causes, final conditions, repeated reports and diversity. The diversity score counts distinct sets of projects regardless of order or wording.
+
+Under **Info → Businesses**, select **Create PF2e market** to add inventory and cash to eligible shops. See the [market guide](docs/pf2e-market.md) for prices and restocking.
+
+The population estimate includes unnamed residents. Save an edit to keep it through rerolls, or clear the field and save to use the generated value again. Map JSON preserves the profile and persistent location, building and room IDs. Direct Foundry scene creation includes the profile in the GM journal. The scene ZIP omits the journal.
+
+### Residents
+
+Open **Info → Residents** to explore the settlement’s relationship map. Drag to pan, scroll or pinch to zoom, and use **Fit** to see the whole network. With the map focused, use the arrow keys to pan, **+** and **−** to zoom, and **0** to fit. Use the menu button to hide the directory and give the map more space.
+
+Group people by household, faction, room or workplace. Select a group heading to zoom in. The directory sorts by name, number of ties, age or occupation. Search by name, role, faction or room and press **Enter** to locate the first match.
+
+Gold arrows point from parent to child or older to younger generation. Siblings and cousins have two-way arrows. Pink links join partners, and dashed blue arrows point to faction leaders. Use the legend buttons to hide individual link types.
+
+Select a portrait and choose **Isolate ties** to center the map on that person’s direct relationships. Select another portrait to follow the connection. **All residents** clears the search and restores the full network with the current link filters. The side panel also lists household members and people at the same location. Open the numbered room to find someone on the floor plan, or expand **Personal details & GM notes** for roleplaying cues and secrets.
+
+Select a resident and choose **Family tree** to see their household by generation. Labels describe each person’s relationship to the household head. **Show town** restores the wider network. Existing saves keep their recorded residents until you refresh history. Refreshing can change relatives, jobs and factions.
+
+### Buildings and employment
+
+New settlement profiles with at least 12 plots prioritize the Smithy, Watch House and housing when space permits. Private shops can take their owner's surname. The register in a building's room inspector links to its operator, employees, tenants and regular customers. Civic buildings have a supervisor. Select a person to see their workplace and any recorded home, or open **Info → Residents → Group by → Workplace** to browse staff.
+
+Green arrows point from employers to employees. Purple arrows point from landlords to tenants. Assignments use the saved household roster and available buildings. A shop can run with just its owner, and some households have no mapped home. Regenerating households can change assignments.
+
 ## Try it locally
 
 Requires Node.js 22 or later. No npm dependencies or build step are required.
@@ -98,7 +134,7 @@ See [workshops and underground chambers](docs/Workshop-Features.png) and [halls,
 - Connected rectangular, octagonal, rounded and asymmetric cavern rooms; A* corridors; public spanning routes; loops, secret doors, locked connections and shortcuts.
 - Multiple vertical routes, three distinct public clue sources, rival faction motivations, functional room templates and clearance-aware furnishings.
 - 54 original transparent PNG assets in 18 families; procedural individual masonry, rock contours, flagstones, water lines and hatching.
-- Map, topology, history, faction and asset views; editable room keys; room locks; content/art regeneration; 30-step undo/redo.
+- Map, history, resident, faction and asset views with editable room keys, room locks, content and art regeneration and 30-step undo/redo.
 - Connected waterworks preview and deterministic exploration event proposals for the GM.
 - Player/GM PNGs, editable JSON, printable room keys and native Foundry document generation.
 

@@ -1,3 +1,5 @@
+import {profileRows} from '../world/profile.js';
+import {marketJournal} from '../ui/businesses.js';
 import {peopleAt,factionNotes} from '../ui/society.js';
 import {darknessFor,lightsFor,lightSummary,keyLighting,presets} from '../core/lighting.js';
 import {wallSegments} from '../core/geometry.js';
@@ -7,6 +9,7 @@ import {levelDimensions,renderMap,canvasBlob} from '../illustration/renderer.js'
 
 export const MODULE_ID='dungeon-architect';
 
+import {townRecords,traces} from '../ui/town-records.js';
 export function roomJournalHTML(dungeon,room,references={},lights) {
   const exits=dungeon.connections.filter(c=>c.a===room.id||c.b===room.id).map(c=>{
     const target=dungeon.rooms.find(r=>r.id===(c.a===room.id?c.b:c.a));
@@ -15,7 +18,7 @@ export function roomJournalHTML(dungeon,room,references={},lights) {
   }).join('');
   const faction=dungeon.factions.find(f=>f.id===room.factionId);
   const clues=dungeon.clues.filter(c=>c.roomId===room.id).map(c=>`<p><strong>${h(c.medium)}:</strong> ${h(c.text)}</p>`).join('');
-  return `<h1>${room.number}. ${h(room.name)}</h1><p><em>${h(room.purpose)} · ${h(room.zone)} · Floor ${room.level+1}</em></p><blockquote>${h(room.description)}</blockquote><h2>Lighting</h2><p>${h(lightSummary(dungeon,room,lights))}</p><h2>Interact</h2>${[room.feature,...(room.extraFeatures??[])].map(f=>`<p><strong>${h(f.name)}:</strong> ${h(f.action)}. ${h(f.effect)}</p>`).join('')}<h2>Discover</h2><p>${h(room.discovery)}</p>${clues}${faction?`<h2>Inhabitants</h2><p><strong>${h(faction.name)}</strong>, led by ${h(faction.leader)}. ${h(faction.goal)} ${h(faction.bargain)}</p>`:''}${peopleAt(dungeon,room,true)}${faction?.seat===room.id?factionNotes(faction):''}<h2>Routes</h2><ul>${exits}</ul>${dungeon.environment.affectedRoomIds.includes(room.id)?`<p><strong>Waterworks:</strong> ${h(dungeon.environment.state)} water. Controlled from room ${dungeon.rooms.find(r=>r.id===dungeon.environment.controlRoomId)?.number}.</p>`:''}`;
+  return `<h1>${room.number}. ${h(room.name)}</h1><p><em>${h(room.purpose)} · ${h(room.zone)} · Floor ${room.level+1}</em></p><blockquote>${h(room.description)}</blockquote><h2>Lighting</h2><p>${h(lightSummary(dungeon,room,lights))}</p><h2>Interact</h2>${[room.feature,...(room.extraFeatures??[])].map(f=>`<p><strong>${h(f.name)}:</strong> ${h(f.action)}. ${h(f.effect)}</p>`).join('')}<h2>Discover</h2><p>${h(room.discovery)}</p>${clues}${faction?`<h2>Inhabitants</h2><p><strong>${h(faction.name)}</strong>, led by ${h(faction.leader)}. ${h(faction.goal)} ${h(faction.bargain)}</p>`:''}${peopleAt(dungeon,room,true)}${marketJournal(dungeon,room)}${traces(dungeon,room)}${faction?.seat===room.id?factionNotes(faction):''}<h2>Routes</h2><ul>${exits}</ul>${dungeon.environment.affectedRoomIds.includes(room.id)?`<p><strong>Waterworks:</strong> ${h(dungeon.environment.state)} water. Controlled from room ${dungeon.rooms.find(r=>r.id===dungeon.environment.controlRoomId)?.number}.</p>`:''}`;
 }
 
 export function roomOutline(room,cell=50) {
@@ -48,8 +51,8 @@ export function compileLevelData(dungeon,index,backgroundPath,{cell=50,levelId='
         ...(flicker?{animation:{type:'torch',speed:2,intensity:2}}:{})}};
   });
   // Regions intentionally contain no GM text or hidden encounter data.
-  const regions=dungeon.rooms.filter(r=>r.level===index).map(r=>({name:`Area ${r.number}`,color:'#887c62',visibility:0,shapes:[{type:'polygon',points:roomOutline(r,cell),hole:false}],flags:{[MODULE_ID]:{roomId:r.id}}}));
-  const scene={name:`${dungeon.name} — ${level.name}`,width,height,padding:0,grid:{type:1,size:cell,distance:5,units:'ft',alpha:0},tokenVision:true,fog:{mode:1},environment:{darknessLevel:darknessFor(level),globalLight:{enabled:false}},navigation:false,ownership:{default:2},levels:[{_id:levelId,name:level.name,elevation:{bottom:0,top:20},background:{src:backgroundPath}}],initialLevel:levelId,initial:{x:width/2,y:height/2,scale:.5},flags:{[MODULE_ID]:{generatorVersion:dungeon.generatorVersion,levelIndex:index}}};
+  const regions=dungeon.rooms.filter(r=>r.level===index).map(r=>({name:`Area ${r.number}`,color:'#887c62',visibility:0,shapes:[{type:'polygon',points:roomOutline(r,cell),hole:false}],flags:{[MODULE_ID]:{roomId:r.id,entityId:r.entityId,buildingId:r.buildingId}}}));
+  const scene={name:`${dungeon.name} — ${level.name}`,width,height,padding:0,grid:{type:1,size:cell,distance:5,units:'ft',alpha:0},tokenVision:true,fog:{mode:1},environment:{darknessLevel:darknessFor(level),globalLight:{enabled:false}},navigation:false,ownership:{default:2},levels:[{_id:levelId,name:level.name,elevation:{bottom:0,top:20},background:{src:backgroundPath}}],initialLevel:levelId,initial:{x:width/2,y:height/2,scale:.5},flags:{[MODULE_ID]:{locationId:dungeon.world?.locationId,generatorVersion:dungeon.generatorVersion,levelIndex:index}}};
   return {scene,walls,lights,regions};
 }
 
@@ -67,8 +70,10 @@ export async function createFoundryDungeon(model,services=foundryServices()) {
   const created=[],uploads=[],scenes=[],runId=services.randomID();
   try{
     const lighting=dungeon.levels.map(l=>keyLighting(dungeon,l.index));
-    const pages=dungeon.rooms.slice().sort((a,b)=>a.number-b.number).map(r=>({name:`${String(r.number).padStart(2,'0')}. ${r.name}`,type:'text',text:{format:1,content:roomJournalHTML(dungeon,r,{},lighting[r.level])},flags:{[MODULE_ID]:{roomId:r.id}}}));
-    pages.unshift({name:'00. Dungeon overview',type:'text',text:{format:1,content:`<h1>${h(dungeon.name)}</h1><p>Seed ${h(dungeon.seed)}. ${dungeon.rooms.length} rooms on ${dungeon.levels.length} floors.</p><h2>History</h2>${dungeon.history.filter(e=>!e.section||["timeline","rumours"].includes(e.section)).map(e=>`<p><strong>${h(e.era)}:</strong> ${e.speaker?h(e.speaker)+" - ":""}${h(e.event)}</p>${e.answer?`<p><em>GM truth</em> ${h(e.answer)} ${h(e.evidence??"")}</p>`:""}`).join('')}<h2>Surface entrances</h2>${dungeon.entrances.map(e=>`<p>${h(e.name)}: room ${dungeon.rooms.find(r=>r.id===e.roomId)?.number}.</p>`).join('')}<p>Stairs use linked room keys. The GM moves tokens between the separate floor scenes.</p>`}});
+    const pages=dungeon.rooms.slice().sort((a,b)=>a.number-b.number).map(r=>({name:`${String(r.number).padStart(2,'0')}. ${r.name}`,type:'text',text:{format:1,content:roomJournalHTML(dungeon,r,{},lighting[r.level])},flags:{[MODULE_ID]:{roomId:r.id,entityId:r.entityId,buildingId:r.buildingId}}}));
+    const profile=dungeon.world?.profile?'<h2>Settlement profile</h2>'+Object.entries(profileRows(dungeon)).map(([label,value])=>
+      `<p><strong>${h(label)}</strong> ${h(String(value))}</p>`).join(''):'';
+    pages.unshift({name:'00. Dungeon overview',type:'text',text:{format:1,content:`<h1>${h(dungeon.name)}</h1><p>Seed ${h(dungeon.seed)}. ${dungeon.rooms.length} rooms on ${dungeon.levels.length} floors.</p>${profile}${townRecords(dungeon,true)}<h2>History</h2>${dungeon.history.filter(e=>!e.section||["timeline","rumours"].includes(e.section)).map(e=>`<p><strong>${h(e.era)}:</strong> ${e.speaker?h(e.speaker)+" - ":""}${h(e.event)}</p>${e.answer?`<p><em>GM truth</em> ${h(e.answer)} ${h(e.evidence??"")}</p>`:""}`).join('')}<h2>Surface entrances</h2>${dungeon.entrances.map(e=>`<p>${h(e.name)}: room ${dungeon.rooms.find(r=>r.id===e.roomId)?.number}.</p>`).join('')}<p>Stairs use linked room keys. The GM moves tokens between the separate floor scenes.</p>`}});
     const journal=await services.JournalEntry.create({name:dungeon.name,ownership:{default:0},pages,flags:{[MODULE_ID]:{model:dungeon}}});created.push(journal);
     const pageByRoom=new Map([...journal.pages].map(p=>[p.getFlag(MODULE_ID,'roomId'),p]));
     const references=Object.fromEntries([...pageByRoom].filter(([id])=>id).map(([id,page])=>[id,page.uuid]));

@@ -8,6 +8,7 @@ export function drawCentre(c,kind,radius,p,mono,rand,entries=[],tint=p.floor){
   c.scale(k,k);
   const ink=p.ink,tau=Math.PI*2;
   const stone=mono?p.faint:'#968b78',light=mono?p.floor:'#e5d4ae',wood=mono?p.faint:'#99603a';
+  const brass=mono?p.floor:'#daaa55',blue=mono?p.faint:'#304855',red=mono?p.faint:'#a54834';
   function shape(path,fill,width=.045,color=ink){
     if(fill){c.fillStyle=fill;c.fill(path)}
     if(width){c.lineWidth=width;c.strokeStyle=color;c.stroke(path)}
@@ -131,6 +132,79 @@ export function drawCentre(c,kind,radius,p,mono,rand,entries=[],tint=p.floor){
       path(cord,null,.14);path(cord,null,.075,gold);
       for(let i=0;i<4;i++)plank(-.12,-.67+i*.09,.24,.087,gold);
     }
+  }else if(kind==='fountain'){
+    const water=mono?p.floor:'#78aaab',foam=mono?p.ink:'#e8f4d9';
+    // Four lobes in a single continuous dressed-stone lip.
+    function basin(r,fill,weight){
+      const a=new Path2D();
+      for(let j=0;j<120;j++){
+        const t=j*tau/120,b=r+.24*Math.cos(t*4);
+        a.lineTo(Math.cos(t)*b,Math.sin(t)*b);
+      }
+      a.closePath();shape(a,fill,weight);
+    }
+    c.save();c.translate(.14,.2);c.globalAlpha=.26;basin(2.55,ink,0);c.restore();
+    basin(2.51,stone,.09);basin(2.38,light,.045);
+    around(32,0,i=>{
+      const b=.24*Math.cos(i*tau/8);
+      path('M0 '+(-2.4-b)+'v.4',null,.034);
+    });
+    basin(2.02,blue,.065);basin(1.92,water,0);
+    around(15,0,()=>dot(.3+rand()*.41,-.8-rand()*.54,.069,brass,.024));
+    dot(0,0,.94,stone,.07);dot(0,0,.78,light);dot(0,0,.63,water);
+    around(4,0,()=>{
+      dot(0,-1.62,.4,null,.033,foam);dot(0,-1.62,.22,null,.046,foam);
+      path('M-.19 -.63L-.13 -1.02L.13 -1.02L.19 -.63Z',brass);
+      path('M0 -.9Q-.09 -1.21 0 -1.63',null,.16,mono?p.faint:'#a8d9cc');
+      path('M-.025 -.9Q-.12 -1.21 -.02 -1.63M.28 -1.27L.33 -1.2',null,.046,foam);
+      dot(-.31,-1.35,.054,foam,0);
+    });
+    dot(0,0,.36,brass);dot(0,0,.19,light);
+  }else if(kind==='dial'){
+    dot(.13,.2,2.68,stone,0);dot(0,0,2.63,stone,.092);dot(0,0,2.5,light);
+    around(24,2.33,i=>{
+      path('M0 -.26V.21',null,.04);
+      if(i%2===0)dot(.29,.035,.075,brass,.025);
+    });
+    dot(0,0,2.12,brass,.07);dot(0,0,1.98,blue);
+    around(48,1.94,i=>path(i%4?'M0 0V.085':'M0 0V.21',null,.035,mono?ink:light));
+    for(const r of [.83,1.31,1.63])dot(0,0,r,null,.027,mono?ink:brass);
+    around(8,0,i=>{
+      const l=i%2?1.02:1.56;
+      path('M-.28 -.29L0 -'+l+'L.28 -.29Z',brass,.04);
+      path('M0 -.3L0 -'+l+'L.28 -.29Z',light,.026);
+    });
+    around(4,1.63,i=>{
+      dot(0,0,.19,brass);dot(0,0,.135,[red,light,ink,stone][i],.02);
+    },.51);
+    dot(0,0,.44,ink);dot(0,0,.36,brass);dot(-.06,-.06,.21,light,.025);
+    around(4,2.88,()=>path('M-.18 .18L0 -.22L.18 .18Z',brass));
+  }else if(kind==='theatre'){
+    c.rotate(lead-Math.PI/2);
+    // The open aisle faces the widest approach to the green.
+    for(let row=0;row<3;row++){
+      const r=1.45+row*.49;
+      for(let j=0;j<16;j++){
+        if(j===3||j===12)continue;
+        const t=-3.56+j*.248,a=new Path2D();
+        a.arc(0,0,r+.48,t,t+.234);a.arc(0,0,r,t+.234,t,true);a.closePath();
+        shape(a,stone,.047);c.save();c.translate(0,-.09);shape(a,light,.048);c.restore();
+      }
+    }
+    path('M-1.61 .42H1.61V1.96H-1.61Z',wood,.09);
+    for(let i=0;i<6;i++)path('M-1.56 '+(.53+i*.24)+'h3.12',null,.035);
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      path('M1.6 1.94L.03 1.94Q.26 1.23 1.43 1.48L1.13 .46H1.68Z',red,.06);
+      path('M1.45 .5L1.54 1.38M1.4 1.57L.61 1.83',null,.045,brass);
+      dot(1.55,1.87,.16,brass);
+      c.translate(1.13,.14);c.rotate(.25*side);
+      path('M-.28 -.23Q0 -.36 .28 -.23Q.26 .31 0 .34Q-.26 .31 -.28 -.23Z',side===1?light:brass,.042);
+      for(const x of [-.12,.12])dot(x,-.05,.049,ink,0);
+      path(side===1?'M-.1 .1Q0 .26 .1 .1':'M-.1 .17Q0 .01 .1 .17',null,.045);
+      c.restore();
+    }
+    around(2,3.19,()=>item('barrel',0,0,.65,.65,.12),Math.PI/2);
   }else if(kind==='well'){
     for(const r of [2.48,2.98]){
       around(Math.round(r*9),r,()=>{

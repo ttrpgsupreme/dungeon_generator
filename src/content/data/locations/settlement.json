@@ -638,6 +638,45 @@
         "description": "Homes face a great spreading tree. Each household ties a strip of its wedding cloth to a low branch.",
         "outdoors": true
       }
+    },
+    {
+      "slot": 43,
+      "name": "Coin Fountain",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Cloister",
+      "plot": {
+        "owner": "Spring keeper",
+        "description": "Four carved spouts feed a scalloped pool. Newcomers throw in a copper to buy a safe night under a local roof.",
+        "outdoors": true
+      }
+    },
+    {
+      "slot": 44,
+      "name": "Star Dial",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Cloister",
+      "plot": {
+        "owner": "Calendar keeper",
+        "description": "Farmers set their planting dates by a brass chart of the heavens. Its inner ring shows a moon that nobody living has seen.",
+        "outdoors": true
+      }
+    },
+    {
+      "slot": 45,
+      "name": "Sunken Theatre",
+      "zone": "worship",
+      "assets": [],
+      "base": "Cloister",
+      "recipe": "Cloister",
+      "plot": {
+        "owner": "Mask maker",
+        "description": "Curved rows of worn stone seats descend to a timber stage. Painted masks hang from the ends of its red awning.",
+        "outdoors": true
+      }
     }
   ]
 }

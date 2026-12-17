@@ -59,7 +59,17 @@ export function villageSites(d,floor,walls){
   for(const wall of walls)if(wall.perimeter||wall.ward){
     const [x,y]=wall.a,[u,v]=wall.b,n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)*2));
     const pad=wall.door?(wall.ward?2.2:3.85):1.1;
-    for(let i=0;i<=n;i++)box(x+(u-x)*i/n,y+(v-y)*i/n,pad,pad);
+    const deck=wall.perimeter&&!wall.door&&level.enclosure==='palisade';
+    const length=Math.hypot(u-x,v-y)||1;
+    for(let i=0;i<=n;i++){
+      const cx=x+(u-x)*i/n,cy=y+(v-y)*i/n;
+      box(cx,cy,pad,pad);
+      if(deck){
+        const stair=length>=10&&Math.abs(i/n-.5)*length<=2.25;
+        const offset=stair?1.75:1.15;
+        box(cx-(v-y)*offset/length,cy+(u-x)*offset/length,offset+.1,offset+.1);
+      }
+    }
   }
   if(level.riverBank||level.rift?.river){
     const river=riverCourse(d,level);

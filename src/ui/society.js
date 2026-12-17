@@ -1,7 +1,9 @@
 import {escapeHTML as h} from '../core/random.js';
 import {storyKey} from '../core/chronicle.js';
+import {residentIndex} from '../world/residents.js';
+import {workingDossier} from '../world/properties.js';
 
-function person(m,link=()=>'',expanded=false){
+export function person(m,link=()=>'',expanded=false){
   const p=m.dossier;
   if(!p)return `<p><strong>${h(m.name)}</strong> · ${h(m.role)}</p>`;
   const title=`<strong>${h(m.name)}</strong> · ${h(p.age)}<br><small>${h(p.lineage)} · ${h(m.role==='Dependent'?'Child':m.role)}${m.relation&&m.role!=='Dependent'?' · '+h(m.relation):''}</small>`;
@@ -14,6 +16,20 @@ function person(m,link=()=>'',expanded=false){
   return expanded?`<h4>${title}</h4>${body}`:`<details class="df-person"><summary>${title}</summary>${body}</details>`;
 }
 
+function propertyRoster(q,expanded){
+  if(!q)return '';
+  const row=(p,label)=>{
+    const name=expanded?h(p.m.name):`<button data-contact="${p.id}">${h(p.m.name)} ↗</button>`;
+    return `<li><strong>${h(label)}</strong> · ${name}</li>`;
+  };
+  return `<section class="da-key-section df-property"><h3>${h(q.room.purpose)} · Register</h3><ul>
+    ${row(q.principal,(q.public?'In charge':'Owner')+' · '+q.principal.m.role)}
+    ${q.staff.map(p=>row(p,p.job)).join('')}
+    ${q.tenants.map(p=>row(p,'Tenant')).join('')}
+    ${q.customers.map(p=>row(p,'Regular customer')).join('')}
+  </ul></section>`;
+}
+
 export function peopleAt(d,r,expanded=false){
   const family=d.households?.find(f=>f.sites.includes(r.id));
   const faction=d.factions.find(f=>f.id===r.factionId);
@@ -23,9 +39,11 @@ export function peopleAt(d,r,expanded=false){
     const room=d.rooms.find(q=>q.id===id);
     return !expanded&&room&&id!==r.id?`<button data-room="${h(id)}">#${room.number}</button>`:'';
   };
-  return `<section class="da-key-section df-occupants"><h3>${family?h(family.surname)+' household · '+family.members.length+' members':'Local contacts'}</h3>
+  const people=family?residentIndex(d):[];
+  const property=people.find(p=>p.property?.room===r)?.property;
+  return propertyRoster(property,expanded)+`<section class="da-key-section df-occupants"><h3>${family?h(family.surname)+' household · '+family.members.length+' members':'Local contacts'}</h3>
     ${family?`<p>${h(r.district??d.name)} · ${h(family.lineage)}</p><p>${h(family.pressure)}</p>`:''}
-    ${occupants.map(m=>person(m,link,expanded)).join('')}</section>`;
+    ${occupants.map(m=>person(workingDossier(people.find(p=>p.m===m)??{m}),link,expanded)).join('')}</section>`;
 }
 
 export function factionNotes(f){
@@ -42,7 +60,11 @@ export function factionPanel(d){
   const link=id=>{const r=rooms.get(id);return r?`<button data-room="${h(id)}">#${r.number} · ${h(r.name)}</button>`:'';};
   const families=d.households??[];
   const count=families.reduce((n,f)=>n+f.members.length,0);
-  const roster=members=>members.map(m=>`<li>${link(m.room)}${person(m,link)}</li>`).join('');
+  const workers=residentIndex(d).filter(p=>p.job);
+  const roster=members=>members.map(m=>{
+    const worker=workers.find(p=>p.m.name===m.name&&p.m.room===m.room);
+    return `<li>${link(m.room)}${person(worker?workingDossier(worker):m,link)}</li>`;
+  }).join('');
   return `<div class="da-panel-heading"><div class="da-eyebrow">People &amp; politics</div><h2>Factions &amp; territory</h2>
     <p>${d.factions.length} factions${count?' · '+families.length+' households · '+count+' named residents':''}</p>
     ${d.storyKey!==storyKey(d)?'<p>Refresh history to update local ties and territory.</p><button data-action="refresh-story">Refresh history &amp; factions</button>':''}</div>

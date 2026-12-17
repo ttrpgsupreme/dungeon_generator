@@ -2,13 +2,25 @@ import {siteFor} from './catalog.js';
 export const livestock={auto:'Local livestock',cattle:'Cattle',sheep:'Sheep',goats:'Goats',horses:'Horses',pigs:'Pigs','giant beetles':'Giant beetles'};
 const {rooms,town}=siteFor('settlement');
 export const {landscapes,trades,peoples,sizes,specialties,hallmarks}=town;
+export const ancestry={dwarves:'Dwarven',elves:'Elven',halflings:'Halfling',goblins:'Goblin',humans:'Human'};
+export const householdSizes={auto:'Varied',small:'Small',large:'Extended'};
 export const plots=Object.fromEntries(rooms.map(({name,base,plot})=>[name,[base,plot.owner,plot.description]]));
 export const outdoors=new Set(rooms.filter(r=>r.plot.outdoors).map(r=>r.name));
 export function scaleOf(n){return n<12?'Hamlet':n<24?'Village':n<44?'Town':'Small city';}
 export const barriers=n=>n<12?'open':n<32?'palisade':'curtain';
 
-export const centres={auto:'Local landmark (random)',market:'Market Green',well:'Great Well',shaft:'Old Mineshaft',stones:'Standing Stones',tree:'Elder Tree'};
+export const centres={auto:'Local landmark (random)',market:'Market Green',well:'Great Well',shaft:'Old Mineshaft',stones:'Standing Stones',tree:'Elder Tree',
+  fountain:'Coin Fountain',dial:'Star Dial',theatre:'Sunken Theatre'};
 export const landmarks={
+  'Coin Fountain':{kind:'fountain',theme:'sewer',access:'well',action:'Plug the four spouts',
+    clue:'All the coins have slipped into a narrow channel on the north side. Wet boot prints lead out of the pool.',
+    effect:'Water drains into a deep collecting shaft. Iron hoops descend to a brick landing where the night crew sort the coins.'},
+  'Star Dial':{kind:'dial',theme:'tower',access:'portal',action:'Turn the black moon to the rising sun',
+    clue:'One brass orbit has worn a groove through the stone. It turns freely in the hour before dawn.',
+    effect:'The stars align into a winding stair of cold blue light. At its far end someone is hurriedly shutting the observatory shutters.'},
+  'Sunken Theatre':{kind:'theatre',theme:'catacomb',access:'portal',action:'Wear a mask and call for an encore',
+    clue:'A line of salt divides the front row from the stage. Applause comes from beneath the boards during every rehearsal.',
+    effect:'The stage opens on a second audience seated in a burial hall. A figure in the first row holds out a torn ticket.'},
   'Great Well':{kind:'well',theme:'caves',access:'well',action:'Turn the west drum',
     clue:'The west rope is dry and smells of lamp oil. Its length is marked in door heights.',
     effect:'The bucket catches on a ledge. A draft coming through a cut doorway makes the rope sway.'},
@@ -24,7 +36,10 @@ export const landmarks={
 };
 export function chooseCentre(s,random){
   if(s.townCenter&&s.townCenter!=='auto'&&Object.hasOwn(centres,s.townCenter))return centres[s.townCenter];
-  const pool=['market','well','stones','shaft'];
+  const pool=['market','well','stones','shaft','fountain','dial','theatre'];
+  if(s.trade==='market')pool.push('theatre');
+  if(s.trade==='pilgrim')pool.push('fountain');
+  if(s.landscape==='mountains')pool.push('dial');
   if(s.landscape!=='caves')pool.push('tree');
   if(s.landscape==='forest')pool.push('tree','tree');
   if(s.landscape==='mountains'||s.trade==='mining')pool.push('shaft','shaft');

@@ -1,4 +1,5 @@
 import {rng} from './random.js';
+import {ancestry} from '../content/settlement.js';
 
 const kin={
   Partner:'Partner',Sibling:'Sibling',Child:'Parent','Adult child':'Parent',Parent:'Child',
@@ -43,38 +44,57 @@ function profile(d,m,lineage,age,origin,affiliation){
       rand.pick(['At dawn','After the midday meal','Just before sunset'])+', takes a break from duties at '+room.name+' to visit '+place+'.'};
 }
 
+const creatures={'Pack elder':'Wolf','Troll elder':'Troll','Ghoul soloist':'Ghoul','Kobold mechanic':'Kobold','Undead steward':'Undead'};
+function contactLineage(d,m){
+  if(Object.hasOwn(creatures,m.role))return creatures[m.role];
+  const room=d.rooms.find(r=>r.id===m.room);
+  const local=d.levels[room.level].location;
+  const town=local?.theme==='settlement'?local:d.settings.theme==='settlement'?d.settings:null;
+  if(!town)return local?.culture??d.settings.culture;
+  // Staff in full town buildings have no household to supply their ancestry.
+  // Use a separate stream so changing population doesn't reroll ages or traits.
+  if(Object.hasOwn(ancestry,town.people))return ancestry[town.people];
+  return rng(town.seed+'/contact-lineage/'+m.room+'/'+m.name).pick(Object.values(ancestry));
+}
+
 export function rollDossiers(d,families,factions){
   const affiliations=new Map(factions.flatMap(f=>f.members.map(m=>[m,f.name])));
   for(const f of families){
     const [head]=f.members;
-    const age=rng(d.seed+'/ages/'+head.room+'/'+head.name).int(42,50);
     const partner=f.members.find(m=>m.relation==='Partner');
     const children=f.members.filter(m=>['Child','Adult child'].includes(m.relation));
+    const grown=children.some(m=>m.relation==='Adult child')||f.members.some(m=>m.relation==='Niece or nephew');
+    const age=rng(d.seed+'/ages/'+head.room+'/'+head.name).int(grown?42:children.length?30:23,50);
     const years={'Household head':[age,age],Partner:[age-3,age+5],Sibling:[age-5,age+6],Parent:[age+24,age+27],
-      Child:[5,16],'Adult child':[18,age-22],Grandparent:[age+45,age+49],'Niece or nephew':[18,age-23],'Aunt or uncle':[age+14,age+26],Cousin:[23,57]};
+      Child:[2,Math.min(16,age-21)],'Adult child':[18,age-22],Grandparent:[age+45,age+49],'Niece or nephew':[18,Math.max(18,age-23)],'Aunt or uncle':[age+14,age+26],Cousin:[23,57]};
     for(const m of f.members){
       m.relatives=[];
       const n=rng(d.seed+'/age/'+m.room+'/'+m.name).int(...years[m.relation]);
       m.dossier=profile(d,m,f.lineage,n,f.origin,affiliations.get(m)??'Unaffiliated');
       if(m!==head)connect(head,m,m.relation);
     }
-    const parent=f.members.find(m=>m.relation==='Parent');
-    const sibling=f.members.find(m=>m.relation==='Sibling');
-    connect(parent,sibling,'Child');
+    const parents=f.members.filter(m=>m.relation==='Parent');
+    const [parent,otherParent]=parents;
+    const siblings=f.members.filter(m=>m.relation==='Sibling');
+    connect(parent,otherParent,'Partner');
+    for(const relative of siblings){
+      for(const adult of parents)connect(adult,relative,'Child');
+      for(const other of siblings)connect(relative,other,'Sibling');
+    }
     connect(parent,f.members.find(m=>m.relation==='Grandparent'),'Parent');
-    connect(sibling,f.members.find(m=>m.relation==='Niece or nephew'),'Child');
+    connect(siblings[0],f.members.find(m=>m.relation==='Niece or nephew'),'Child');
     connect(parent,f.members.find(m=>m.relation==='Aunt or uncle'),'Sibling');
     for(const child of children){
       connect(partner,child,child.relation);
       for(const other of children)connect(child,other,'Sibling');
-      connect(parent,child,'Grandchild');
-      connect(sibling,child,'Niece or nephew');
+      for(const adult of parents)connect(adult,child,'Grandchild');
+      for(const sibling of siblings)connect(sibling,child,'Niece or nephew');
     }
   }
   for(const f of factions)for(const m of f.members){
     if(m.dossier)continue;
     const rand=rng(d.seed+'/contact/'+m.room+'/'+m.name);
-    const lineage=({ 'Pack elder':'Wolf','Troll elder':'Troll','Ghoul soloist':'Ghoul','Kobold mechanic':'Kobold','Undead steward':'Undead' })[m.role]??(d.settings.people==='humans'?'Human':d.settings.culture);
+    const lineage=contactLineage(d,m);
     m.dossier=profile(d,m,lineage,rand.int(21,67),f.site,f.name);
     if(f.type==='wolf'&&['Grey Ear','Thistle'].includes(m.name)){
       Object.assign(m.dossier,{lineage:'Wolf',age:rand.int(3,10),appearance:'Silver muzzle and a ragged ear.',manner:'Lowers its head and watches for a response.',skill:'Tracks familiar scents across water.',desire:'Wants the children back at the den.',secret:'Knows a safe trail around the snares.',routine:'Patrols the edge of the den at twilight.',item:'a strip of a child’s scarf'});

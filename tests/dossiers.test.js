@@ -39,3 +39,67 @@ test('dossiers cover non-town contacts and households without factions',()=>{
     for(const m of residents)assert.ok(m.dossier.secret&&m.dossier.routine);
   }
 });
+
+test('families span generations without merging unrelated households or leaving a second parent unlinked',()=>{
+  const d=generateDungeon({theme:'settlement',seed:'family-structure',rooms:42,levels:1});
+  const families=d.households;
+  assert.equal(families.length,d.rooms.filter(r=>r.resident&&!r.above).length);
+  assert.equal(new Set(families.map(f=>f.surname)).size,families.length);
+  const partnered=families.filter(f=>f.members.some(m=>m.relation==='Partner'));
+  assert.ok(partnered.length>families.length*.55&&partnered.length<families.length);
+  assert.ok(partnered.filter(f=>f.members.some(m=>m.relation==='Child')).length>families.length*.4);
+  for(const f of families){
+    const [head]=f.members,partner=f.members.find(m=>m.relation==='Partner');
+    for(const m of f.members){
+      const mates=m.relatives.filter(t=>t.relation==='Partner');
+      assert.ok(mates.length<=1);
+      for(const t of mates){
+        const mate=f.members.find(q=>q.name===t.name);
+        assert.ok(mate.dossier.age>=18&&m.dossier.age>=18);
+        assert.ok(mate.relatives.some(q=>q.name===m.name&&q.relation==='Partner'));
+      }
+      if(m.relation==='Child'){
+        const parents=m.relatives.filter(t=>t.relation==='Parent').map(t=>t.name);
+        assert.deepEqual(parents,[head.name,...(partner?[partner.name]:[])]);
+      }
+    }
+  }
+});
+
+import {residentIndex} from '../src/world/residents.js';
+import {profileRows} from '../src/world/profile.js';
+import {chroniclePanel} from '../src/ui/chronicle.js';
+
+test('Town life applies to embedded staff and the whole Info directory, independently of founders',()=>{
+  for(const [people,lineage] of Object.entries({elves:'Elven',goblins:'Goblin',humans:'Human',halflings:'Halfling',dwarves:'Dwarven'})){
+    const d=generateDungeon({theme:'settlement',rooms:16,levels:2,seed:'Hearth',townSites:['inn','monastery'],
+      culture:'Unknown',people,trade:'mining',landscape:'mountains',townCenter:'dial',familySize:'large',livestock:'sheep'});
+    const roster=residentIndex(d);
+    assert.ok(roster.some(p=>p.room.siteTheme==='inn'&&!p.family));
+    assert.ok(roster.some(p=>p.room.siteTheme==='monastery'&&!p.family));
+    assert.ok(roster.every(p=>p.m.dossier.lineage===lineage));
+    assert.ok(d.households.every(f=>f.lineage===lineage&&f.members.length>=5));
+    const rows=profileRows(d);
+    assert.equal(rows['Recorded ancestry'],lineage+' × '+roster.length);
+    assert.equal(rows['Named residents'],roster.length);
+    assert.equal(rows['Village centre'],'Star Dial');
+    assert.equal(rows.Livestock,'sheep');
+    assert.equal(rows.Environment,'Mountains');
+    assert.equal(rows['Household size'],'Extended');
+    assert.ok(chroniclePanel(d,'profile').includes(rows['Recorded ancestry']));
+    const saved=importDungeon(JSON.stringify(d));
+    for(const f of saved.factions.filter(f=>f.type==='inn'))for(const m of f.members)m.dossier.lineage='Unknown';
+    writeHistory(saved);
+    assert.ok(residentIndex(saved).every(p=>p.m.dossier.lineage===lineage));
+    writeHistory(saved,true);
+    assert.deepEqual(profileRows(saved),rows);
+  }
+});
+
+test('mixed town contacts roll local ancestry instead of inheriting the founder label',()=>{
+  const d=generateDungeon({theme:'settlement',seed:'Hearth',rooms:16,townSites:['inn','monastery'],people:'mixed',culture:'Unknown'});
+  const contacts=residentIndex(d).filter(p=>!p.family);
+  assert.ok(contacts.length>1);
+  assert.ok(contacts.every(p=>p.m.dossier.lineage!=='Unknown'));
+  assert.ok(new Set(contacts.map(p=>p.m.dossier.lineage)).size>1);
+});

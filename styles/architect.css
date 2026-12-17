@@ -102,13 +102,6 @@
 .da-app .da-panel-heading{max-width:650px;margin-bottom:25px}
 .da-app .da-panel-heading h2{font-size:28px;margin:8px 0 15px}
 .da-app .da-panel-heading p,.da-app .da-extra-panel>p{font-size:12px;color:#aeb9a3;line-height:1.8}
-.da-app .da-topology{display:block;width:100%;background:#282f26;border:1px solid var(--da-border);border-radius:5px;margin:15px 0 30px}
-.da-app .da-topology line{stroke:#7c886b;stroke-width:1.5}
-.da-app .da-topology line.special{stroke:#c6aa74;stroke-dasharray:5 5;opacity:.7}
-.da-app .da-topology circle{fill:#3e4b37;stroke:#a69c78;stroke-width:1.4}
-.da-app .da-topology text{fill:#e8dfc8;font:11px Georgia;text-anchor:middle;pointer-events:none}
-.da-app .da-topology g{cursor:pointer}
-.da-app .da-topology g:hover circle{fill:#7c7456}
 .da-app .da-route-card{padding:16px 0;border-bottom:1px solid var(--da-border);font-size:12px}
 .da-app .da-route-card strong{margin-left:12px;font-weight:500}
 .da-app .da-route-card p{margin-top:9px;color:var(--da-muted);font-size:11px}
@@ -178,10 +171,7 @@
 .da-app .da-reading{background:var(--da-bg);color:var(--da-text)}
 .da-app .da-reading .da-map-heading{display:none}
 .da-app .da-reading .da-extra-panel{padding:32px max(24px,5%)}
-.da-app .da-system,.da-app .da-faction,.da-app .da-topology{background:var(--da-panel)}
-.da-app .da-topology circle{fill:#365c51;stroke:var(--da-gold)}
-.da-app .da-topology line{stroke:#829990}
-.da-app .da-topology text{font-size:13px}
+.da-app .da-system,.da-app .da-faction{background:var(--da-panel)}
 .da-app .da-pill,.da-app .da-tags span{border:1px solid #4c6259;border-radius:4px;color:#c1d2c9;font:500 10px system-ui;letter-spacing:.05em;text-transform:uppercase;padding:3px 6px}
 .da-app .da-room-index,.da-app .da-inspector{padding:16px 18px}
 .da-app .da-search{margin:0 0 16px}
@@ -266,11 +256,6 @@
 .da-app .da-footprint{width:33px;height:33px;color:#a2b9ab;opacity:.8}
 .da-app .active .da-footprint{color:var(--da-gold)}
 .da-app .da-room-list button:hover{background:#ffffff09}
-.da-app .da-trail{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--da-gold)}
-.da-app .da-trail button{color:var(--da-text);white-space:normal;font-size:12px}
-.da-app .da-topology line.on-route{stroke:#f2c177;stroke-width:3;opacity:1}
-.da-app .da-topology .on-route circle{fill:#ecc485;stroke:#fff2d4}
-.da-app .da-topology .on-route text{fill:#122522;font-weight:700}
 .da-app .da-night .da-map-heading{color:#0c201e}
 .da-app .da-night :is(.da-floor-title,.da-validation,.da-scale){color:#142321}
 .da-app .da-night .da-compass{filter:brightness(.5)}

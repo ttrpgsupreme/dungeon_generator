@@ -413,3 +413,231 @@
 .da-app .df-item-preview{will-change:transform;display:block;max-height:none}
 .da-app .df-objects [hidden]{display:none!important}
 .da-app .df-edit-group{width:100%;min-width:0;padding:7px}
+
+.da-app .df-profile dl,.da-app .df-profile-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px}
+.da-app .df-profile dl{padding:16px;border:1px solid var(--da-border);border-radius:6px}
+.da-app .df-profile dt{font-size:13px;color:var(--da-gold)}
+.da-app .df-profile dd{margin:3px 0 0;font-size:17px}
+.da-app .df-profile label{display:grid;gap:5px}
+.da-app .df-profile label:last-child{grid-column:1/-1}
+.da-app .df-profile :is(input,textarea){width:100%;height:auto;padding:8px;font:inherit}
+
+/* Residents directory and the selected person's connections */
+.da-app .df-residents{display:grid;overflow-wrap:anywhere}
+.da-app .df-directory label{display:flex;gap:12px;align-items:center}
+.da-app .df-directory select{flex:1}
+.da-app .df-residents button[data-resident]{display:flex;flex-direction:column;align-items:start;justify-content:center;text-align:left;white-space:normal;width:100%;height:auto;gap:3px;padding:9px 12px;border:1px solid transparent;border-radius:6px;font-size:14px}
+.da-app .df-residents small{color:#c8bfb1;font-size:12px}
+.da-app .df-residents button[data-resident]:is(:hover,[aria-pressed=true],:focus-visible){background:#39332a;border-color:#a68851}
+.da-app .df-resident-card .da-eyebrow{text-align:center}
+.da-app .df-root-person{text-align:center;margin:14px auto 0;background:#383128;border:1px solid #a68851;border-radius:8px;padding:14px;color:#d4c6ad;font-size:14px}
+.da-app .df-root-person h3{margin:0 0 5px;font-size:24px}
+.da-app .df-root-person button{display:block;white-space:normal;height:auto;margin:10px auto 0;color:var(--da-gold);padding:6px 10px}
+.da-app :is(.df-branches,.df-peers){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:9px}
+.da-app .df-branches{grid-template-columns:minmax(0,1fr);margin:0 0 18px 12px;padding:9px 0 0 18px}
+.da-app .df-residents :is(.df-branches,.df-peers) button[data-resident]{position:relative;background:#2c2d30;border-color:#494744}
+.da-app .df-residents .df-branches button[data-resident]{display:grid;grid-template-columns:34% 1fr;align-items:center}
+.da-app .df-branches button:before{content:"";position:absolute;right:100%;width:19px;top:-11px;bottom:-1px;border-left:1px solid #a68851}
+.da-app .df-branches button:last-child:before{bottom:50%}
+.da-app .df-branches button:after{content:"";position:absolute;right:100%;width:19px;top:50%;border-top:1px solid #a68851}
+.da-app .df-branches button small{color:var(--da-gold)}
+.da-app .df-resident-card details{margin-top:14px;border-top:1px solid var(--da-border);padding-top:12px}
+.da-app .df-resident-card summary{cursor:pointer;color:var(--da-gold);padding-block:5px}
+/* Full-height resident atlas */
+.da-app[data-work=info] .da-extra-panel:has(.df-residents){padding:0;overflow:hidden}
+.da-app[data-work=info] .da-extra-panel>.df-residents{max-width:none;height:100%;grid-template-columns:clamp(230px,22vw,305px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:0;align-items:stretch;color:#e7ddcf;background:#181b20}
+.da-app .df-network-top,.da-app .df-network-bottom,.da-app .df-network-bottom>div,.da-app .df-network-top label{display:flex;align-items:center;gap:10px}
+.da-app .df-network-top,.da-app .df-network-bottom{grid-column:1/-1;padding:10px 16px;background:#202124;justify-content:space-between;flex-wrap:wrap;border-block:1px solid #393b3d}
+.da-app .df-network-top h2{font-size:23px;margin:0;line-height:1.12}
+.da-app .df-network-top input{min-width:130px;width:min(26vw,325px);margin-left:auto;padding:8px}
+.da-app .df-network-top label,.da-app .df-directory label{color:#beaf9b;font-size:13px}
+.da-app .df-residents button:is([data-net],[data-edge]){background:#292b30;border:1px solid #494748;padding:6px 10px;border-radius:6px;color:#ebdfcd;font-size:13px;height:34px}
+.da-app .df-residents button[data-net]:hover,.da-app .df-residents button[data-edge]:hover{border-color:#d7ad69}
+.da-app .df-network-side{overflow:auto;scrollbar-width:thin;padding:12px;border-right:1px solid #383c40;grid-row:2;grid-column:1;background:#1c1e22}
+.da-app .df-network-stage{grid-row:2;grid-column:2;min-width:0;min-height:0;position:relative;overflow:hidden;background:radial-gradient(#92939026 .8px,transparent 1px) 0 0/22px 22px,radial-gradient(ellipse,#202a32,#10151b)}
+.da-app .df-residents.is-wide .df-network-side{display:none}
+.da-app .df-residents.is-wide .df-network-stage{grid-column:1/-1}
+.da-app .df-network{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;cursor:grab}
+.da-app .df-network.dragging{cursor:grabbing}
+.da-app .df-map-hint{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;color:#9ea8ac;pointer-events:none;background:#10151bcb;padding:3px 8px;border-radius:6px}
+.da-app .df-roster .df-group-heading{font:600 13px/1.4 "Segoe UI",sans-serif;color:#dcb87d;padding:8px 4px;margin-top:8px;white-space:normal;height:auto;text-align:left}
+.da-app .df-roster button[data-resident]{display:grid;grid-template-columns:38px 1fr auto;align-items:center;padding:6px 4px;gap:9px}
+.da-app .df-roster strong,.da-app .df-roster small{display:block}
+.da-app .df-roster small{margin-top:3px;color:#adafac}
+.da-app .df-roster .df-face,.da-app .df-root-person .df-face{width:38px;height:38px;clip-path:circle(49%)}
+.da-app .df-root-person .df-face{display:block;width:88px;height:88px;margin:0 auto 6px}
+.da-app .df-resident-card{background:none;border:0;padding:14px 0}
+.da-app .df-resident-card p{line-height:1.5}
+.da-app .df-network-bottom{padding-block:7px}
+.da-app .df-network-bottom output{width:48px;text-align:center;font-variant-numeric:tabular-nums}
+.da-app .df-network-bottom [data-edge]{display:flex;align-items:center;gap:7px}
+.da-app .df-network-bottom [data-edge] span{width:17px;border-top:2px solid #ebbc75}
+.da-app .df-network-bottom [data-edge=partner] span{border-color:#ed8fa4}
+.da-app .df-network-bottom [data-edge=faction] span{border-top:2px dashed #69bdcc}
+.da-app .df-network-bottom [aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.da-app .df-network text{text-anchor:middle;paint-order:stroke;stroke:#121921;stroke-linejoin:round;stroke-width:5px;fill:#eee4d4;font:600 var(--label-size) "Segoe UI",sans-serif}
+.da-app .df-cluster rect{fill:#adc6c90a;stroke:#9bafbd29;stroke-width:1.5;stroke-dasharray:5 7}
+.da-app .df-cluster text{fill:#e6c48b;font:bold var(--group-size) Georgia,serif;cursor:pointer;letter-spacing:.5px}
+.da-app .df-cluster text:hover{fill:white}
+.da-app .df-vertex{cursor:pointer;outline:none}
+.da-app .df-vertex>circle{fill:#111921;stroke:#d2b078;stroke-width:2.2}
+.da-app .df-vertex:is(:focus-visible,.is-current)>circle{stroke:#ffe09b;stroke-width:5;filter:drop-shadow(0 0 7px #ffc66fbd)}
+.da-app .df-edge path{fill:none;stroke:var(--edge);stroke-width:2.4}
+.da-app .df-edge{opacity:.88}
+.da-app .df-edge.df-faction{opacity:.34}
+.da-app .df-edge.df-faction path{stroke-dasharray:6 5}
+.da-app .df-edge text{display:none;font-size:11px;fill:var(--edge)}
+.da-app .df-network.has-focus .df-edge:not(.is-lit){opacity:.07}
+.da-app .df-network.has-focus .df-vertex:not(.is-near){opacity:.32}
+.da-app .df-network .df-edge.is-lit{opacity:1}
+.da-app .df-edge.is-lit path{stroke-width:3}
+.da-app .df-network[data-detail=near] .df-edge.is-lit text{display:block}
+.da-app .df-network[data-detail=far] .df-vertex text{display:none}
+@media(max-width:850px){
+ .da-app[data-work=info] .da-extra-panel>.df-residents{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(0,28%) auto}
+ .da-app .df-network-stage{grid-column:1}
+ .da-app .df-network-side{grid-row:3;grid-column:1}
+ .da-app .df-residents.is-wide .df-network-stage{grid-row:2/4}
+ .da-app .df-network-bottom{grid-row:4}
+ .da-app .df-network-top,.da-app .df-network-bottom,.da-app .df-network-bottom>div{gap:4px;padding:4px}
+ .da-app .df-residents button:is([data-net],[data-edge]){font-size:12px;padding:4px 6px}
+ .da-app .df-map-hint{display:none}
+}
+
+.da-app .df-network-top label{white-space:nowrap}
+.da-app .df-network-top select{width:auto}
+.da-app .df-network.is-local .df-edge.is-lit text{display:block;font-size:14px}
+.da-app .df-network .df-edge:hover text{display:block}
+.da-app .df-network .df-edge:hover path{stroke-width:4}
+.da-app .df-cluster rect{fill:#adc6c906;stroke:#9bafbd1c}
+.da-app .df-network .df-cluster text{letter-spacing:0}
+.da-app .df-residents .df-group-heading{border:none;background:none;box-shadow:none}
+.da-app .df-residents .df-group-heading:hover{text-decoration:underline}
+.da-app .df-residents .df-roster span{min-width:0}
+
+.da-app .df-map-hint:empty,.da-app .df-network:not([data-detail=near]):not(.is-local) .df-surname{display:none}
+.da-app .df-network[data-group=faction]:not(.has-focus) .df-edge:not(.df-faction){opacity:.16}
+.da-app .df-network[data-group=faction]:not(.has-focus) .df-edge.df-faction{opacity:.84}
+.da-app .df-network.is-busy .df-edge.df-faction:not(:hover) text{display:none}
+.da-app .df-network:not(.is-local) .df-edge.df-faction:not(:hover) text{display:none}
+.da-app .df-network .df-edge:hover{opacity:1}
+.da-app .df-network .df-vertex .df-surname{font-size:14px;fill:#d0c7b7}
+.da-app .df-residents .df-resident-card[hidden],.da-app .df-residents [hidden]{display:none}
+.da-app .df-roster button[data-resident]>small{font-size:11px;border:1px solid #47474a;border-radius:12px;min-width:21px;padding:2px 4px;text-align:center}
+
+.da-app .df-network-bottom [data-edge=work] span{border-color:#90cea1}
+.da-app .df-network-bottom [data-edge=rent] span{border-color:#bfa2f3}
+.da-app .df-network:not(.is-local) :is(.df-work,.df-rent):not(.is-lit){opacity:.24}
+.da-app .df-network[data-group=work]:not(.has-focus) .df-edge:not(.df-work){opacity:.14}
+.da-app .df-network[data-group=work]:not(.has-focus) .df-edge.df-work{opacity:1}
+.da-app .df-property ul{list-style:none;padding:0}
+.da-app .df-property li{margin:6px 0;font-size:13px}
+.da-app .df-property button{padding:3px 5px;color:var(--da-gold);font-size:13px}
+.da-app .df-link-types{flex-wrap:wrap}
+
+.da-app .df-inspect-person [data-net=tree]{margin-top:6px;width:100%;color:var(--da-gold)}
+.da-app .df-network[data-group=tree] .df-vertex:not(.is-near),.da-app .df-network[data-group=tree] .df-edge:not(.is-lit){opacity:.9}
+.da-app .df-network[data-group=tree] .df-edge.df-kin text{display:none}
+.da-app .df-network[data-group=tree] .df-edge.df-partner text{display:block;font-size:13px}
+.da-app .df-network[data-group=tree] .df-vertex .df-surname{display:block}
+.da-app .df-residents.is-tree .df-link-types button:not([data-edge=kin],[data-edge=partner]){display:none}
+.da-app .df-residents .df-network-top input{width:clamp(145px,19vw,300px)}
+
+/* Town ledgers */
+.da-app[data-work=info] .da-extra-panel:has(.df-businesses){padding:24px clamp(16px,3vw,48px)}
+.da-app[data-work=info] .da-extra-panel>.df-businesses{max-width:1200px}
+.da-app .df-businesses{--line:#ffffff17;--muted:#b6b5af;color:#ece6dc;font:14px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.da-app .df-market-heading{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.da-app .df-market-heading h2{margin:4px 0;font:28px/1.15 Georgia,serif}
+.da-app .df-businesses h3{font:21px Georgia,serif;margin:22px 0 12px}
+.da-app .df-businesses small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:3px}
+.da-app .df-market-grid{display:grid;grid-template-columns:clamp(225px,22vw,300px) minmax(0,1fr);align-items:start;gap:clamp(14px,2vw,32px);margin-top:18px}
+.da-app .df-market-grid nav{display:grid;gap:4px;max-height:calc(100vh - 190px);overflow:auto;position:sticky;top:0;scrollbar-width:thin;padding-right:5px}
+.da-app .df-market-grid article{min-width:0;padding:clamp(15px,2vw,28px);background:linear-gradient(145deg,#37332c44,transparent 250px),#202226;border:1px solid #ffffff1f;border-radius:12px;box-shadow:0 12px 32px #0002}
+.da-app .df-businesses button{font-size:13px;height:auto;min-height:32px;padding:6px 12px;border:1px solid #ffffff21;background:#ffffff06;color:#e9dfcf;border-radius:6px;line-height:1.3}
+.da-app .df-businesses button.da-primary,.da-app .df-businesses [data-deal=sell]:enabled{background:#ecbe7617;color:#f1ce91;border-color:#af8a5059}
+.da-app .df-businesses button:is([data-contact],[data-shop]){display:flex;justify-content:flex-start;align-items:center;gap:12px;white-space:normal;text-align:left;padding:10px 12px;color:#eee5d6;font-size:15px;background:none;border-color:transparent;box-shadow:none}
+.da-app .df-businesses [data-shop][aria-pressed=true]{border-color:#b794565e;color:#f7cf8c;background:linear-gradient(90deg,#d8aa5927,#d8aa5908);box-shadow:inset 3px 0 #d3a35d}
+.da-app .df-businesses button:enabled:hover{border-color:#caa86d;background:#ceac761e}
+.da-app .df-businesses button:disabled{opacity:.45}
+.da-app .df-businesses .df-face{width:42px;height:42px;clip-path:circle(49%)}
+.da-app .df-shopkeepers{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px -8px}
+.da-app .df-shopkeepers button[data-contact]{padding:6px;gap:8px;font-size:14px}
+.da-app .df-shopkeepers .df-face{height:32px;width:32px}
+.da-app .df-accounts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 4px;padding:15px 0;border-block:1px solid var(--line)}
+.da-app .df-accounts>div+div{padding-left:15px;border-left:1px solid var(--line)}
+.da-app .df-accounts dt,.da-app .df-stock-head{color:var(--muted);font-size:12px}
+.da-app .df-accounts dd{font:20px/1.25 Georgia,serif;color:#efd09a;margin:4px 0 0}
+.da-app .df-businesses .df-stock-row{display:grid;grid-template-columns:minmax(0,1.7fr) .65fr minmax(90px,1fr) 64px 44px;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:11px 6px}
+.da-app .df-stock-row:not(.df-stock-head):hover{background:#ffffff04}
+.da-app .df-stock-row strong{font-weight:600}
+.da-app .df-stock-row details[open]{display:contents}
+.da-app .df-stock-row form{grid-column:1/-1}
+.da-app .df-stock-row small{overflow-wrap:anywhere}
+.da-app .df-price{color:#f1cf97}
+.da-app .df-businesses summary{cursor:pointer;color:#d9bd8a;font-size:13px;padding-block:7px}
+.da-app .df-businesses form{display:flex;align-items:end;flex-wrap:wrap;gap:12px;background:#ffffff06;padding:14px;border:1px solid var(--line);border-radius:8px}
+.da-app .df-businesses form small{flex-basis:100%;margin:0}
+.da-app .df-businesses form label{display:grid;gap:5px;font-size:13px;color:#c6c3ba}
+.da-app .df-businesses form label:has(input[type=checkbox]){display:flex;align-items:center;padding-block:8px}
+.da-app .df-businesses form :is(input[type=number],input:not([type]),select){width:110px;padding:6px 8px}
+.da-app .df-businesses form :is([name=access],[name=id]){width:min(260px,100%)}
+.da-app .df-businesses [data-market=setup]{margin-top:16px}
+.da-app .df-businesses [data-market=restock]{margin-top:18px}
+.da-app .df-new-stock{margin-top:6px}
+.da-app .df-services{margin:0}
+.da-app .df-services div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.da-app .df-services dd{color:#f0ca8c;margin:0}
+.da-app .df-map-peek{position:absolute;top:14px;max-width:45%;padding:10px 14px;background:#12171df5;border:1px solid #c6ab7266;border-radius:7px;font:14px/1.4 "Segoe UI",sans-serif;color:#ffebc7;pointer-events:none;box-shadow:0 6px 12px #0004}
+.da-app .df-network[data-group=family]:not(.has-focus) .df-edge:is(.df-rent,.df-work,.df-faction){opacity:.13}
+.da-app .df-network.has-focus .df-edge:not(.is-lit){opacity:.04}
+.da-app .df-network.is-households .df-indirect:not(.is-lit){opacity:.07}
+.da-app .df-businesses form label{margin:0}
+.da-app .df-businesses .df-stock-row details{margin:0;border:0;padding:0}
+.da-app .df-network.has-focus .df-vertex:not(.is-near){opacity:.19}
+.da-app .df-network.has-focus[data-group=tree] .df-vertex{opacity:1}
+.da-app .df-network .df-edge.df-partner path{stroke-width:3.8}
+.da-app .df-network .df-cluster rect{fill:#a9c1ce09;stroke:#b4d6ea24;stroke-dasharray:none}
+.da-app .df-network .df-cluster:hover rect{stroke:#dbb87b87}
+.da-app .df-network .df-vertex:focus-visible>circle{stroke:white}
+.da-app .df-network .df-vertex:hover>circle{stroke:#fff0be}
+.da-app .df-roster button[data-resident]{padding:8px;gap:11px}
+.da-app .df-roster .df-group-heading{margin-top:14px;border-top:1px solid #ffffff14;width:100%;justify-content:flex-start;padding-top:14px}
+.da-app .df-roster small{color:#bcbfbf}
+.da-app .df-rumour-filters{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0}
+.da-app .df-rumour-filters [aria-pressed=true],.da-app .df-story-list [data-plan-site]{color:#f1d095;background:#d6a54c22;border-color:#b7975e77}
+.da-app .df-story-list article{padding:22px 26px;max-width:820px;margin:16px auto}
+.da-app .df-story-list details{background:#10151b4d;border-left:2px solid #b79658;padding:12px 16px;margin:12px 0 18px}
+.da-app .df-story-list summary{margin:0}
+.da-app .df-story-list details p{font:14px/1.6 "Segoe UI",sans-serif}
+.da-app .df-story-list article>p,.da-app .da-timeline article p{font:17px/1.65 Georgia,serif;color:#ded7c9}
+.da-app .df-story-list article>small{display:block;color:#c6b08a;margin-top:8px}
+@media(prefers-reduced-motion:no-preference){
+ .da-app :is(.df-vertex,.df-edge){transition:opacity .16s ease}
+ .da-app :is(.df-businesses button,.df-roster button){transition:background-color .15s,border-color .15s}
+ .da-app :is(.df-market-grid article,.df-resident-card,.df-map-peek,.df-story-list details[open] p){animation:df-enter .2s ease-out}
+}
+@media(max-width:940px){
+ .da-app .df-market-grid{grid-template-columns:minmax(0,1fr)}
+ .da-app .df-market-grid nav{position:static;display:flex;overflow:auto;padding-bottom:8px}
+ .da-app .df-market-grid [data-shop]{min-width:185px}
+}
+@media(max-width:630px){
+ .da-app .df-businesses .df-stock-row{grid-template-columns:minmax(0,1.6fr) .7fr 1fr;gap:7px}
+ .da-app .df-businesses .df-stock-row details[open]{display:contents}
+ .da-app .df-businesses .df-price{font-size:13px}
+ .da-app .df-market-heading{flex-wrap:wrap}
+ .da-app .df-accounts dd{font-size:15px}
+ .da-app .df-accounts>div+div{padding-left:6px}
+}
+
+.da-app :is(.df-town-records,.df-annal-settings){max-width:920px;margin:22px auto;line-height:1.6}
+.da-app .df-town-records details{margin:12px 0;background:#201f1d;border:1px solid #ffffff20;border-radius:10px;padding:14px 20px}
+.da-app .df-town-records summary{cursor:pointer;color:#eac68e;font-weight:600}
+.da-app .df-town-records article{padding:8px 0;border-top:1px solid #ffffff21}
+.da-app .df-town-records blockquote{margin:12px 0;padding:10px 18px;border-left:3px solid #b69864;background:#ffffff06}
+.da-app .df-annal-settings>div{display:grid;gap:12px 18px;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.da-app .df-annal-settings label{display:grid;gap:5px;color:#dfc99f}
+.da-app .df-annal-settings :is(select,input){width:100%;min-height:38px}
+.da-app .df-history-tabs [aria-pressed=true]{color:#ffe5b3;border-color:#bc965a;background:#bd914825}
+.da-app .df-story-list details strong{display:block;margin-top:12px;color:#d7b884}

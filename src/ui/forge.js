@@ -22,7 +22,7 @@ export const mark=id=>`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidd
 const panels={locations:'Locations',layout:'Layout',features:'Features',presets:'Presets'};
 export const rail=icon=>`<nav class="df-rail" aria-label="Design tools">
  ${Object.entries(panels).map(([id,name])=>`<button data-library="${id}">${mark(id)}${name}</button>`).join('')}
- ${['routes','chronicle','factions'].map(id=>`<button data-tab="${id}">${icon[id]}${id==='chronicle'?'History':id==='routes'?'Routes':'Factions'}</button>`).join('')}
+ ${Object.entries({chronicle:'History',residents:'Residents',businesses:'Businesses',factions:'Factions'}).map(([id,label])=>`<button data-tab="${id}">${icon[id]}${label}</button>`).join('')}
 </nav>
 <aside class="df-library"><div class="df-lib-head"><h2>Locations</h2><button data-close-drawer aria-label="Close library">${mark('close')}</button></div>
 <label class="df-search">${mark('search')}<input type="search" aria-label="Filter library" placeholder="Search locations…"></label>

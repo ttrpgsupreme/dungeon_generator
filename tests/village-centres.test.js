@@ -11,7 +11,7 @@ import {roomKeys} from '../src/illustration/room-keys.js';
 
 test('local rolls include every centre and avoid trees underground',()=>{
   const roll=landscape=>new Set(Array.from({length:80},(_,i)=>chooseCentre({landscape},rng('site'+i))));
-  assert.equal(roll('fields').size,5);
+  assert.deepEqual(roll('fields'),new Set(Object.values(centres).slice(1)));
   assert.ok(!roll('caves').has(centres.tree));
 });
 for(const [purpose,landmark] of Object.entries(landmarks)){

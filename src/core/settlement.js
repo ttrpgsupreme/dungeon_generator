@@ -1,3 +1,6 @@
+import {profileFor} from '../world/profile.js';
+import {preferredPurpose,planHistory} from '../world/town-history.js';
+import {shopName} from '../world/properties.js';
 import {survey} from './roads.js';
 import {placeProperties} from './town-sites.js';
 import {roomIndex} from '../content/catalog.js';
@@ -5,7 +8,7 @@ import {route} from './geometry.js';
 import {rng,key} from './random.js';
 import {formFor} from '../content/forms.js';
 import {THEMES} from '../content/themes.js';
-import {chooseCentre,landmarks,plots,specialties,hallmarks,outdoors,scaleOf} from '../content/settlement.js';
+import {chooseCentre,landmarks,plots,trades,specialties,hallmarks,outdoors,scaleOf} from '../content/settlement.js';
 
 const prefixes={humans:'Hart Wren Black Gold Hartwell High West Grey Alder Fair Red Beck',mixed:'Ash Brook Fen Green Oak Mill Thorn Silver Haven Bright',dwarves:'Iron Copper Deep Ember Stone Flint Anvil Brass Coal Rune',elves:'Moon Alder Willow Mist Star Dawn Laurel Elm Silver Birch',halflings:'Apple Berry Honey Clover Barley Little Butter Wheat Bramble Pie',goblins:'Scrap Rust Grub Moss Tangle Tooth Soot Bent Rag Tin'};
 export const firstNames={humans:'Ada Bram Clara Ellis Rowan Beatrice Hugh Kit Mabel Cedric Rhea Simon Elin Gareth Willa Nell Hester Tomas Joan Otto Silas Edric Vera Niles Freya Alden Agnes Giles Abel Edith Will Gwen',mixed:'Mara Jory Orin Maud Elis Len Robin Ivo',dwarves:'Dagna Brokk Hild Korr Thora Durn Gilda Bram',elves:'Eryn Thalin Liora Ael Sila Aeris Ilyen Fael',halflings:'Pip Tansy Bess Merrin Milo Poppy Ned Rosie',goblins:'Snik Rattle Puck Zip Bogg Nib Squint Kett'};
@@ -202,6 +205,14 @@ export function assignTown(d){
   const crops={forest:'Orchard',fields:'Cropland',mountains:'Cropland',caves:'Mushroom Beds'};
   const pen=s.landscape==='mountains'?'Goat Terrace':'Stock Pen';
   const essentials=['Coaching Inn',crops[s.landscape],pen,specialties[s.trade][0],hallmarks[s.people],'Cottage','Farmhouse',...specialties[s.trade],'Bakehouse','Trading Post','Wayside Shrine','Smithy','Granary','Meeting Hall','Brewhouse','Weaver','Apothecary','Pottery','Livery Stable'];
+  if(s.generationMode==='profile'){
+    const civic=profileFor(d);
+    const secondary=Object.keys(trades).find(k=>trades[k]===civic.secondary);
+    const priorities=[specialties[secondary][0],civic.security==='Standing garrison'?'Watch House':'Meeting Hall',
+      civic.prosperity==='Prosperous'?'Moneychanger':'Granary'];
+    const venue=preferredPurpose(planHistory(d));
+    essentials.splice(5,0,...(s.rooms>=12?['Smithy','Watch House','Cottage','Farmhouse']:[]),...(venue?[venue]:[]),...priorities);
+  }
   if(s.rooms>=24)essentials.push('Boarding House','Watch House','Guildhall');
   if(s.rooms>=44)essentials.push('Town Hall','Moneychanger','Temple','Pilgrim Hostel');
   const uses=[...new Set(essentials)].filter(name=>name!=='Coaching Inn'||!s.townSites?.includes('inn'));
@@ -248,11 +259,20 @@ export function describePlot(d,r){
   const first=rand.pick(firstNames[s.people].split(' '));
   const lower=r.above&&d.rooms.find(q=>q.id===r.above);
   if(lower?.resident)surname=lower.resident.split(' ').at(-1);
+  else{
+    const used=new Set(d.rooms.filter(q=>q!==r&&!q.above&&q.resident).map(q=>q.resident.split(' ').at(-1)));
+    if(used.has(surname)){
+      const names=prefixes[s.people].split(' ').flatMap(prefix=>
+        ['ford','mere','vale','ridge','field','hill','bank','wood','stone','dale','wick','croft','water','grove','cliff','fall','mark','bridge','haven','marsh'].map(end=>prefix+end));
+      surname=rng(s.seed+'/surname/'+r.id).pick(names.filter(n=>!used.has(n)))??surname;
+    }
+  }
   const taken=new Set(d.rooms.filter(q=>q!==r&&q.resident).map(q=>q.resident));
   const choices=firstNames[s.people].split(' ');
   const available=[first,...choices].find(n=>!taken.has(n+' '+surname));
   r.resident=(available??first+' '+r.number)+' '+surname;
   if(r.purpose==='Cottage'||r.purpose==='Farmhouse')r.name=surname+' '+r.purpose;
+  if(s.generationMode==='profile')r.name=shopName(r.purpose,surname)??r.name;
   if(r.purpose==='Coaching Inn')r.name='The '+rand.pick(['Brass','Silver','Red','Crooked'])+' '+rand.pick(['Stag','Key','Oak','Lantern']);
   r.description=scene+' '+r.description;
   delete r.herd;

@@ -513,3 +513,20 @@ test('Foundry bundles include aligned lights, separate room regions and no priva
   const polygon=visibility({x:2,y:2,dim:25},[{a:[3,-4],b:[3,9]}]);
   assert.ok(polygon.every(([x])=>x<=3.00001));
 });
+
+test('settlement profile appears only in GM journal, with persistent scene and region references',async()=>{
+  const {services,documents}=fakeServices();
+  const d=generateDungeon({theme:'settlement',seed:'profile',rooms:12,levels:1,generationMode:'profile'});
+  d.world.profile.overrides.problem='A <missing> receipt';
+  await createFoundryDungeon(d,services);
+  const [journal,scene]=documents;
+  assert.equal(journal.ownership.default,0);
+  assert.match(journal.pages[0].text.content,/A &lt;missing&gt; receipt/);
+  assert.doesNotMatch(JSON.stringify(scene),/receipt/);
+  assert.equal(scene.flags['dungeon-architect'].locationId,d.world.locationId);
+  const data=compileLevelData(d,0,'test.png');
+  const flags=data.regions[0].flags['dungeon-architect'];
+  const room=d.rooms.find(r=>r.id===flags.roomId);
+  assert.equal(flags.entityId,room.entityId);
+  assert.equal(flags.buildingId,room.buildingId);
+});
