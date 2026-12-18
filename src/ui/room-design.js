@@ -14,7 +14,7 @@ export function designPanel(d,r){
       'Current &middot; '+h(layouts[current.index])+(current.compact?' (compact)':''):'Existing furnishings'}</small>
     ${field('Arrangement','layout',{auto:'Automatic',...layouts},'auto')}
     <div class="df-plans"></div>
-    <label>Density<input type="range" name="density" min="10" max="100" step="5" value="${Number(r.density??d.settings.density)}"></label>
+    <label>Density <output class="df-density">${Number(r.density??d.settings.density)}%</output><input type="range" name="density" min="10" max="100" step="5" value="${Number(r.density??d.settings.density)}"></label>
     <div class="df-design-grid">
     ${field('Wealth','wealth',{poor:'Poor',ordinary:'Ordinary',wealthy:'Wealthy',extravagant:'Extravagant'},'ordinary')}
     ${field('Condition','condition',{inherit:'Map condition',pristine:'Pristine',maintained:'Well used',overcrowded:'Crowded',abandoned:'Abandoned',ruined:'Ruined',evacuated:'Evacuated'},'inherit')}
@@ -49,7 +49,8 @@ export function initDesign(panel,d,r){
       canvas.width=canvas.height=240;
       const pick=drawDesign(canvas,r,plan,solution.space,{},d.settings.palette,d.settings.iconSet);
       const name=solution.profile.layouts[plan.index].name;
-      card.append(canvas,document.createTextNode(name+(plan.invalid?' · unavailable':plan.compact?' · compact':'')));
+      const items=plan.assets.reduce((total,a)=>total+1+(a.top?.length??0),0);
+      card.append(canvas,document.createTextNode(name+(plan.invalid?' · unavailable':' · '+items+' items'+(plan.compact?' · compact':''))));
       card.title=plan.invalid??name;
       card.onclick=e=>{
         layout.value=String(plan.index);
@@ -63,6 +64,11 @@ export function initDesign(panel,d,r){
       plans.append(card);
     }
   }
-  panel.ontoggle=render;form.onchange=render;
+  let pending;
+  form.elements.density.oninput=()=>{
+    clearTimeout(pending);
+    pending=setTimeout(render,120);
+  };
+  panel.ontoggle=render;form.onchange=()=>{clearTimeout(pending);render();};
 }
 

@@ -1,5 +1,6 @@
 import {ASSET_IDS,PALETTES,THEMES} from '../content/themes.js';
 import {groups,libraryItems,sizes,variantFor} from '../content/furniture-library.js';
+import {fixtures} from '../content/fixtures.js';
 import {symbol,setFor} from '../illustration/symbols.js';
 import {itemName} from '../content/item-names.js';
 import {presets} from '../core/lighting.js';
@@ -25,7 +26,7 @@ export function editEntries(mode,graph,lights){
       seen.set(a.type,n);
       const name=itemName(a.type);
       return {id:r.id,index,level:r.level,room:r,asset:a,title:(a.hidden?'Hidden · ':'')+(a.editLocked?'Locked · ':'')+name.charAt(0).toUpperCase()+name.slice(1)+(counts.get(a.type)>1?' '+n:''),
-        detail:'Room '+r.number+' \u00b7 '+r.name,bounds:{x:a.x-3,y:a.y-3,w:6,h:6}};
+        detail:r.vegetation?r.name:'Room '+r.number+' \u00b7 '+r.name,bounds:{x:a.x-3,y:a.y-3,w:6,h:6}};
     });
   });
   return lights.map(l=>({id:l.id,title:presets[l.type]?.name??'Light',
@@ -71,7 +72,7 @@ export function editIndex(root,choose,arm,settings){
     const ctx=canvas.getContext('2d');
     if(thumbs.has(key)){ctx.drawImage(thumbs.get(key),0,0);return canvas}
     ctx.translate(48,48);
-    const [w,h]=set==='oak'&&Object.hasOwn(sizes,type)?sizes[type]:[1,1];
+    const [w,h]=(set==='oak'||Object.hasOwn(fixtures,type))&&Object.hasOwn(sizes,type)?sizes[type]:[1,1];
     const k=80/Math.max(w,h);ctx.scale(w*k,h*k);
     if(set==='original'&&ASSET_IDS.includes(type)){
       const img=new Image();img.onload=()=>ctx.drawImage(img,-.5,-.5,1,1);

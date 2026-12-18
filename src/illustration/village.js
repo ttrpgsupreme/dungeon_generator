@@ -4,6 +4,7 @@ import {rng,key} from '../core/random.js';
 import {approachPlan} from '../core/approach.js';
 import {riverCourse} from './river.js';
 import {tree} from './woodland.js';
+import {coastFrame} from '../core/coast.js';
 import {symbol,setFor} from './symbols.js';
 
 const yards=[
@@ -71,7 +72,12 @@ export function villageSites(d,floor,walls){
       }
     }
   }
-  if(level.riverBank||level.rift?.river){
+  if(level.coast){
+    const {toMap,length,depth}=coastFrame(level);
+    const [x,y]=toMap(depth/2,length/2);
+    const horizontal=['north','south'].includes(level.coastSide);
+    box(x,y,horizontal?w/2:depth/2+1,horizontal?depth/2+1:h/2);
+  }else if(level.riverBank||level.rift?.river){
     const river=riverCourse(d,level);
     for(let t=-2;t<river.length+2;t+=.5){
       const [x,y]=river.point(t),a=river.radius(t)+1.45;
@@ -341,14 +347,18 @@ function scenery(ctx,site,p,mono,rand,set,canGrow){
   ctx.restore();
 }
 
-export function settlementTerrain(ctx,d,p,desk,floor,walls){
+export function settlementTerrain(ctx,d,p,desk,floor,walls,plants){
   const {width,height}=d.levels[0],mono=d.settings.palette==='ink';
   const rand=rng(d.seed+'/village-art'),set=setFor(d.settings);
   ctx.save();
   if(isFort(d.settings))d={...d,settings:{...d.settings,landscape:fortGround(d.settings)}};
   ground(ctx,d,p,rand,mono);
   if(d.levels[0].geography)strata(ctx,d,p,mono);
-  for(const site of villageSites(d,floor,walls))scenery(ctx,site,p,mono,rand,set,d.settings.landscape!=='caves');
+  for(const site of villageSites(d,floor,walls)){
+    const {kind,x,y,a,b}=site;
+    if((kind==='tree'||kind==='bush')&&plants?.add(kind,x,y,Math.min(a,b)*.94))continue;
+    scenery(ctx,site,p,mono,rand,set,d.settings.landscape!=='caves');
+  }
 
   // Feather the paper into the editor desk at the sheet edge.
   if(desk){

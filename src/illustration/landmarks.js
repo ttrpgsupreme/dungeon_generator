@@ -25,6 +25,7 @@ function stroke(ctx,points,color,width){
 // A feature is a floor treatment. Keep the existing furniture, lighting,
 // room number and condition layers above it. Clip irregular room outlines.
 export function drawLandmark(ctx,d,r,p,mono,lights){
+  if(r.extraFeatures?.some(f=>f.furnished))return;
   const k=r.extraFeatures?.find(f=>f.motif)?.motif;
   if(!k||k==='drill'||r.purpose==='Inner Bailey')return;
   const rand=rng(d.seed+'/feature/'+r.id+'/'+k);
@@ -32,8 +33,9 @@ export function drawLandmark(ctx,d,r,p,mono,lights){
   const accent=mono?'#82817d':k==='caps'&&d.settings.theme==='spider'?'#c7becd':pigments[k]??'#986947';
   const gold=mono?paper:'#e3bc6e',light=mono?paper:'#fff5d6';
   const area=landmarkArea(r);
-  const radius=area?Math.min(area.width,area.height)*.45:Math.min(r.w,r.h)*.395;
-  const long=area?Math.max(area.width,area.height)*.44/radius:Math.max(r.w,r.h)*.4/radius;
+  const hatch=k==='hatch'&&d.settings.theme==='cellars';
+  const radius=hatch?1.25:area?Math.min(area.width,area.height)*.45:Math.min(r.w,r.h)*.395;
+  const long=hatch?1.1:area?Math.max(area.width,area.height)*.44/radius:Math.max(r.w,r.h)*.4/radius;
   const vertical=r.h>r.w,ox=r.cx+.5,oy=r.cy+.5;
   const point=([a,b])=>vertical?[ox-b*radius,oy+a*radius]:[ox+a*radius,oy+b*radius];
   const polar=(t,s=1,x=0,y=0)=>[x+Math.cos(t)*s,y+Math.sin(t)*s];
@@ -350,7 +352,7 @@ export function drawLandmark(ctx,d,r,p,mono,lights){
 export function drawWorks(ctx,d,level,p,mono,floor,lights=[]){
   const theme=d.settings.theme;
   const rail=theme==='mine',water=theme==='sewer';
-  if(!level.rift&&!rail&&!water)return;
+  if(!level.rift&&!rail)return;
   const rooms=new Map(d.rooms.filter(r=>r.level===level.index).map(r=>[r.id,r]));
   const occupied=new Set([...rooms.values()].flatMap(r=>r.cells.map(q=>key(...q))));
   const seen=new Set();
@@ -359,18 +361,15 @@ export function drawWorks(ctx,d,level,p,mono,floor,lights=[]){
   ctx.save();ctx.globalAlpha=.76;
   for(const link of [...d.connections,...d.entrances]){
     if(!link.path||link.level!==level.index||link.kind==='secret')continue;
-    const uses=[link.a,link.b,link.roomId].map(id=>rooms.get(id)?.purpose??'');
-    const working=water&&uses.every(name=>!name||/Outfall|Sluice|Tank|Basin|Filter|Storm Drain/.test(name));
     for(let j=1;j<link.path.length-1;j++){
       const q=link.path[j],id=key(...q);
       if(occupied.has(id))continue;
       const bridge=river?Math.abs(q[river.axis]+.5-river.center(q[1-river.axis]+.5))<=river.radius(q[1-river.axis]+.5)+1.2:
         level.rift&&Math.abs(q[level.rift.axis]-level.rift.at)<=4;
-      if(!bridge&&!working)continue;
-      const a=link.path[j-1],b=link.path[j+1];
-      const dx=q[0]-a[0],dy=q[1]-a[1],ex=b[0]-q[0],ey=b[1]-q[1];
+      if(!bridge)continue;
+      const a=link.path[j-1];
+      const dx=q[0]-a[0],dy=q[1]-a[1];
       const point=(u,v)=>[q[0]+.5+u*dx-v*dy,q[1]+.5+u*dy+v*dx];
-      const path=v=>[point(-.5,v),point(0,v),[q[0]+.5+ex*.5-v*ey,q[1]+.5+ey*.5+v*ex]];
       if(bridge&&!seen.has(id)){
         seen.add(id);
         if(river||d.settings.bridgeStyle==='none')continue;
@@ -383,10 +382,6 @@ export function drawWorks(ctx,d,level,p,mono,floor,lights=[]){
           }
         }
         if(root)for(const s of [-1,1])stroke(ctx,[point(-.5,.15*s),point(0,.29*s),point(.5,.15*s)],p.ink,.061);
-      }
-      if(working&&!bridge){
-        stroke(ctx,path(0),p.ink,.49);stroke(ctx,path(0),mono?p.faint:'#719485',.38);
-        stroke(ctx,[point(-.28,-.05),point(.04,.02)],p.floor,.04);
       }
     }
   }

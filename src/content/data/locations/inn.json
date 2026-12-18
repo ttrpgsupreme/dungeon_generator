@@ -37,7 +37,11 @@
     {
       "name": "Posting inn",
       "style": "post"
-    }
+    },
+    {"name":"Minstrel’s music hall","style":"song"},
+    {"name":"Caravanserai","style":"caravan"},
+    {"name":"Fireside hunting lodge","style":"hearth"},
+    {"name":"Gamblers’ house","style":"dice"}
   ],
   "repeat": ["Scullery", "Harness Room", "Dining Room", "Staff Quarters", "Private Suite", "Guest Quarters", "Washhouse", "Linen Store"],
   "wild": false,

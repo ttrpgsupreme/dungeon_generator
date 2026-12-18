@@ -58,12 +58,24 @@ export function drawOak(c,type,v=0){
     c.restore();return true;
   }
   switch(type){
-    case 'roundtable':case 'stool':
+    case 'stool':
+      dot(X,Y,23,dark,2);dot(X,Y-1,21,oak);dot(X,Y-1,17,v===1?teal:oak);
+      if(v===1){
+        dot(X,Y-1,14,null,.85);dot(X,Y-1,2,gold);
+        for(const s of [-1,1])for(const t of [-1,1])line([X+3*s,Y-1+3*t,X+8*s,Y-1+8*t]);
+      }else{
+        for(const y of [18,30])line([9,y,25,y-.6,41,y]);
+        grain(13,22,18);grain(17,34,12);grain(17,14,12);
+        path([19,26,23,24,29,26,24,27],dark,.6);
+      }
+      for(let i=0;i<3;i++){const a=i*2*Math.PI/3+.45;stud(X+19*Math.cos(a),Y-1+19*Math.sin(a));}
+      break;
+    case 'roundtable':
       dot(X,Y,22,dark,2);dot(X,Y-1,20,oak);
       for(let i=-12;i<=12;i+=8){
         const d=Math.sqrt(386-i*i);line([X-d,Y+i-1,X+d,Y+i-1]);grain(X-d+3,Y+i+2,d);
       }
-      if(type==='roundtable')for(const x of [9,41])stud(x,25);
+      for(const x of [9,41])stud(x,25);
       break;
     case 'barrel':case 'basket':case 'vat':{
       const wicker=type==='basket',vat=type==='vat';

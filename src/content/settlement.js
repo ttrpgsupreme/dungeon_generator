@@ -11,6 +11,8 @@ export const barriers=n=>n<12?'open':n<32?'palisade':'curtain';
 
 export const centres={auto:'Local landmark (random)',market:'Market Green',well:'Great Well',shaft:'Old Mineshaft',stones:'Standing Stones',tree:'Elder Tree',
   fountain:'Coin Fountain',dial:'Star Dial',theatre:'Sunken Theatre'};
+export const farmland=new Set(['Stock Pen','Goat Terrace','Cropland','Orchard','Mushroom Beds']);
+export const townCentres=new Set(Object.values(centres).slice(1));
 export const landmarks={
   'Coin Fountain':{kind:'fountain',theme:'sewer',access:'well',action:'Plug the four spouts',
     clue:'All the coins have slipped into a narrow channel on the north side. Wet boot prints lead out of the pool.',

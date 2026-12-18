@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {generateDungeon,editRoom} from '../src/core/generator.js';
 import {importDungeon} from '../src/core/validation.js';
 import {contours,openYard} from '../src/core/geometry.js';
-import {specialties,centres} from '../src/content/settlement.js';
+import {specialties,centres,farmland,townCentres} from '../src/content/settlement.js';
+import {residentRoster} from '../src/world/residents.js';
+import {peopleAt} from '../src/ui/society.js';
 
 test('settlement scale controls defences, trades, fields and lodging',()=>{
   for(const [rooms,landscape,trade,crop,wall] of [
@@ -19,7 +21,22 @@ test('settlement scale controls defences, trades, fields and lodging',()=>{
     assert.equal(ground.filter(r=>Object.values(centres).includes(r.purpose)).length,1);
     for(const name of [crop,'Coaching Inn',specialties[trade][0]])assert.ok(ground.some(r=>r.purpose===name),name);
     assert.ok(ground.some(r=>r.herd));
-    assert.ok(d.rooms.every(r=>r.resident&&r.district));
+    const roster=residentRoster(d);
+    for(const r of d.rooms){
+      assert.ok(r.district);
+      if(!farmland.has(r.purpose)&&!townCentres.has(r.purpose)){assert.ok(r.resident);continue;}
+      assert.ok(!r.resident&&!roster.some(p=>p.room===r));
+      const owners=d.households.filter(f=>f.sites.includes(r.id));
+      if(farmland.has(r.purpose)){
+        assert.equal(owners.length,1);
+        assert.ok(owners[0].members.some(m=>m.room===owners[0].sites[0]));
+        assert.match(peopleAt(d,r),/Land ownership/);
+      }else{
+        assert.equal(owners.length,0);
+        assert.equal(peopleAt(d,r),'');
+        assert.ok(!r.factionId);
+      }
+    }
     assert.ok(d.rooms.some(r=>r.purpose==='Guest Rooms'&&r.above));
     if(rooms>=44)assert.ok(ground.some(r=>r.purpose==='Town Hall'));
     for(const r of d.rooms.filter(r=>r.level)){

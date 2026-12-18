@@ -74,12 +74,32 @@ test('all inn curiosities survive import, with the key clear of the artwork',asy
     const {room,x,y}=roomKeys(d,0).find(k=>k.room.purpose==='Common Room');
     assert.deepEqual(room.extraFeatures.filter(f=>f.motif).map(f=>f.motif),[curiosity]);
     const spot=curiositySite(d,room);
+    const pieces=room.assets.filter(a=>a.type===curiosity);
+    assert.equal(pieces.length,1);
+    assert.deepEqual([spot.x,spot.y],[pieces[0].x,pieces[0].y]);
     assert.ok(spot.radius>.5,curiosity);
     assert.ok(Math.hypot(x-spot.x,y-spot.y)>spot.radius,curiosity);
     assert.deepEqual(curiositySite(d,room),spot);
     profiles.add(room.projection.profile);
   }
   assert.equal(profiles.size,4);
+});
+
+test('older inn paintings become editable once and stay removed after deletion',async()=>{
+  const {transformItem,removeItem,addItem}=await import('../src/core/map-edit.js');
+  const type='inn-oracle';
+  const d=generateDungeon({theme:'inn',curiosity:type,seed:'Pike',rooms:16});
+  const r=d.rooms.find(r=>r.purpose==='Common Room');
+  r.assets=r.assets.filter(a=>a.type!==type);
+  delete r.extraFeatures.find(f=>f.motif===type).furnished;
+  const load=d=>importDungeon(JSON.stringify(d));
+  const saved=load(load(d)),room=saved.rooms.find(q=>q.id===r.id);
+  assert.equal(room.assets.length,r.assets.length+1);
+  const moved=transformItem(saved,r.id,room.assets.findIndex(a=>a.type===type),{x:r.cx+.5,y:r.cy+.5,rotation:35});
+  const cleared=load(removeItem(moved.model,moved.id,moved.index));
+  assert.ok(!cleared.rooms.some(q=>q.assets.some(a=>a.type===type)));
+  const placed=load(addItem(cleared,r.level,type,r.cx+.5,r.cy+.5,true));
+  assert.ok(placed.rooms.some(q=>q.assets.some(a=>a.type===type)));
 });
 
 test('outdoor stables have an unwalled cart lane and a separate loft ladder',()=>{

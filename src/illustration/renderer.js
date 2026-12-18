@@ -1,4 +1,8 @@
 import {gatehouse} from './gatehouse.js';
+import {drawSewer} from './sewer.js';
+import {stableBedding} from './stable.js';
+import {basinRadius} from '../core/sewer.js';
+import {fixtures} from '../content/fixtures.js';
 import {isFort,fortGround} from '../core/fort.js';
 import {paintStreets} from './streets.js';
 import {finishPlan,floorTile} from './finishes.js';
@@ -16,6 +20,8 @@ import {underlay,surface} from './room-design.js';
 import {drawCourt,isCourt} from './courts.js';
 import {bounds} from '../core/footprint.js';
 import {drawRiver} from './river.js';
+import {drawCoast} from './coast.js';
+import {onPier} from '../core/coast.js';
 import {roomKeys,drawRoomKey} from './room-keys.js';
 import {drawLandmark,drawWorks} from './landmarks.js';
 import {wallMaterial,floorMaterial} from '../core/site-details.js';
@@ -24,7 +30,11 @@ import {dragonTreasure,biome,drawBanks,drawChannel,caveFloor} from './biomes.js'
 import {trackKind} from '../core/traces.js';
 import {settlementTerrain} from './village.js';
 import {roofscape,townStreets,drawPlots} from './settlement.js';
+import {furRugs} from '../content/inn-goods.js';
 import {drawTrees} from './woodland.js';
+import {vegetation} from '../core/vegetation.js';
+import {alive} from '../content/plants.js';
+import {drawPlant} from './plants.js';
 import {approachPlan} from '../core/approach.js';
 import {drawGrounds} from './grounds.js';
 import {lightsFor} from '../core/lighting.js';
@@ -440,7 +450,7 @@ function fortifications(ctx,segments,towers,stone,p,timberTown=false,ward=[]){
   ctx.restore();
 }
 
-function landscape(ctx,dungeon,index,palette,random,floor,walls){
+function landscape(ctx,dungeon,index,palette,random,floor,walls,plants){
   const {width,height,enclosure}=dungeon.levels[index];
   const busy=new Set();
   function buffer(x,y,n){
@@ -485,7 +495,7 @@ function landscape(ctx,dungeon,index,palette,random,floor,walls){
     }
     ctx.restore();
   }
-  drawTrees(ctx,dungeon,floor,walls,palette,busy);
+  drawTrees(ctx,dungeon,floor,walls,palette,busy,plants);
 }
 
 // The drawing includes angled cuts and heavy ink on both sides of
@@ -647,7 +657,7 @@ function stableLane(ctx,d,palette){
   ctx.restore();
 }
 
-function drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings){
+function drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings,plants){
   // Dust, tufts of grass and the worn tracks between thresholds.
   const yard=rng(dungeon.seed+'/yard');
   const useStreets=isFort(dungeon.settings)||dungeon.settings.theme==='settlement';
@@ -699,11 +709,11 @@ function drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings){
     streets.push({road,width:c.width??(major?2.65:c.required?1.72:1.2)});
   }
   drawRoads(ctx,dungeon,palette,streets,useStreets);
-  if(town)drawGrounds(ctx,dungeon,levelIndex,palette);
-  if(!town&&!isFort(dungeon.settings))landscape(ctx,dungeon,levelIndex,palette,yard,floor,walls);
+  if(town)drawGrounds(ctx,dungeon,levelIndex,palette,plants);
+  if(!town&&!isFort(dungeon.settings))landscape(ctx,dungeon,levelIndex,palette,yard,floor,walls,plants);
   ctx.restore();
   for(const r of dungeon.rooms)if(r.level===levelIndex&&isCourt(r))drawCourt(ctx,dungeon,r,palette);
-  drawPlots(ctx,dungeon,palette);
+  drawPlots(ctx,dungeon,palette,plants);
   ctx.save();ctx.translate(.34,.46);ctx.globalAlpha=.19;
   // Inner rings are open courts. Preserve the terrain beneath them.
   const shell=outlinePath(buildings);
@@ -725,25 +735,42 @@ function outlinePath(rings){
 
 // Render only the open air and building silhouettes. Never downsample a
 // finished lower map, which could expose keys, furniture or secret doors.
+function paintPlants(ctx,plants,p,set,options={}){
+  const items=plants.items();
+  let moving=0;
+  for(const a of items){
+    if(a.hidden)continue;
+    if(options.sway&&alive(a.type)&&moving++<72){
+      options.motion?.push(a);
+      continue;
+    }
+    ctx.save();ctx.translate(a.x,a.y);ctx.rotate(a.rotation*Math.PI/180);ctx.scale(a.width,a.depth);
+    drawPlant(ctx,a.type,p,a.variant,set,a.id);ctx.restore();
+  }
+  options.onPlants?.(items);
+}
 function drawBelow(ctx,d,p,mono,desk){
+  const plants=vegetation(d,0);
   const level=d.levels[0],floor=floorSet(d,0);
   const {rings,buildings,walls,towers}=contours(d,0);
   const ground=outlinePath(rings);
   ctx.save();ctx.globalAlpha=1;
   const town=d.settings.theme==='settlement';
   const fort=isFort(d.settings);
-  if(town||fort)settlementTerrain(ctx,d,p,desk,floor,walls);
+  if(town||fort)settlementTerrain(ctx,d,p,desk,floor,walls,plants);
   else if(!mono)terrain(ctx,ground,walls,p,d.settings,rng(d.seed+'/detail/0/'+d.illustrationRevision));
-  if(!town&&!fort)drawTrees(ctx,d,floor,walls,p);
-  if(!town)drawGrounds(ctx,d,0,p);
-  if(level.riverBank||(!town&&level.rift?.river))drawRiver(ctx,d,level,p,mono);
+  if(!town&&!fort)drawTrees(ctx,d,floor,walls,p,undefined,plants);
+  if(!town)drawGrounds(ctx,d,0,p,plants);
+  if(!level.coast&&(level.riverBank||(!town&&level.rift?.river)))drawRiver(ctx,d,level,p,mono);
   if(buildings){
     ctx.save();
     if(!town){ctx.clip(ground,'evenodd');if(!fort){ctx.fillStyle=p.floor;ctx.fill(ground,'evenodd');}}
-    drawYard(ctx,d,0,p,floor,walls,ground,buildings);
+    drawYard(ctx,d,0,p,floor,walls,ground,buildings,plants);
     if(level.rift?.river)drawRiver(ctx,d,level,p,mono);
     ctx.restore();
   }
+  if(level.coast)drawCoast(ctx,d,level,p,mono);
+  paintPlants(ctx,plants,p,setFor(d.settings));
   drawWorks(ctx,d,level,p,mono,floor);
   if(buildings){
     const stone=level.enclosure==='curtain';
@@ -805,13 +832,14 @@ function drawBelow(ctx,d,p,mono,desk){
 export function drawMapItem(ctx,asset,set,palette,settings,room,mono){
   if(set!=='original'||!ASSET_IDS.includes(asset.type)){
     ctx.save();ctx.translate(asset.x,asset.y);ctx.rotate(asset.rotation*Math.PI/180);
-    if(asset.tucked)ctx.translate(0,.18);
-    const size=asset.scale*1.66;
+    if(asset.tucked)ctx.translate(0,asset.zone==='Supper'?.26:.09);
+    const large=['table','chair','armchair','bed','canopybed','nightstand','cot','stool','banquet'].includes(asset.type);
+    const size=asset.type==='roundtable'&&asset.zone==='Supper'?1.36:Math.max(large?1.06:0,asset.scale*1.66);
     const stretch=asset.span===2?1.84:1;
     if(set==='oak'&&asset.onSurface)fitOak(ctx,asset.type,asset.width);
     else if(set==='oak'&&asset.width)ctx.scale(asset.width,asset.depth);
     else if(asset.width)ctx.scale(asset.width*.94,asset.depth*.94);
-    else if(set==='oak'&&sizes[asset.type])ctx.scale(...oakDimensions(asset));
+    else if((set==='oak'||Object.hasOwn(fixtures,asset.type))&&sizes[asset.type])ctx.scale(...oakDimensions(asset));
     else ctx.scale(size*(asset.vertical?1:stretch),size*(asset.vertical?stretch:1));
     symbol(ctx,asset.type,set,palette,set==='oak'?variantFor(asset,room,settings):asset.variant,{
       theme:room.siteTheme??settings.theme,condition:settings.condition,
@@ -864,16 +892,19 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   const buried=inRock(dungeon.settings,levelIndex);
   const fort=!levelIndex&&isFort(dungeon.settings);
   const country=!buried&&['inn','palace','temple'].includes(dungeon.settings.theme);
+  const plants=vegetation(dungeon,levelIndex);
+  const outside=levelIndex&&country?vegetation(dungeon,0):plants;
   if(buried)bedrock(ctx,dungeon,level,ground,palette);
   else if(country){
     const landscape=dungeon.settings.theme==='temple'?templeGround(dungeon.settings):dungeon.settings.innSetting??'fields';
-    settlementTerrain(ctx,{...dungeon,settings:{...dungeon.settings,landscape}},palette,options.desk,levelIndex?floorSet(dungeon,0):floor,levelIndex?contours(dungeon,0).walls:walls);
+    settlementTerrain(ctx,{...dungeon,settings:{...dungeon.settings,landscape}},palette,options.desk,levelIndex?floorSet(dungeon,0):floor,levelIndex?contours(dungeon,0).walls:walls,outside);
   }
-  else if(town||fort)settlementTerrain(ctx,dungeon,palette,options.desk,floor,walls);
+  else if(town||fort)settlementTerrain(ctx,dungeon,palette,options.desk,floor,walls,plants);
   else if(!mono)terrain(ctx,ground,walls,palette,dungeon.settings,detail);
   if(!buildings&&!level.storey)hatch(ctx,walls,palette.ink,rng(dungeon.seed+'/hatch/'+levelIndex+'/'+dungeon.illustrationRevision));
-  if(!levelIndex&&!town&&!fort&&!country&&!buried)drawTrees(ctx,dungeon,floor,walls,palette);
-  if(!town)drawGrounds(ctx,dungeon,country?0:levelIndex,palette);
+  if(!levelIndex&&!town&&!fort&&!country&&!buried)drawTrees(ctx,dungeon,floor,walls,palette,undefined,plants);
+  if(!town)drawGrounds(ctx,dungeon,country?0:levelIndex,palette,outside);
+  if(outside!==plants)paintPlants(ctx,outside,palette,set);
   if(country&&dungeon.settings.theme==='inn')stableLane(ctx,dungeon,palette);
   for(const r of dungeon.rooms)if(r.level===levelIndex&&r.structure==='openGallery'){
     ctx.save();ctx.fillStyle=mono?palette.floor:'#b8a281';ctx.strokeStyle=palette.ink;
@@ -888,15 +919,16 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   const finish=finishFor(dungeon.settings);
   if(['match','rock','rubble','basalt'].includes(finish))drawBanks(ctx,walls,buried?biome('caves',mono):tones,rng(dungeon.seed+'/banks/'+levelIndex),dungeon.settings.theme,level);
   if(level.riverBank||level.rift?.river){
-    if(!town||level.riverBank)drawRiver(ctx,dungeon,level,palette,mono);
+    if(!level.coast&&(!town||level.riverBank))drawRiver(ctx,dungeon,level,palette,mono);
   }else drawChannel(ctx,dungeon,level,tones);
   if(!town&&!fort){ctx.fillStyle=tones?.[0]??palette.floor;ctx.fill(ground,"evenodd");}
 
   ctx.save();
   if(!town)ctx.clip(ground,"evenodd");
   const lights=lightsFor(fullMap,globalLevel,walls,floor);
-  if(buildings)drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings);
+  if(buildings)drawYard(ctx,dungeon,levelIndex,palette,floor,walls,ground,buildings,plants);
   if(town&&level.rift?.river)drawRiver(ctx,dungeon,level,palette,mono);
+  if(level.coast)drawCoast(ctx,dungeon,level,palette,mono);
   for(const [size,opacity] of mono?[[.48,.085]]:[[1.24,.065],[.84,.10],[.56,.16]]){
     ctx.globalAlpha=opacity;
     for(const s of walls)if(s.door!==1)line(ctx,[s.a,s.b],size,palette.ink);
@@ -1031,17 +1063,21 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
     if(!['temple','palace'].includes(room.siteTheme??dungeon.settings.theme)&&!['openGallery','coachYard','passage'].includes(room.structure)&&dungeon.settings.theme!=='cellars'&&!landmark&&!mono&&!natural&&!openYard(room)&&room.w>=5&&room.h>=5&&!wet.has(room.id)&&
       ['maintained','abandoned','evacuated','haunted','outlaws','undead','ruined'].includes(condition)&&
       !(condition==='maintained'&&['authority','worship','defense','knowledge'].includes(room.zone)&&Math.min(room.w,room.h)>=7)){
-      inlay(ctx,room,palette,dungeon.settings.theme,detail,condition!=='maintained');
+      const fitted=room.assets.some(o=>['bed','canopybed','pantryrack','memorial'].includes(o.type));
+      if(!fitted&&room.purpose!=='Stables')inlay(ctx,room,palette,dungeon.settings.theme,detail,condition!=='maintained');
     }
+    if(room.purpose==='Stables'&&(room.siteTheme??dungeon.settings.theme)==='inn')stableBedding(ctx,room,palette,mono);
     if(landmark){
       drawLandmark(ctx,dungeon,room,palette,mono,lights);
       if(dungeon.settings.theme==='dragon'&&/Hoard|Coin|Tribute|Ransom|Trophy/.test(room.purpose))
         dragonTreasure(ctx,dungeon,room,mono);
     }
     else caveFloor(ctx,dungeon,room,tones);
-    if(wet.has(room.id)||(SITE_TYPES[dungeon.settings.theme].rooms[room.templateIndex]?.[3]??room.purpose)==='Underground Pool')pool(ctx,room,rng(dungeon.seed+'/pool/'+room.id),mono,condition);
+    const cistern=dungeon.settings.theme==='sewer'&&basinRadius(room);
+    if(wet.has(room.id)||!cistern&&(SITE_TYPES[dungeon.settings.theme].rooms[room.templateIndex]?.[3]??room.purpose)==='Underground Pool')pool(ctx,room,rng(dungeon.seed+'/pool/'+room.id),mono,condition);
     ctx.restore();
   }
+  if(dungeon.settings.theme==='sewer')drawSewer(ctx,dungeon,level,palette,mono);
   if(dungeon.settings.theme==='mine')drawWorks(ctx,dungeon,level,palette,mono,floor,lights);
   ctx.restore(); // ground
   // Cover the path, sleepers and floor shading with the uninterrupted channel.
@@ -1055,8 +1091,9 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
     ctx.save();
     if(!manual)ctx.clip(ground,'evenodd');
     for(const room of rooms){
-      const items=props.get(room.id).filter(a=>!a.hidden&&!!a.freeform===manual);
+      const items=props.get(room.id).filter(a=>!a.hidden&&(!!a.freeform&&!furRugs.includes(a.type))===manual);
       for(const asset of items)underlay(ctx,asset,palette,room);
+      items.sort((a,b)=>Number(furRugs.includes(b.type))-Number(furRugs.includes(a.type)));
       for(const asset of items){
         const pending=drawMapItem(ctx,asset,set,palette,dungeon.settings,room,mono);
         if(pending)await pending;
@@ -1086,6 +1123,7 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   drawFixtures(ctx,lights,palette,mono);
   await drawFurniture(true);
   if(options.roofs&&buildings&&dungeon.settings.theme==='settlement')roofscape(ctx,dungeon,buildings,palette,mono,options.reveal);
+  paintPlants(ctx,plants,palette,set,options);
   if(town&&options.grid){
     ctx.save();ctx.globalAlpha=.3;ctx.strokeStyle=palette.ink;ctx.lineWidth=.022;
     ctx.beginPath();
@@ -1124,7 +1162,11 @@ export async function renderMap(canvas,dungeon,levelIndex=0,options={}) {
   ctx.restore();return dimensions;
 }
 
-export function roomAt(dungeon,levelIndex,x,y) {
+export function roomAt(dungeon,levelIndex,x,y,includeDock=false) {
+  if(includeDock&&dungeon.levels[levelIndex]?.coast==='coast'){
+    const e=dungeon.entrances.find(q=>q.level===levelIndex);
+    if(e?.opening&&onPier(dungeon.levels[levelIndex],e.opening,x-2,y-2))return dungeon.rooms.find(r=>r.id===e.roomId);
+  }
   const gx=Math.floor(x)-2,gy=Math.floor(y)-2;
   return dungeon.rooms.find(r=>r.level===levelIndex&&r.cells.some(p=>p[0]===gx&&p[1]===gy));
 }

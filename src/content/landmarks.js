@@ -1,5 +1,6 @@
 import {rng} from '../core/random.js';
 import {catalog} from './catalog.js';
+import {replacesInlay} from './fixtures.js';
 export const landmarks=catalog.landmarks;
 export const innCuriosities=Object.fromEntries(landmarks.inn.map(([,id,name])=>[id,name]));
 
@@ -23,6 +24,7 @@ export function placeLandmarks(d){
       const room=rooms.find(r=>!r.extraFeatures?.some(f=>f.motif)&&r.purpose===purpose);
       if(!room)continue;
       const detail={motif,name,action,effect};
+      if(replacesInlay(theme,motif))detail.furnished=true;
       if(purpose==='Muster Yard')Object.assign(detail,musterKind(d.seed,room.id)==='range'
         ?{name:'Archery range',action:'Examine the straw targets',effect:'A folded duty roster is tucked behind the middle target.'}
         :{name:'Empty gallows',action:'Read the names carved in the steps',effect:'The last name belongs to a guard still on duty.'});
@@ -36,6 +38,7 @@ export function placeLandmarks(d){
 // Reserve whole cells and fit the drawing inside the same envelope. Inn
 // curiosities already search the furnished room for their own mounting site.
 export function landmarkArea(r){
+  if(r.extraFeatures?.some(f=>f.furnished))return;
   const motif=r.extraFeatures?.find(f=>f.motif)?.motif;
   if(!motif||motif.startsWith('inn-')||motif==='drill')return;
   const radius=Math.min(r.w,r.h);

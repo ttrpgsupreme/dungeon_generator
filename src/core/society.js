@@ -1,7 +1,7 @@
 import {rollDossiers} from './dossiers.js';
 import {rng} from './random.js';
 import {THEMES} from '../content/themes.js';
-import {ancestry,plots,trades} from '../content/settlement.js';
+import {ancestry,plots,trades,farmland,townCentres} from '../content/settlement.js';
 import {claims} from '../content/faction-claims.js';
 import {firstNames} from './settlement.js';
 
@@ -74,6 +74,15 @@ function households(d,rooms,s){
     }
     f.pressure=f.members.length>=5?'Needs a winter allotment for '+f.members.length+' people.':f.generation===1?'Needs a sponsor for permanent rights.':'Wants its inherited rights recorded before the next levy.';
   }
+  // Grant land only after the roster is complete. Prefer nearby farming
+  // households and spread additional plots among available homesteads.
+  const holdings=families.map(f=>({f,home:byId.get(f.sites[0]),count:0}));
+  for(const plot of rooms.filter(r=>farmland.has(r.purpose))){
+    const cost=({home,count})=>count*20+Math.hypot(plot.cx-home.cx,plot.cy-home.cy)
+      +({Farmhouse:0,Cottage:12,Dairy:16,Mill:18,Granary:20}[home.purpose]??100);
+    const owner=holdings.sort((a,b)=>cost(a)-cost(b))[0];
+    if(owner){owner.f.sites.push(plot.id);owner.count++;}
+  }
   return families;
 }
 
@@ -89,7 +98,9 @@ export function buildSociety(d){
   const adj=new Map(d.rooms.map(r=>[r.id,[]]));
   for(const c of d.connections){adj.get(c.a)?.push(c.b);adj.get(c.b)?.push(c.a);}
   for(const [key,{type,rooms,settings:s,site}] of groups){
-    const town=type==='settlement',local=town?households(d,rooms,s):[];
+    const town=type==='settlement';
+    if(town)for(const r of rooms)if(farmland.has(r.purpose)||townCentres.has(r.purpose))delete r.resident;
+    const local=town?households(d,rooms,s):[];
     families.push(...local);
     if(!d.settings.factions||!Object.hasOwn(claims,type))continue;
     const theme=THEMES[type],sides=claims[type].slice(),names=theme.factions.slice();
@@ -102,7 +113,7 @@ export function buildSociety(d){
     for(const [i,spec] of sides.entries()){
       const [role,goal,offer]=spec.split('|');
       const score=r=>(lean[i].test(r.purpose)?10:0)+(r.resident?4:0)+(r.extraFeatures?.length?2:0)-(r.above?3:0);
-      const seat=rand.shuffle(rooms.filter(r=>!used.has(r.id)&&!chosen.has(r.resident))).sort((a,b)=>score(b)-score(a))[0];
+      const seat=rand.shuffle(rooms.filter(r=>(!town||r.resident)&&!used.has(r.id)&&!chosen.has(r.resident))).sort((a,b)=>score(b)-score(a))[0];
       if(!seat)break;
       used.add(seat.id);
       if(seat.resident)chosen.add(seat.resident);
@@ -114,7 +125,7 @@ export function buildSociety(d){
       list.push(f);factions.push(f);
     }
     // Spread from workplaces through actual links. Keep remote spaces neutral.
-    const remaining=new Set(rooms.filter(r=>!used.has(r.id)).map(r=>r.id));
+    const remaining=new Set(rooms.filter(r=>!used.has(r.id)&&!(town&&townCentres.has(r.purpose))).map(r=>r.id));
     for(let step=0;step<rooms.length;step++){
       let changed=false;
       for(const f of list){

@@ -144,6 +144,21 @@ export function transformItem(model,id,index,patch){
   owner.assets.splice(target,0,a);
   return {model:checked(d),id:owner.id,index:target};
 }
+// Resolve every source before changing indices, then validate the whole drop once.
+export function moveItems(model,selection,dx,dy){
+  const d=clone(model),rooms=new Map(d.rooms.map(r=>[r.id,r])),moving=new Set();
+  const moves=selection.map(({id,index})=>{
+    const source=rooms.get(id),a=source?.assets[index];
+    if(!a||a.hidden||a.editLocked||moving.has(a))throw Error('Select movable items.');
+    moving.add(a);
+    Object.assign(a,{x:a.x+dx,y:a.y+dy,freeform:true,fixed:true,manual:true});
+    return {source,a,owner:ownerAt(d,source.level,a.x,a.y)};
+  });
+  const leaving=new Set(moves.filter(m=>m.source!==m.owner).map(m=>m.a));
+  for(const r of new Set(moves.map(m=>m.source)))r.assets=r.assets.filter(a=>!leaving.has(a));
+  for(const {owner,a} of moves)if(leaving.has(a))owner.assets.push(a);
+  return {model:checked(d),selection:moves.map(({owner,a})=>({id:owner.id,index:owner.assets.indexOf(a)}))};
+}
 export function newItem(d,level,type,x,y,free=false,topSize){
   const r=free?ownerAt(d,level,x,y):d.rooms.find(r=>r.level===level&&r.cells.some(([i,j])=>i===Math.floor(x)&&j===Math.floor(y)));
   if(!r)throw new Error('Drop onto a room floor.');

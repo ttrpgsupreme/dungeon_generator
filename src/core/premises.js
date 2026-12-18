@@ -1,6 +1,7 @@
 import {templeGround} from '../content/grand-finishes.js';
 import {rng} from './random.js';
 import {formFor} from '../content/forms.js';
+import {tavernStyles} from '../content/inn-goods.js';
 import {roomIndex,siteFor} from '../content/catalog.js';
 
 export const innSettings={fields:'Roadside fields',forest:'Woodland clearing',mountains:'Mountain pass',caves:'Underground cavern'};
@@ -24,33 +25,47 @@ export function premisesPlan(s,level,count){
   const rand=rng(s.seed+'/ranges/'+s.theme+'/'+style+'/'+(inn?s.innSetting:'stone'));
   const local=rng(s.seed+'/occupants/'+level);
   const sign=rand.pick([-1,1]),capacity=Math.ceil(s.rooms/s.levels);
-  const court=inn&&style!=='hall',long=style==='hall'||style==='merchant';
+  const house=inn&&tavernStyles[style];
+  const court=inn&&['court','post','caravan'].includes(style),long=['hall','merchant','hearth'].includes(style);
   const cols=Math.min(15,Math.max(3,Math.ceil(Math.sqrt(capacity)*(long?1.85:style==='post'||style==='parallel'?1.05:1.35))));
   const adjust=s.space==='tight'?-2:s.space==='open'?2:0;
+  const small=!inn&&count<5;
   const widths=Array.from({length:cols},(_,i)=>{
-    if(!i)return inn?5:rand.pick([5,7]);
+    if(!i)return inn?5:count===1?11+adjust:small?5:rand.pick([5,7]);
+    if(house&&i===1)return Math.min(15,({song:15,caravan:15,hearth:9,dice:13})[style]+adjust);
     if(i===1)return (style==='household'?9:long?13:11)+adjust;
     return Math.max(5,rand.pick(inn?[5,5,7]:long?[7,9,11]:[5,7,9])+adjust);
   });
   const heights=new Map(),positions=new Map(),rooms=[],edges=[],extras=[];
   function height(y){
     if(!heights.has(y)){
-      const h=y===0?(court?(style==='post'?9:11):inn?5:style==='household'?5:9):
+      const h=y===0?(count===1?9:court?(style==='post'?9:11):inn?5:style==='household'?5:9):
         y%3===0?5:style==='parallel'?11:inn||long?5:rand.pick([5,7,7,9]);
-      heights.set(y,Math.max(5,h+adjust));
+      const special=house&&(y===-1?{song:11,caravan:7,hearth:11,dice:9}[style]:
+        y===0?{song:7,caravan:13,hearth:5,dice:9}[style]:0);
+      heights.set(y,Math.max(5,Math.min(13,(special||h)+adjust)));
     }
     return heights.get(y);
   }
   const order=[[0,0],[1,0],[1,-1],[2,-1],[2,0],[1,1],[0,-1],[0,1],[2,1]];
+  if(small)order[3]=[1,1];
   for(let x=3;x<cols;x++)for(const y of [0,-1,1])order.push([x,y]);
   for(let row=1;order.length<capacity;row++){
     const y=(row%2?1:-1)*Math.ceil(row/2)*3;
     for(let x=0;x<cols;x++)for(const v of [y-Math.sign(y),y,y+Math.sign(y)])order.push([x,v]);
   }
   const primary=(upper?site.upper:site.program).slice();
+  if(house){
+    if(!upper){
+      primary[1]=house.hall;primary[6]=house.side;
+      if(s.levels===1)primary[5]=house.wing;
+      primary[7]=style==='dice'?'Parlour':style==='song'?'Linen Store':'Taproom';
+      primary[8]=style==='caravan'?'Harness Room':house.wing;
+    }
+  }
   if(inn&&!upper){
-    if(!court)primary[1]='House Passage';
-    else if(s.innSetting==='caves')primary[1]='Covered Court';
+    if(!court&&!house)primary[1]='House Passage';
+    else if(court&&s.innSetting==='caves')primary[1]='Covered Court';
     if(s.innSetting==='caves'){primary[5]='Pack Room';primary[8]='Strongbox';}
     if(style==='post')primary[8]='Harness Room';
     if(s.levels===1){primary[count<8?count-1:7]='Guest Quarters';primary[8]='Private Suite';}
@@ -94,7 +109,7 @@ export function premisesPlan(s,level,count){
     const room={cx,cy,w,h,level,plannedRole:i,templateIndex,locked:false};
     if(projection)room.projection=projection;
     if(court&&i===1)room.structure=upper?(s.roundness?'openGallery':'gallery'):'coachYard';
-    if(aisle&&i!==1)room.structure='passage';
+    if(aisle&&i!==1&&count>1)room.structure='passage';
     rooms.push(room);positions.set(x+','+y,room);
   }
   // The stable and its loft share an independent footprint beyond the yard.

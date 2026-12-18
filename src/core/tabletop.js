@@ -1,17 +1,25 @@
 import {dimensions} from './footprint.js';
 import {supports,tabletop,objects} from '../content/composition.js';
+import {supper,smallGoods} from '../content/inn-goods.js';
 
-const office='folio letter scrolls ledger map quill inkpot inkpots keys seal compass globe'.split(' ');
-const meal='bread pitcher pie fruitbowl plate mug tankards goblet dice bottle'.split(' ');
+const office='folio letter scrolls ledger map quill inkpot inkpots keys seal compass globe mapcase letters purse songbook'.split(' ');
+const meal=[...supper,...'bread pitcher pie fruitbowl plate mug tankards goblet dice bottle'.split(' ')];
 const service='candles taper coins basket chalice skull horn alms perfume'.split(' ');
 const craft='mallet tongs flasks mortar jars scalespan retort herbs specimen thread bandage'.split(' ');
 const fits={
-  desk:[...office,'mug','bottle'],writingtable:[...office,'mug','bottle'],nightstand:['letter','folio','mug','bottle','taper'],
-  table:[...office,...meal,...craft],roundtable:[...meal,...office],banquet:meal,sideboard:meal,
-  counter:[...office,...meal,...craft],workbench:[...craft,...office,'mug','bottle'],altar:['folio','scrolls','censer','letter'],
-  slab:craft,butcherblock:['mallet','bread','plate'],washstand:['soap','bottle','jars'],chest:office
+  vanity:['hairbrush','jewelcase','perfume','candles','letter'],
+  desk:[...office,'mug','bottle'],writingtable:[...office,'mug','bottle'],nightstand:['letter','folio','mug','bottle','taper','nightjug','jewelcase'],
+  table:[...office,...meal,...craft,...smallGoods],roundtable:[...meal,...office,...smallGoods],banquet:meal,sideboard:meal,
+  counter:[...office,...meal,...craft],workbench:[...craft,...office,'mug','bottle','mould'],altar:['folio','scrolls','censer','letter'],
+  slab:craft,butcherblock:['mallet','bread','plate'],washstand:['soap','bottle','jars'],chest:[...office,'amenders']
+};
+const cargo={
+  crate:['crate','sacks','basket','jars','rope','bottle','ledger','candles'],
+  barrel:['barrel','basket','jars','bottle','mug','candles'],
+  cask:['cask','rope','bottle','pitcher','mug']
 };
 export function compatible(host,type){
+  if(host.storage&&Object.hasOwn(cargo,host.type))return cargo[host.type].includes(type);
   return supports.has(host.type)&&tabletop.has(type)&&(service.includes(type)||fits[host.type]?.includes(type)||objects.get(host.type).surface.includes(type));
 }
 export function toLocal(host,x,y){
@@ -59,6 +67,11 @@ export function editTop(model,id,index,child,patch){
 
 function accents(host,profile){
   const {family,pattern,name}=profile;
+  if(host.type==='nightstand')return ['nightjug','taper','letter','folio','mug','jewelcase'];
+  if(host.type==='vanity')return ['hairbrush','jewelcase','perfume','candles'];
+  if(['table','roundtable','banquet'].includes(host.type)&&pattern==='dining')return [...supper,'tankards','mug','candles','bread'];
+  if(host.type==='desk'&&family==='study')return ['letters','mapcase','quill','letter','ledger','inkpot'];
+  if(host.type==='chest'&&name==='Linen Store')return ['amenders'];
   if(host.type==='chest')return family==='throne'?['crown','seal']:pattern==='treasure'?['coins']:[];
   if(host.type==='counter'){
     if(family==='meal'||pattern==='cooking')return ['tankards','bread','bottle','plate'];
@@ -76,7 +89,17 @@ function accents(host,profile){
   return objects.get(host.type).surface;
 }
 
-export function setTabletops(assets,profile,random,decorateOnly=false){
+export function setTabletops(assets,profile,random,decorateOnly=false,density=65){
+  const stacks=assets.filter(a=>a.storage&&Object.hasOwn(cargo,a.type)&&!a.fixed);
+  for(const [i,host] of stacks.entries()){
+    if(host.top)host.top=host.top.filter(o=>!o.accent);
+    if(host.top?.length||i&&random()<1-density*.00985)continue;
+    const goods=cargo[host.type],stack=i===0||random()<.38;
+    const type=stack?goods[0]:random.pick(goods.slice(1));
+    const slot=topSlot(host,type,{u:0,v:0},[],stack?[.75]:[.5]);
+    if(!slot)continue;
+    host.top=[{...slot,accent:true,variant:random.int(0,2),rotation:random.int(-17,17)}];
+  }
   const hosts=assets.filter(a=>supports.has(a.type)&&!a.fixed);
   for(const host of hosts){
     if(host.top)host.top=host.top.filter(o=>!o.accent);
@@ -100,11 +123,30 @@ export function setTabletops(assets,profile,random,decorateOnly=false){
     const art=host.dressing;
     const pool=accents(host,profile);
     const candidates=[...random.shuffle(profile.story.filter(t=>compatible(host,t))),...[art?.prop,art?.extra].filter(t=>pool.includes(t)),...random.shuffle(pool)];
-    const [w,h]=dimensions(host),max=Math.min(5,Math.max(1,Math.ceil(w*h)));
+    const laid=profile.pattern==='dining'&&['table','roundtable','banquet'].includes(host.type);
+    const [w,h]=dimensions(host),base=laid?4:Math.min(5,Math.max(1,Math.ceil(w*h)));
+    const max=density<25?1:density<50?Math.min(2,base):density>=85?base+1:base;
+    if(host.type==='table'&&profile.name==='Linen Store')candidates.unshift('amenders','thread');
+    if(host.type==='roundtable'&&profile.pattern==='sleep')candidates.unshift(random.pick(['tea','letters','songbook','purse','pastries']));
+    if(host.type==='nightstand')candidates.unshift(random.pick(['nightjug','taper','letter','folio','mug','jewelcase']));
+    if(host.type==='vanity')candidates.unshift('hairbrush',random.pick(['perfume','jewelcase']));
+    if(laid){
+      const special=profile.theme==='inn'&&host.type==='roundtable';
+      candidates.unshift(random.pick(profile.theme==='inn'?[...supper,'songbook','pipes','purse']:supper));
+      if(special)candidates.splice(1,0,random.pick(['mug','candles','tankards','goblet']));
+    }
     for(const type of candidates){
       if(!type||host.top?.some(o=>o.type===type)||(host.top?.length??0)>=max)continue;
-      const aim={u:random.pick([-1,1])*w*.23,v:0};
-      const slot=topSlot(host,type,aim);
+      const round=laid&&host.type==='roundtable';
+      const aim={u:random.pick([-1,1])*w*.23,v:round?random.pick([-1,1])*.2:0};
+      let slot;
+      if(round){
+        // Offset the main platter so a cup and light fit on the other side.
+        for(const [u,v,size] of [[-.15,0,.5],[.25,-.16,.25],[.25,.16,.25]]){
+          const candidate={type,u,v,size,rotation:0,variant:0};
+          if(compatible(host,type)&&validTop(host,candidate,host.top??[])){slot=candidate;break;}
+        }
+      }else slot=laid?topSlot(host,type,aim,host.top??[],[.5]):topSlot(host,type,aim);
       if(slot)(host.top??=[]).push({...slot,accent:true,variant:random.int(0,2)});
     }
     if(art){art.prop=null;art.extra=null;}

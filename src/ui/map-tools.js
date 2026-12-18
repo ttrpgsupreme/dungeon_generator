@@ -1,4 +1,5 @@
 import {sizes,variantFor,variants,oakDimensions} from '../content/furniture-library.js';
+import {fixtures} from '../content/fixtures.js';
 import {drawMapItem} from '../illustration/renderer.js';
 import {setFor} from '../illustration/symbols.js';
 import {PALETTES} from '../content/themes.js';
@@ -12,6 +13,10 @@ import {editTop,toWorld,toLocal,topSlot,validTop} from '../core/tabletop.js';
 import {supports,tabletop} from '../content/composition.js';
 import {connectPaths,planConnector,newItem,addItem,resizeItem,layout,editPath,setPathWidth,setDoorCount,planPath,setDoor,doorTypes,removeItem,transformItem} from '../core/map-edit.js';
 import {openYard} from '../core/geometry.js';
+import {moveItems} from '../core/map-edit.js';
+import {furRugs} from '../content/inn-goods.js';
+import {isPlant,plantRoomId} from '../content/plants.js';
+import {editPlants} from '../core/vegetation.js';
 
 const green='#08695a',gold='#af5e13',red='#b83830';
 const distance=(x,y,p)=>Math.hypot(p.x-x,p.y-y);
@@ -25,11 +30,17 @@ function lineDistance(x,y,line){
   return best;
 }
 
-export function mapTools(root,{read,floor,save,status,focus,goTo}){
+export function mapTools(root,{read,floor,save,status,focus,goTo,plantItems=()=>[]}){
   const layer=root.querySelector('.da-edit-layer'),bar=root.querySelector('.da-edit-bar');
   const canvas=root.querySelector('.da-map');
   let lights=[],selectedLight,adding=false,lightFloor;
   let mode='',active,item,graph,doors,spans,model,level,drag;
+  let group=[];
+  const refKey=({id,index})=>id+':'+index;
+  function selectMany(refs){
+    group=refs.length>1?refs:[];
+    item=refs.length===1?refs[0]:null;
+  }
   const unit=()=>canvas.getBoundingClientRect().width/(model.levels[level].width+4)||10;
   function position(e){
     const rect=canvas.getBoundingClientRect();
@@ -37,6 +48,12 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
   }
   const current=()=>graph.paths.find(p=>p.c.id===active);
   const room=id=>graph.rooms.find(r=>r.id===id);
+  const garden=id=>id===plantRoomId(level);
+  function plantChange(a,patch){
+    const next=editPlants(model,level,[{...a,...patch}]);
+    item={id:plantRoomId(level),plant:a.id};
+    return next;
+  }
   function node(tag,attrs){
     const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
     for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
@@ -46,8 +63,8 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
     node('polyline',{points:points.join(' '),fill:'none',stroke:color,'stroke-width':w,
       'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':dash,'vector-effect':'non-scaling-stroke'});
   }
-  function dot(p,r,color,fill='#fff9e7'){
-    return node('circle',{cx:p.x,cy:p.y,r:r/unit(),fill,stroke:color,'stroke-width':2,'vector-effect':'non-scaling-stroke'});
+  function dot(p,r,color,fill='#fff9e7',px=unit()){
+    return node('circle',{cx:p.x,cy:p.y,r:r/px,fill,stroke:color,'stroke-width':2,'vector-effect':'non-scaling-stroke'});
   }
   function tile([x,y],color,opacity){
     node('rect',{x:x+.035,y:y+.035,width:.93,height:.93,fill:color,opacity,rx:.1});
@@ -81,13 +98,13 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
     cancelAnimationFrame(frame);frame=0;pendingMove=null;
   }
   function queueMove(e){
-    if(!drag?.a&&!stamp)return preview(e);
+    if(!drag?.a&&!drag?.box&&!drag?.group&&!stamp)return preview(e);
     pendingMove=e;
     if(!frame)frame=requestAnimationFrame(()=>{
       frame=0;
       const point=pendingMove;pendingMove=null;
       if(stamp)drop(point,false);
-      else if(drag?.a)preview(point);
+      else if(drag)preview(point);
     });
   }
   function hideGhost(){
@@ -135,13 +152,17 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
       return;
     }
     if(mode==='items'){
+      const selected=new Set((drag?.refs??group).map(refKey));
+      const px=unit(),rad=Math.max(2.4,Math.min(8,px*.39));
       for(const r of graph.rooms)r.assets.forEach((a,i)=>{
         if(a.hidden)return;
-        const on=item?.id===r.id&&item.index===i;
-        if(on)node('rect',{...outline(a),fill:gold,'fill-opacity':.16,stroke:gold,'stroke-width':2,'vector-effect':'non-scaling-stroke'});
-        const rad=Math.max(2.4,Math.min(8,unit()*.39));
-        dot(a,rad,on?gold:green,'none').setAttribute('opacity',a.top?.length?.25:on?1:.63);
-        if(on&&a.top?.[item.child]){
+        const on=selected.has(r.id+':'+i)||(!drag?.box&&item?.id===r.id&&item.index===i);
+        if(on){
+          const moved=drag?.group?{...a,x:a.x+drag.dx,y:a.y+drag.dy}:a;
+          node('rect',{...outline(moved),fill:gold,'fill-opacity':.21,stroke:gold,'stroke-width':2,'vector-effect':'non-scaling-stroke'});
+        }
+        dot(a,rad,on?gold:green,'none',px).setAttribute('opacity',a.top?.length?.25:on?1:.63);
+        if(on&&item&&a.top?.[item.child]){
           const o=a.top[item.child],p=toWorld(a,o);
           node('rect',{x:p.x-o.size/2,y:p.y-o.size/2,width:o.size,height:o.size,fill:'none',stroke:gold,'stroke-width':.045});
         }
@@ -176,7 +197,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
     stampVariant=variant;stampTopSize=activeSlot=undefined;
     if(!type&&!stamp)return;
     stopMove();hideGhost();stamp=type;stampPoint=null;stampAngle=0;stampSize=null;
-    if(type)item=null;
+    if(type)selectMany([]);
     if(type&&!native){root.classList.remove('df-browse','da-side-open');root.querySelector('.da-map-viewport').focus({preventScroll:true})}
     for(const b of root.querySelectorAll('[data-prop]'))b.setAttribute('aria-pressed',b.dataset.prop===type);
     toolbar();paint();
@@ -184,7 +205,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
   }
   const snap=(v,e)=>e.altKey?Math.round(v*4)/4:v;
   function displaySize(a){
-    return model.settings.iconSet==='oak'&&!a.width&&sizes[a.type]?oakDimensions(a):dimensions(a);
+    return (model.settings.iconSet==='oak'||Object.hasOwn(fixtures,a.type))&&!a.width&&sizes[a.type]?oakDimensions(a):dimensions(a);
   }
   function editSize(a){
     const result=displaySize(a).map(n=>Math.max(.25,Math.round(n*4)/4));
@@ -196,7 +217,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
     return result;
   }
   function stampDimensions(type){
-    if(model.settings.iconSet==='oak'&&sizes[type])return sizes[type].map(n=>Math.max(.25,Math.round(n*.8)/4));
+    if((model.settings.iconSet==='oak'||Object.hasOwn(fixtures,type))&&sizes[type])return sizes[type].map(n=>Math.max(.25,Math.round(n*.8)/4));
     const size=tabletop.has(type)?.5:1;
     return [size,size];
   }
@@ -206,6 +227,16 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
     const pos=position(e),type=stamp,rotation=stampAngle,size=stampSize,artVariant=stampVariant;
     const x=snap(pos.x,e),y=snap(pos.y,e);
     try{
+      if(isPlant(type)){
+        const [width,depth]=size??stampDimensions(type);
+        const a={type,x,y,width,depth,rotation,scale:1,variant:0,freeform:true};
+        showItem(a,room(plantRoomId(level)));
+        if(commit){
+          arm(null);indexPanel.remember(type);
+          save(()=>model=plantChange({...a,id:'placed/'+crypto.randomUUID()},{}),'Plant placed.');
+        }
+        return;
+      }
       const {id,index,asset,child,slot}=newItem(model,level,type,x,y,true,stampTopSize);
       activeSlot=slot;
       const [width,depth]=size??stampDimensions(type);
@@ -234,6 +265,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
     if(mode==='paths')active=entry.id;
     if(mode==='items'){
       if(entry.level!==level)await goTo(entry);
+      group=[];
       item={id:entry.id,index:entry.index};
     }
     if(mode==='lights')selectedLight=entry.id;
@@ -242,7 +274,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
   function clear(){
     if(drag)return;
     if(stamp)arm(null);
-    active=item=selectedLight=null;adding=false;shortcut=false;
+    active=item=selectedLight=null;group=[];adding=false;shortcut=false;
     toolbar();paint();status('');
   }
   let turns=Promise.resolve();
@@ -284,7 +316,8 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
       const {id,index}=target,[w,h]=editSize(room(id).assets[index]);
       const step=direction*.25;
       if(target.child!=null)return updateTop({size:room(id).assets[index].top[target.child].size+step});
-      return save(()=>model=resizeItem(model,id,index,w+(axis==='depth'?0:step),h+(axis==='width'?0:step),true),'Item resized.');
+      const width=w+(axis==='depth'?0:step),depth=h+(axis==='width'?0:step);
+      return save(()=>model=garden(id)?transform(id,index,{width,depth}):resizeItem(model,id,index,width,depth,true),'Item resized.');
     });
   }
   function outline(a){
@@ -296,6 +329,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
     return Math.abs(u)<=w/2&&Math.abs(v)<=h/2;
   }
   function transform(id,index,patch){
+    if(garden(id))return plantChange(room(id).assets[index],patch);
     const next=transformItem(model,id,index,patch);
     Object.assign(item,{id:next.id,index:next.index});
     return next.model;
@@ -328,7 +362,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
     if(item.child!=null)return updateTop(null);
     const name=itemName(room(id).assets[index].type);
     save(()=>{
-      const next=removeItem(model,id,index);
+      const next=garden(id)?editPlants(model,level,[{id:room(id).assets[index].id,removed:true}]):removeItem(model,id,index);
       item=null;
       return model=next;
     },name+' removed. Undo to restore.');
@@ -340,6 +374,12 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
     }
     const entry=indexPanel.select(mode==='items'?item?.id:mode==='lights'?selectedLight:active,item?.index);
     add('div',{paths:'Path',items:'Item',lights:'Light'}[mode]+' inspector').className='da-eyebrow';
+    if(group.length){
+      add('h2',group.length+' items selected');
+      add('p','Drag any selected item to move the group. Ctrl or Cmd-click to toggle items. Hold Alt to snap the move.');
+      add('button','Deselect all').onclick=clear;
+      return;
+    }
     add('h2',entry?.title??(adding?'Place a light':'Select '+(mode==='items'?'an item':mode==='paths'?'a path':'a light')));
     if(entry){
       add('p',entry.detail);
@@ -477,9 +517,10 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
       add('p','Drag A or B to a wall or another path. Purple marks a secret door.');
       if(['secret','locked'].includes(p.c.kind)&&p.c.required)add('span','Required route');
     }else if(mode==='items'){
-      if(!item){add('p',stamp?'Click anywhere on the map to place '+itemName(stamp)+'. Esc cancels.':'Open Add items to drag furniture anywhere on the map, or select an existing item on the map.');return;}
+      if(!item){add('p',stamp?'Click anywhere on the map to place '+itemName(stamp)+'. Esc cancels.':'Drag on empty floor to select a group. Ctrl or Cmd-click to toggle items. Shift-drag to pan. Open Add items for furniture.');return;}
       const {id,index}=item,a=room(id).assets[index];
       const change=(patch,message)=>save(()=>{
+        if(garden(id))return model=plantChange(a,patch);
         const next=structuredClone(model);
         Object.assign(next.rooms.find(r=>r.id===id).assets[index],patch);
         return model=next;
@@ -500,6 +541,8 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
       }
       group.onchange=()=>change({group:group.value.trim(),fixed:true},'Group saved.');
       add('button','Duplicate').onclick=()=>save(()=>{
+        if(garden(id))return model=plantChange({...a,id:'placed/'+crypto.randomUUID()},
+          {x:a.x+(a.x+.5<model.levels[level].width?.5:-.5),y:a.y+(a.y+.5<model.levels[level].height?.5:-.5)});
         const next=structuredClone(model),r=next.rooms.find(r=>r.id===id);
         if(r.assets.length>=(r.shape==='joined'?300:50))throw Error('This room is full.');
         const copy={...structuredClone(a),id:crypto.randomUUID(),freeform:true,fixed:true,manual:true,hidden:false};
@@ -561,6 +604,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
       rotate.onclick=()=>rotateSelected(1);
       const locked=a.fixed??a.manual??false;
       const lock=add('button',locked?'Unlock furniture':'Lock during regeneration');
+      lock.hidden=garden(id);
       lock.setAttribute('aria-pressed',String(locked));
       lock.onclick=()=>save(()=>{
         const next=structuredClone(model);
@@ -574,7 +618,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
     }
   }
   function sync(){
-    if(model!==read()||level!==floor()){item=null;active=null;selectedLight=null;adding=false;}
+    if(model!==read()||level!==floor()){selectMany([]);active=null;selectedLight=null;adding=false;}
     stopMove();hideGhost();model=read();level=floor();drag=null;
     bar.hidden=!mode;layer.toggleAttribute('hidden',!mode);
     if(!mode){bar.replaceChildren();layer.replaceChildren();return;}
@@ -582,7 +626,12 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
       lights=lightsFor(model,level);lightFloor=floorSet(model,level);
     }
     graph=layout(model,level);
-    indexPanel.show(mode,editEntries(mode,mode==='items'?{rooms:model.rooms}:graph,lights));
+    const beds={id:plantRoomId(level),name:'Trees and shrubs',level,assets:plantItems(),vegetation:true};
+    if(mode==='items'){
+      graph.rooms.push(beds);
+      for(const ref of item?[item]:group)if(garden(ref.id)&&ref.plant)ref.index=beds.assets.findIndex(a=>a.id===ref.plant);
+    }
+    indexPanel.show(mode,editEntries(mode,mode==='items'?{rooms:[...model.rooms,beds]}:graph,lights));
     doors=doorTypes(model,level);
     if(mode==='paths'){
       spans=doorways(model,level);
@@ -615,11 +664,25 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
         if(a.hidden||a.editLocked)return;
         const d=distance(x,y,a);
         const hit=hitItem(a,x,y);
-        if((hit?d-20:d)<best&&(hit||d<Math.max(.4,7/unit()))){
-          best=hit?d-20:d;drag={id:r.id,index,a,x,y,point:e,turn:0,patch:{}};
+        const rank=(hit?d-20:d)+(furRugs.includes(a.type)?10:0);
+        if(rank<best&&(hit||d<Math.max(.4,7/unit()))){
+          best=rank;drag={id:r.id,index,a,x,y,point:e,turn:0,patch:{}};
         }
       });
-      if(drag){
+      const toggle=e.ctrlKey||e.metaKey;
+      const single=item&&room(item.id).assets[item.index];
+      const previous=single&&!single.hidden&&!single.editLocked?[{id:item.id,index:item.index}]:group;
+      if(!drag){
+        drag={box:true,x,y,base:toggle?previous:[]};
+      }else if(toggle){
+        const {id,index}=drag;
+        const rest=previous.filter(q=>q.id!==id||q.index!==index);
+        selectMany(rest.length===previous.length?[...rest,{id,index}]:rest);
+        drag={toggle:true};
+      }else if(group.some(q=>q.id===drag.id&&q.index===drag.index)){
+        drag={group:true,x,y,dx:0,dy:0};
+      }else{
+        group=[];
         const child=drag.a.top?.findIndex(o=>distance(x,y,toWorld(drag.a,o))<o.size/2);
         if(child>=0)drag.child=child;
         item={id:drag.id,index:drag.index,child:drag.child};
@@ -662,6 +725,34 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
   function preview(e){
     if(!drag)return;
     const {x,y}=position(e),{a,p,m}=drag;
+    if(drag.toggle)return;
+    if(drag.box){
+      const left=Math.min(x,drag.x),top=Math.min(y,drag.y),width=Math.abs(x-drag.x),height=Math.abs(y-drag.y);
+      const refs=new Map(drag.base.map(q=>[refKey(q),q]));
+      for(const {id,assets} of graph.rooms)assets.forEach((o,index)=>{
+        if(!o.hidden&&!o.editLocked&&o.x>=left&&o.x<=left+width&&o.y>=top&&o.y<=top+height)
+          refs.set(refKey({id,index}),{id,index});
+      });
+      drag.refs=[...refs.values()];
+      paint();
+      node('rect',{x:left,y:top,width,height,fill:green,'fill-opacity':.1,stroke:green,'stroke-width':1.5,'vector-effect':'non-scaling-stroke'});
+      status(refs.size+' selected');
+      return;
+    }
+    if(drag.group){
+      const dx=drag.dx=snap(x-drag.x,e),dy=drag.dy=snap(y-drag.y,e);
+      const refs=group;
+      drag.apply=dx||dy?()=>{
+        const objects=refs.filter(q=>!garden(q.id));
+        const plants=refs.filter(q=>garden(q.id)).map(q=>room(q.id).assets[q.index]);
+        const next=objects.length?moveItems(model,objects,dx,dy):{model,selection:[]};
+        const result=plants.length?editPlants(next.model,level,plants.map(o=>({...o,x:o.x+dx,y:o.y+dy}))):next.model;
+        selectMany([...next.selection,...plants.map(o=>({id:plantRoomId(level),plant:o.id}))]);
+        return result;
+      }:null;
+      paint();status(group.length+' items · Esc to cancel');
+      return;
+    }
     if(a)drag.point=e;else paint();
     drag.apply=null;
     try{
@@ -787,18 +878,19 @@ export function mapTools(root,{read,floor,save,status,focus,goTo}){
     if(!drag)return;
     if(tap&&drag.placing)e=tap;
     if(e)preview(e);
+    if(drag.box&&(e||tap))selectMany(drag.refs??drag.base);
     const apply=drag.apply,priorModel=model;
     const side=drag.m?.side;
     drag=null;toolbar();paint();
-    if(tap&&!e&&root.clientWidth<=950)root.classList.add('da-side-open');
+    if(tap&&!e&&root.clientWidth<=950&&(mode!=='items'||item))root.classList.add('da-side-open');
     if(!e&&side)bar.querySelector('[data-end='+side+']')?.focus({preventScroll:true});
     if(e&&apply){
       const keep=active,chosen=item;
       save(()=>{
         if(priorModel!==read())throw new Error('Map changed. Try again.');
-        const next=apply();model=next;active=next.connections.length>priorModel.connections.length?next.connections.at(-1).id:keep;item=chosen;return next;
-      },mode==='lights'?'Light placed.':mode==='items'?'Item moved.':'Path updated.');
+        const next=apply();model=next;active=next.connections.length>priorModel.connections.length?next.connections.at(-1).id:keep;if(!item?.plant)item=chosen;return next;
+      },mode==='lights'?'Light placed.':mode==='items'?(group.length?group.length+' items moved.':'Item moved.'):'Path updated.');
     }
   }
-  return {queueMove,stopMove,get mode(){return mode;},get pathId(){return mode==='paths'?active:null;},get stamping(){return !!stamp;},drop,sizeSelected,get hasItem(){return mode==='items'&&!!(item||stamp);},rotateSelected,clear,set(value){shortcut=false;stamp=null;indexPanel.reset();mode=value;adding=false;selectedLight=null;item=null;active=null;sync();},sync,paint,start,preview,finish,removeSelected};
+  return {queueMove,stopMove,get mode(){return mode;},get pathId(){return mode==='paths'?active:null;},get stamping(){return !!stamp;},drop,sizeSelected,get hasItem(){return mode==='items'&&!!(item||group.length||stamp);},rotateSelected,clear,set(value){shortcut=false;stamp=null;indexPanel.reset();mode=value;adding=false;selectedLight=null;selectMany([]);active=null;sync();},sync,paint,start,preview,finish,removeSelected};
 }

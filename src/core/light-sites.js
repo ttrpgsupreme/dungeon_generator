@@ -4,6 +4,8 @@ import {key,neighbors,rng} from './random.js';
 import {openYard} from './geometry.js';
 
 const emitters={
+  campstove:'hearth',minstrel:'candle',stonehearth:'hearth',castlehearth:'hearth',
+  firebox:'hearth',crucible:'hearth',votives:'candle',
   caldera:'hearth',fumarole:'hearth',lavaropes:'hearth',stewpot:'hearth',firepit:'hearth',
   forge:'hearth',hearth:'hearth',brazier:'hearth',coals:'hearth',iceflower:'frost',crystal:'frost',
   spores:'spores',shelfcap:'spores',caps:'spores',scrying:'arcane',candles:'candle',lantern:'lantern',torch:'torch'

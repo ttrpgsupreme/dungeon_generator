@@ -1,11 +1,13 @@
 import {siteFor} from '../content/catalog.js';
 import {rng,key} from './random.js';
+import {coastFrame} from './coast.js';
 
 export const surfaceRiver=theme=>siteFor(theme)?.environment.river==='surface';
 export const riverSite=theme=>['surface','underground'].includes(siteFor(theme)?.environment.river);
 export function riverMode(settings,index){
   const {theme,river}=settings;
   if(!riverSite(theme)||river==='off'||index&&surfaceRiver(theme))return null;
+  if(theme==='settlement'&&['coast','shore'].includes(river))return river;
   if(theme==='settlement'&&settings.settlementPattern==='riverside'&&river==='auto')return 'through';
   if(surfaceRiver(theme)&&river==='outside')return 'outside';
   if(river==='through'||river==='outside')return 'through';
@@ -87,5 +89,6 @@ export function spanRoute(level,start,end,blocked,connection,theme,bridgeStyle,s
   }
 }
 export function nearRift(level,p){
+  if(level.coast)return coastFrame(level).local(p[0]+.5,p[1]+.5)[0]<level.riverBank;
   return level.riverBank&&p[0]<level.riverBank||level.rift&&Math.abs(p[level.rift.axis]-level.rift.at)<=(level.rift.river?8:4);
 }

@@ -10,6 +10,10 @@ export function formFor(settings,level){
 }
 
 const layoutNotes={
+  song:'A broad music hall opens onto a second taproom, with space for musicians and supper tables.',
+  caravan:'A trading yard with wagons, canvas stalls and an independent stable range.',
+  hearth:'A narrow lodge with a long fireside hall, washroom and sheltered guest wing.',
+  dice:'A public dining hall leads to gaming tables, private meetings and a strongbox.',
   estate:'Long projecting wings enclose a formal entrance court as the estate grows.',
   ballroom:'A broad central ballroom leads from reception to the banquet rooms.',
   sun:'A circular hall forms the centre of a cluster of chapels with a rounded sanctuary.',

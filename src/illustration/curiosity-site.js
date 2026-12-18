@@ -12,8 +12,13 @@ const mounts={
 };
 import {stairPlan} from '../core/stairs.js';
 export function curiositySite(d,r,lights){
-  const motif=r.extraFeatures?.find(f=>f.motif?.startsWith('inn-'))?.motif;
+  const feature=r.extraFeatures?.find(f=>f.motif?.startsWith('inn-'));
+  const motif=feature?.motif;
   if(!motif)return null;
+  if(feature.furnished){
+    const a=r.assets.find(o=>o.type===motif&&!o.hidden);
+    return a?{id:motif.slice(4),x:a.x,y:a.y,radius:Math.max(a.width??a.span??1,a.depth??1)*.56}:null;
+  }
   const id=motif.slice(4),[mount,target]=mounts[id]??['inlay',1];
   const wall=['plaque','beam','lantern','coals','soil'].includes(mount);
   const floor=new Set(r.cells.map(q=>key(...q))),avoid=[],traffic=new Set(),neighbours=[];

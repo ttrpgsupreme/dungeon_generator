@@ -5,6 +5,11 @@ import {key,rng} from './random.js';
 import {architecturalPlan,circulation,distance,forward,roomSpace} from './room-space.js';
 import {stairPlan} from './stairs.js';
 import {setTabletops} from './tabletop.js';
+import {wetChamber} from './sewer.js';
+import {formFor} from '../content/forms.js';
+import {dressInn,damagedGoods,fitBar} from './taproom.js';
+import {stablePlan,stockStalls} from './stables.js';
+import {fireplaces,furRugs} from '../content/inn-goods.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const light=['stool','candles','coins','jars','skull','bones','urn','basket','scrolls','chair','drain','tongs','malt'];
@@ -24,7 +29,21 @@ function candidate(ctx,index,compact=false){
   const state=settings.condition,amount=(conditionScale[state]??1)*(richness[settings.wealth]??1);
   const training=r.purpose==='Training Yard',muster=r.purpose==='Muster Yard';
   const cell=profile.pattern==='cells';
-  const budget=cell||muster?3:clamp(Math.round(s.cells.length*(.07+settings.density*.0018)*amount*profile.density),4,training?6:45);
+  const bay=ctx.cellar&&!/Tally Room|Pump Room|Cistern/.test(r.purpose)||
+    profile.pattern==='stores'&&/Pantry|Granary|Supply|Cargo|Provision|Receiving|Storehouse|Warehouse|Trading Post/.test(r.purpose);
+  const stable=ctx.inn&&r.purpose==='Stables';
+  // Preserve the standard setting, but scale the whole optional allowance.
+  // A fixed base count previously swallowed most of the slider's range.
+  const level=settings.density;
+  const scale=level<=65?level/65:1+(level-65)/50;
+  const density=bay?Math.max(.21,profile.density*.13)+.117:.187*profile.density;
+  const signature=r.extraFeatures?.some(f=>f.furnished&&!f.motif?.startsWith('inn-'));
+  const taproom=ctx.inn&&['Common Room','Taproom','Dining Room'].includes(r.purpose);
+  const bedroom=profile.pattern==='sleep'&&!cell&&profile.theme!=='prison';
+  const rate=stable?.14:taproom?.345:bedroom?.37:ctx.inn?Math.max(.2,density):density;
+  const minimum=signature?8:taproom?12:bedroom?7:4;
+  const cap=training?6:ctx.sewer&&wetChamber(r)?7:45;
+  const budget=cell||muster?3:clamp(Math.round(Math.max(minimum,s.cells.length*rate*amount)*scale),taproom?6:stable?4:1,cap);
   const mirror=formal||random()<.5?1:-1;
   const zones=layout.zones.map(z=>({...z,u:Math.round(z.x*a)*mirror,v:Math.round(z.y*b)}));
   const [head,left,right,rear,stock]=zones;
@@ -69,6 +88,7 @@ function candidate(ctx,index,compact=false){
   // repairs collisions locally. Only a compact retry can shorten a fixture.
   function place(type,target,options={}){
     if(assets.length>=limit||!objects.has(type))return;
+    if(type==='hearth'&&fireplaces.some(t=>fixtures.has(t)))return;
     const meta=objects.get(type);
     const wall=meta.anchor==='wall'||options.wall;
     const loose=meta.category==='terrain';
@@ -82,6 +102,7 @@ function candidate(ctx,index,compact=false){
     const choices=[];
     for(const t of sites){
       if(!available(t)||wall&&!t.walls.length)continue;
+      if(target.name==='Supper'&&t.walls.length&&['roundtable','draughts'].includes(type))continue;
       if(type==='throne'&&(!t.walls.includes(turns)||t.v>=0))continue;
       const delta=dist(t,target);
       if(delta>(options.range??Infinity))continue;
@@ -106,6 +127,7 @@ function candidate(ctx,index,compact=false){
           if(!available(q)||wall&&!vertical&&!q.walls.includes(turn))continue;
           tiles.push(q);
         }
+        if(fireplaces.includes(type)&&tiles.some(p=>p.window||p.threshold))continue;
         if(meta.avoid.length&&assets.some(o=>meta.avoid.includes(o.type)&&tiles.some(p=>Math.hypot(o.x-p.x-.5,o.y-p.y-.5)<1.1)))continue;
         const front=wall||type==='throne'?tiles.map(p=>floor.get(key(p.x+dx,p.y+dy))?.i).filter(i=>i!=null):tiles.flatMap(p=>p.adj);
         if(!front.length)continue;
@@ -134,8 +156,18 @@ function candidate(ctx,index,compact=false){
   }
   if(control)ensure('wheel',stock);
   if(brood&&profile.focus!=='nest')ensure('nest',rear);
+  const stalls=stable&&stablePlan(r,s,index);
+  if(stalls){
+    for(const id of stalls.aisle)aisle.add(id);
+    for(const {p,turn,short} of stalls.rails)place('stallrail',p,{turn,short,range:0,zone:'Stall divider'});
+    if(settings.anchor==='auto'&&stalls.bays.length){
+      const {u,v}=stalls.bays[0].row[0];head.u=u;head.v=v;
+    }
+  }
   const focus=colony&&!brood&&profile.focus==='nest'?'bones':profile.focus;
-  const primary=ensure(focus,head,{turn:throne?turns:undefined,free:layout.form==='island'||settings.anchor==='center'});
+  const bar=taproom&&focus==='counter'&&!compact&&settings.anchor==='auto'&&
+    fitBar({space:s,forward,available,place,assets,rollback,aisle,head,random,budget});
+  const primary=bar||ensure(focus,head,{turn:throne?turns:undefined,free:layout.form==='island'||settings.anchor==='center'});
   const anchor=primary?local(s,primary):head;
   if(throne&&primary){
     if(primary.rotation!==turns*90||!s.tiles(primary)[0].walls.includes(turns))missing.push('throne facing entrance');
@@ -153,13 +185,31 @@ function candidate(ctx,index,compact=false){
   };
   function seatAt(table,type='chair'){
     const facing=Math.round(table.rotation/90)%4;
-    for(const side of [0,2,1,3]){
+    if(taproom&&['roundtable','draughts'].includes(table.type)){
+      const near=assets.filter(o=>o.zone===table.zone&&['chair','stool'].includes(o.type)&&Math.hypot(o.x-table.x,o.y-table.y)<1.5);
+      const choices=random.shuffle([0,1,2,3,4,5,6,7]).map(i=>{
+        const rad=i*Math.PI/4,x=table.x+Math.round(Math.cos(rad)),y=table.y+Math.round(Math.sin(rad));
+        const tile=floor.get(key(Math.floor(x),Math.floor(y)));
+        const separation=Math.min(2,...near.map(o=>Math.hypot(o.x-x,o.y-y)));
+        return {tile,i,separation};
+      }).filter(({tile,separation})=>available(tile)&&!tile.threshold&&separation>1);
+      for(const {tile,i} of choices){
+        const o=place(type,tile,{range:0,turn:0,zone:table.zone});
+        if(!o)continue;
+        o.rotation=(i*45+90+random.int(-13,13)+360)%360;
+        o.tucked=i%2===1;
+        pairs++;return o;
+      }
+      return;
+    }
+    const sides=[0,2,1,3];
+    for(const side of sides){
       const turn=(facing+side)%4,[x,y]=forward[turn];
       for(const tile of s.tiles(table)){
         const seat=floor.get(key(tile.x+x,tile.y+y));
         if(!available(seat))continue;
         const o=place(type,seat,{range:0,turn:(turn+2)%4,zone:table.zone});
-        if(o){o.tucked=side===0||side===2;pairs++;return o;}
+        if(o){o.tucked=(side===0||side===2)&&!['roundtable','draughts','vanity'].includes(table.type);pairs++;return o;}
       }
     }
   }
@@ -176,6 +226,17 @@ function candidate(ctx,index,compact=false){
       });
       if(ok){pairs+=2;return true;}
       rollback(before);
+    }
+    // When the bar takes the preferred bay, search for a complete dining set.
+    if(required&&taproom){
+      for(const p of sites)for(const turn of [turns,(turns+1)%4,(turns+2)%4,(turns+3)%4]){
+        const [dx,dy]=forward[turn];
+        const at=(i,j)=>floor.get(key(p.x+i*dx+j*dy,p.y+i*dy-j*dx));
+        if(![-1,0,1].every(i=>available(at(i,0))&&available(at(i,1))))continue;
+        const exact=(type,i)=>place(type,at(i,0),{turn,range:0,zone:target.name});
+        if(exact('banquet',0)&&exact('bench',-1)&&exact('bench',1)){pairs+=2;return true;}
+        rollback(before);
+      }
     }
     if(required){
       const table=place('table',target);
@@ -210,12 +271,68 @@ function candidate(ctx,index,compact=false){
         if(seat)taken.add(seat);else missing.push(type);
       }else if(base){
         const q=local(s,base);
-        ensure(type,offset(q,type==='chair'?0:1,type==='chair'?1:0),{close:q,radius:type==='chair'?1.6:2.6,turn:type==='chair'?(base.rotation/90+2)%4:undefined});
+        if(bedroom&&type==='chest'&&base.type==='bed'){
+          const [dx,dy]=forward[base.rotation/90];
+          ensure(type,local(s,{x:base.x+1.5*dx,y:base.y+1.5*dy}),{close:q,radius:2.6});
+        }else ensure(type,offset(q,type==='chair'?0:1,type==='chair'?1:0),{close:q,radius:type==='chair'?1.6:2.6,turn:type==='chair'?(base.rotation/90+2)%4:undefined});
       }else ensure(type,zones[1+j%4]);
     }
   }
   if(missing.length)return {assets,missing,invalid:'Missing '+missing.join(', ')};
+  const curiosity=r.extraFeatures?.find(f=>f.furnished&&f.motif?.startsWith('inn-'))?.motif;
+  if(curiosity&&!s.fixed.some(o=>o.type===curiosity)){
+    const wall=['inn-oracle','inn-mirror','inn-whale','inn-anchor','inn-bell','inn-clock','inn-loom'].includes(curiosity);
+    const target={u:-mirror*Math.max(1,a-2),v:wall?b:Math.max(1,b-2),name:'Inn curiosities'};
+    if(!wall||!place(curiosity,target,{wall:true})){
+      place(curiosity,target)??place(curiosity,target,{short:true});
+    }
+  }
   const core=assets.length;
+  function bedside(bed){
+    if(!bed||assets.length>=budget||bed.freeform)return;
+    const [dx,dy]=forward[Math.round(bed.rotation/90)%4];
+    const x=bed.x-dx*.5,y=bed.y-dy*.5;
+    for(const sign of [mirror,-mirror]){
+      const target=local(s,{x:x+dy*sign,y:y-dx*sign});
+      if(place('nightstand',target,{range:.1,turn:bed.rotation/90,zone:'Bedside'}))return;
+    }
+    nearby('nightstand',bed,1,0,1.85,{zone:'Bedside'});
+  }
+  if(bedroom){
+    const bed=fixtures.get('bed')??fixtures.get('canopybed');
+    if(!fixtures.has('nightstand'))bedside(bed);
+    if(!/Barracks|Bunk|Dormitory|Hostel|Guard|Soldier|Staff Quarters|Worker Quarters/.test(r.purpose)&&assets.length+2<=budget){
+      const vanity=place('vanity',right,{wall:true,zone:'Dressing'});
+      if(vanity)seatAt(vanity,'stool');
+    }
+    if(assets.length+2<=budget&&s.cells.length>=30&&!/Barracks|Dormitory|Hostel/.test(r.purpose)){
+      const n=assets.length;
+      const table=place(suite?'writingtable':'roundtable',rear,{range:3});
+      if(table&&!seatAt(table))rollback(n);
+    }
+  }
+  const domestic=/^(Cottage|Farmhouse|Coaching Inn|Common Room|Taproom|Parlour|Private Suite|Guest Quarters|Great Hall|Throne Room|Dining Room|Road Lodge|Boarding House)$/.test(r.purpose);
+  if(domestic&&!(r.purpose==='Common Room'&&ctx.inn==='hearth')&&!compact&&assets.length<budget){
+    const hearthRoll=rng(ctx.seed+'/fireside');
+    const grand=suite||throne||/Great Hall/.test(r.purpose)||settings.wealth==='wealthy';
+    const house=['Cottage','Farmhouse','Road Lodge','Boarding House'].includes(r.purpose);
+    const existing=s.fixed.concat(assets).find(o=>o.type==='hearth'||fireplaces.includes(o.type));
+    const fire=existing??(hearthRoll()<(house?.88:.55)&&
+      place(grand?fireplaces[1]:fireplaces[0],{u:mirror*a,v:0,name:'Fireside'},{wall:true}));
+    if(assets.length<budget&&!s.fixed.some(o=>furRugs.includes(o.type))&&hearthRoll()<(fire?.8:.38)){
+      const rug=hearthRoll.pick(grand?furRugs:furRugs.slice(0,3));
+      if(fire){
+        const [dx,dy]=forward[Math.round(fire.rotation/90)%4];
+        const spot=local(s,{x:fire.x+dx*2-dy*.5,y:fire.y+dy*2+dx*.5});
+        place(rug,spot,{range:1.5,turn:Math.round(fire.rotation/90)%4,zone:'Fireside'});
+      }else place(rug,rear,{range:2,zone:'Furs'});
+    }
+  }
+  if(r.purpose==='Linen Store'&&assets.length+2<=budget){
+    const n=assets.length;
+    const table=place('table',right,{range:3});
+    if(table&&!seatAt(table,'stool'))rollback(n);
+  }
   const add=(type,target,opts={})=>{
     if(assets.length>=budget||type==='nest'&&colony&&!brood||type==='banquet')return;
     return place(type,target,{range:2.8,...opts});
@@ -245,10 +362,40 @@ function candidate(ctx,index,compact=false){
     if(index===1||index===2)for(const z of zones.slice(2))add('vat',z);
     for(let i=0;i<3&&assets.length<budget;i++)nearby('cask',fixtures.get('cask'),i-1,1);
   }
+  // Build outward from the working fixture. Keep the central route for
+  // visitors, with wall-mounted pieces facing their accessible side.
+  const wallPieces=['memorial','firebox','toolrail','scrollpress','bottlebin','pantryrack','linenpress'];
+  const parents={votives:['memorial','altar','shrine'],crucible:['firebox','mouldbench','forge'],
+    toolrail:['workbench','anvil'],harvest:['pantryrack','counter'],alembic:['workbench','retort'],
+    washbowl:['bed','cot','basin'],slipperchest:['bed','cot'],arrowstand:['rack'],
+    fieldkit:['bedroll','rack'],scrollpress:['desk','lectern'],reliquary:['shrine','altar']};
+  if(!stable)for(const [i,type] of profile.fittings.entries()){
+    if(bar&&['pantryrack','bottlebin'].includes(type))continue;
+    if(assets.length>=budget&&!(signature&&!i))break;
+    if(assets.some(o=>o.type===type&&o.fixed))continue;
+    const parent=parents[type]?.map(k=>fixtures.get(k)).find(Boolean);
+    const wall=wallPieces.includes(type)||type==='washbowl'&&suite;
+    const flank=i<2?-mirror:mirror;
+    let target=[left,right,rear,stock][i];
+    if(type==='memorial'||type==='quenchvat'||type==='mouldbench')
+      target={u:flank*(wall?a:Math.max(1,a-1)),v:-Math.floor(b/2),name:'Side aisle'};
+    if(type==='firebox')target={...anchor};
+    if(type==='washbowl'&&suite)target=stock;
+    else if(parent){
+      const [dx,dy]=forward[Math.round(parent.rotation/90)%4];
+      const reach=type==='slipperchest'?1.5:1;
+      target=local(s,{x:parent.x+dx*reach,y:parent.y+dy*reach});
+    }
+    const opts={wall,zone:'Fittings',range:wall?4:2.6};
+    const fitted=place(type,target,opts);
+    if(!fitted&&signature&&!i)place(type,target,{zone:'Fittings'})??place(type,target,{short:true,zone:'Fittings'});
+  }
+  if(stalls)stockStalls(stalls,place,assets,budget,index);
+  else if(ctx.inn) dressInn({style:ctx.inn,purpose:r.purpose,a,b,mirror,turns,place,seatAt,assets,budget,random,rollback,local:o=>local(s,o)});
   const group=profile.assembly;
-  if(!cell&&profile.furnishings.length&&assets.length<budget){
-    const kind=profile.furnishings[index%profile.furnishings.length];
-    if(kind==='nightstand'&&fixtures.has('bed'))nearby(kind,fixtures.get('bed'),1,0,1.8);
+  const kind=profile.furnishings[index%profile.furnishings.length];
+  if(!stable&&!taproom&&!cell&&kind&&assets.length<budget&&!(bedroom&&fixtures.has(kind))){
+    if(kind==='nightstand'&&fixtures.has('bed'))bedside(fixtures.get('bed'));
     else if(kind==='canopybed'&&!suite&&settings.wealth==='extravagant')add(kind,stock);
     else if(kind==='writingtable'||kind==='roundtable'){
       const station=add(kind,stock);
@@ -263,6 +410,7 @@ function candidate(ctx,index,compact=false){
     const n=assets.length;
     const main=add(type,z);
     if(!main)return;
+    if(bedroom&&type==='bed')bedside(main);
     for(const [i,child] of group.slice(1).entries()){
       if(assets.length>=budget&&child!=='chair')break;
       if(child==='nest'&&colony&&!brood)continue;
@@ -271,12 +419,78 @@ function candidate(ctx,index,compact=false){
       if(!item&&seat){rollback(n);break;}
     }
   }
-  if(suite){
+  if(bay){
+    // Group stock in bays. Each placement still has to pass circulation.
+    const stockTypes=/Wine|Bottle|Cask|Aging/.test(r.purpose)?['cask','barrel','cask','crate']:
+      /Grain|Root|Cold|Salt/.test(r.purpose)?['sacks','crate','basket','barrel']:
+      /Cooper|Barrel/.test(r.purpose)?['barrel','cask','barrel','crate']:['crate','barrel','crate','sacks'];
+    const side=random.pick([-1,1]);
+    for(let step=0;step<=b*2&&assets.length<budget;step++){
+      for(let row=0;row<2&&assets.length<budget;row++){
+        for(const sign of [side,-side]){
+          const u=sign*(a-row),v=mirror*(step%2?1:-1)*(b-Math.floor(step/2));
+          if(Math.abs(u)<2||row&&Math.abs(v)<2)continue;
+          const type=stockTypes[(index+Math.floor(step/3)+(sign===side?0:2)+row)%4];
+          add(type,{u,v,name:'Storage bay'},{range:.6});
+        }
+      }
+    }
+  }else if(ctx.sewer&&r.purpose==='Hidden Cache'){
+    const table=add('table',left);
+    if(table)seatAt(table);
+    add('lantern',head);
+    add('bedroll',right);
+    add('bedroll',rear);
+    add('chest',stock);
+    for(const z of [stock,rear,right])station(z);
+  }else if(taproom){
+    if(!fixtures.has('table')&&assets.length+2<=budget){
+      const n=assets.length,table=add('table',right);
+      if(table&&!seatAt(table))rollback(n);
+    }
+  }else if(profile.pattern==='dining'&&s.cells.length>=35){
+    const n=assets.length;
+    const table=add('table',right);
+    if(table){
+      if(!seatAt(table))rollback(n);
+      else seatAt(table);
+    }
+    for(const z of [rear,stock])station(z);
+  }else if(profile.pattern==='memorial'||['Casting Floor','Furnace Hall','Quench Baths'].includes(r.purpose)){
+    // A paired work area or a quiet devotional aisle, without repeating
+    // the room's primary object in every unused corner.
+    if(profile.pattern==='memorial'){
+      for(const u of [-1,1])add('bench',{u:u*Math.max(1,a-2),v:1,name:'Mourners'},{turn:(turns+1)%4,range:2});
+      add('votives',right);
+    }else{
+      const work=fixtures.get('firebox')??fixtures.get('mouldbench')??fixtures.get('quenchvat');
+      if(work&&assets.length<budget)nearby('anvil',work,0,2,2.7);
+      if(!fixtures.has('bucket'))add('bucket',rear);
+      if(!fixtures.has('ingots'))add('ingots',stock);
+      if(!fixtures.has('workbench'))add('workbench',right);
+      if(work&&assets.length<budget)nearby('tongs',work,1,0,1.8);
+      if(s.cells.length>=56){
+        // Keep incoming material together on the wall across from the pour.
+        const supply={u:mirror*(a-1),v:b-1,name:'Receiving'};
+        const cart=add('handcart',supply);
+        if(cart)for(const [i,type] of ['crate','barrel','sacks'].entries()){
+          if(assets.length>=budget)break;
+          nearby(type,cart,i===1?-mirror:mirror,i===2?-1:0,1.6,{zone:'Storage bay'});
+        }
+      }
+    }
+  }else if(bedroom&&(suite||/Chamber|Lodging|Guest|Apartments|Bedroom|Cottage/.test(r.purpose))){
+    if(!suite&&s.cells.length>=42)station(stock);
+    const bed=fixtures.get('bed');
+    if(bed&&assets.length<budget)nearby('slippers',bed,-1,1,1.9,{zone:'Bedside'});
+    if(assets.length<budget)nearby('foldedrobe',fixtures.get('vanity')??bed,1,0,2);
+  }else if(suite){
     const desk=add('desk',right);
     if(desk&&!seatAt(desk))rollback(assets.length-1);
-  }else if(!cell&&!muster&&profile.pattern!=='transit'){
-    for(const z of zones.slice(1))station(z);
-    if(budget>=16)for(const z of zones.slice(1))station({...z,v:Math.round(z.v*.45),u:Math.round(z.u*.6)});
+  }else if(!stable&&!cell&&!muster&&profile.pattern!=='transit'){
+    const repeats=family==='wild'||family==='dorm'||family==='store'||family==='meal'||profile.pattern==='library';
+    for(const z of zones.slice(1,repeats?5:3))station(z);
+    if(repeats&&budget>=16)for(const z of zones.slice(1))station({...z,v:Math.round(z.v*.45),u:Math.round(z.u*.6)});
   }
   for(const [i,type] of profile.optional.slice(group.length,profile.optional.length-profile.furnishings.length).entries()){
     if(['chair','bench','desk','banquet','stool'].includes(type)||assets.length>=budget)continue;
@@ -285,11 +499,26 @@ function candidate(ctx,index,compact=false){
     const related=assets.find(o=>objects.get(o.type)?.compatible.includes(type));
     if(related)nearby(type,related);else add(type,zones[1+i%4]);
   }
+  if(level>65&&!stable&&!cell&&!muster&&!training&&!throne&&profile.pattern!=='transit'){
+    const extra=random.shuffle([...new Set([...profile.fittings,...profile.furnishings,...profile.optional])]);
+    let remaining=Math.ceil((level-65)*s.cells.length/330);
+    for(const type of extra){
+      if(remaining<=0||assets.length>=budget)break;
+      if(['bench','chair','stool','banquet','table','bed','cot','canopybed','throne','nest'].includes(type)||fixtures.has(type))continue;
+      if(add(type,random.pick([stock,rear,left,right])))remaining--;
+    }
+  }
   const story=[...profile.story];
+  if(!cell&&family!=='wild'&&profile.pattern!=='transit'&&s.cells.length>=25){
+    for(const type of damagedGoods(state,random)){
+      if(assets.length>=budget+2)break;
+      place(type,random.pick([rear,stock,left]),{decor:true,range:2.5,zone:'Disrepair'});
+    }
+  }
   const trace=CONDITIONS[state]?.assets;
   if(trace&&r.number%2===0&&!colony)story.unshift(random.pick(trace));
   for(const type of story){
-    if(assets.length>=Math.max(core+3,budget+4)||fixtures.has(type)||type==='nest')continue;
+    if(assets.length>=(level<65?budget+Math.floor(level/20):Math.max(core+3,budget+4))||fixtures.has(type)||type==='nest')continue;
     if(assets.some(o=>objects.get(o.type)?.surface.includes(type)))continue;
     const parent=assets.find(o=>objects.get(o.type)?.compatible.includes(type))??primary;
     if(!nearby(type,parent,-1,1,3.5,{decor:true})&&profile.story.includes(type))
@@ -337,7 +566,9 @@ export function compose(d,r,{stairs,architecture,settings={},preview=false}={}){
   if(options.symmetry==='inherit')options.symmetry=profile.symmetry;
   const space=roomSpace(d,r,stairs??stairPlan(d).get(r.id)??[],architecture??architecturalPlan(d,r.level),options,profile);
   const colony=d.settings.condition==='nesting';
-  const ctx={space,r,profile,settings:options,seed:d.seed+'/design/'+r.id+'/'+(r.revision??0),
+  const ctx={space,r,profile,settings:options,cellar:(r.siteTheme??d.settings.theme)==='cellars',seed:d.seed+'/design/'+r.id+'/'+(r.revision??0),
+    sewer:(r.siteTheme??d.settings.theme)==='sewer',
+    inn:profile.theme==='inn'&&formFor({...d.settings,theme:'inn'},0).style,
     colony,brood:colony&&nestingRooms(d).has(r.id),control:d.environment?.controlRoomId===r.id};
   const auto=options.layout==='auto'||!profile.layouts[Number(options.layout)];
   const ids=preview?[0,1,2,3,4]:auto?rng(ctx.seed).shuffle([0,1,2,3,4]):[Number(options.layout)];
@@ -355,7 +586,11 @@ export function compose(d,r,{stairs,architecture,settings={},preview=false}={}){
         o.id=r.id+'-asset-'+counter++;
       }
       decorate(plan.assets,ctx,r.decorationRevision??0);
-      plan.assets=setTabletops(plan.assets,profile,rng(ctx.seed+'/surfaces/'+(r.decorationRevision??0)));
+      for(const o of plan.assets)if(!o.fixed&&(ctx.cellar||profile.pattern==='stores'||o.zone==='Storage bay')&&['barrel','crate','cask','sacks','basket'].includes(o.type)){
+        o.scale=.88;
+        if(['barrel','crate','cask'].includes(o.type))o.storage=true;
+      }
+      plan.assets=setTabletops(plan.assets,profile,rng(ctx.seed+'/surfaces/'+(r.decorationRevision??0)),false,options.density);
     }
     candidates.push(plan);
     if(auto&&!preview&&candidates.filter(p=>!p.invalid&&!p.compact).length>=2)break;
@@ -379,7 +614,7 @@ export function redesign(d,r,settings,decorOnly=false){
     r.design=policy;
     decorate(r.assets,{profile,settings:{...policy,condition:policy.condition==='inherit'?d.settings.condition:policy.condition},
       seed:d.seed+'/design/'+r.id+'/'+(r.revision??0)},r.decorationRevision);
-    setTabletops(r.assets,profile,rng(d.seed+'/surfaces/'+r.id+'/'+r.decorationRevision),true);
+    setTabletops(r.assets,profile,rng(d.seed+'/surfaces/'+r.id+'/'+r.decorationRevision),true,settings.density??r.density??d.settings.density);
     return;
   }
   const next={...r,design:settings,density:settings.density,revision:(r.revision??0)+1};

@@ -19,6 +19,7 @@ export function doorFor(settings){
 // Dimensions are in a 32-unit square. Use strong exterior strokes and lighter
 // incisions so the silhouette survives a small grid and high-resolution export.
 export function symbol(ctx,type,set,p,variant=0,context){
+  if(Object.hasOwn(details,type)&&typeof details[type]==='function')return details[type](ctx,type,p,variant,set);
   if(set==='oak'){if(drawOak(ctx,type,variant))return;set='illustrated'}
   ctx.save();ctx.scale(1/32,1/32);
   const paint=set==='illustrated'?paints(type,p,variant%3,context):null;

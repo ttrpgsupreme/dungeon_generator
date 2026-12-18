@@ -2,6 +2,7 @@ import {escapeHTML as h} from '../core/random.js';
 import {storyKey} from '../core/chronicle.js';
 import {residentIndex} from '../world/residents.js';
 import {workingDossier} from '../world/properties.js';
+import {farmland,townCentres} from '../content/settlement.js';
 
 export function person(m,link=()=>'',expanded=false){
   const p=m.dossier;
@@ -31,6 +32,8 @@ function propertyRoster(q,expanded){
 }
 
 export function peopleAt(d,r,expanded=false){
+  const town=(r.siteTheme??d.levels?.[r.level]?.location?.theme??d.settings.theme)==='settlement';
+  if(town&&townCentres.has(r.purpose))return '';
   const family=d.households?.find(f=>f.sites.includes(r.id));
   const faction=d.factions.find(f=>f.id===r.factionId);
   const occupants=(family?.members??faction?.members??[]).filter(m=>m.room===r.id);
@@ -39,10 +42,17 @@ export function peopleAt(d,r,expanded=false){
     const room=d.rooms.find(q=>q.id===id);
     return !expanded&&room&&id!==r.id?`<button data-room="${h(id)}">#${room.number}</button>`:'';
   };
+  if(town&&farmland.has(r.purpose)){
+    if(!family)return '';
+    const home=d.rooms.find(q=>q.id===family.sites[0]);
+    return `<section class="da-key-section df-property"><h3>Land ownership</h3><p>${h(family.surname)} household · ${h(home?.name??'')}${home?' '+link(home.id):''}</p></section>`;
+  }
+  const land=family?.sites.map(id=>d.rooms.find(q=>q.id===id)).filter(q=>farmland.has(q?.purpose))??[];
   const people=family?residentIndex(d):[];
   const property=people.find(p=>p.property?.room===r)?.property;
   return propertyRoster(property,expanded)+`<section class="da-key-section df-occupants"><h3>${family?h(family.surname)+' household · '+family.members.length+' members':'Local contacts'}</h3>
     ${family?`<p>${h(r.district??d.name)} · ${h(family.lineage)}</p><p>${h(family.pressure)}</p>`:''}
+    ${land.length?`<p>Owns ${land.map(q=>h(q.name)+' '+link(q.id)).join(', ')}</p>`:''}
     ${occupants.map(m=>person(workingDossier(people.find(p=>p.m===m)??{m}),link,expanded)).join('')}</section>`;
 }
 

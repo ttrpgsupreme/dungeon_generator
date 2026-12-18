@@ -177,9 +177,19 @@ export function illustrated(ctx,type,v,p,paint){
       pen('M'+(-39+i*8)+' '+y+'l1 16h6l-1 -16Z',[rust,teal,cream,iron][(i+v)%4]);
     }
     break;
-  case 'bench':case 'chair':case 'stool':
-    if(type==='stool')o(0,0,29,oak);
-    else if(type==='chair'){
+  case 'stool':
+    o(0,1,35,ink);o(0,-1,32,oak);o(0,-1,27,v===1?teal:oak);
+    if(v===1){
+      o(0,-1,22,null);o(0,-1,4,gold);
+      pen('M-12 -13L-5 -6M5 4L12 11M-12 11L-5 4M5 -6L12 -13');
+    }else{
+      pen('M-24 -12Q-6 -10 24 -12M-25 9Q-5 7 25 9M-14 -18L6 -18M-19 -4Q-8 -6 -2 -3T18 -2M-12 15L12 16');
+      pen('M-5 2Q2 -3 8 2Q2 6 -5 2Z',ink);
+    }
+    for(let i=0;i<3;i++){const a=i*2*Math.PI/3+.45;o(Math.cos(a)*29,Math.sin(a)*29-1,2.4,gold);}
+    break;
+  case 'bench':case 'chair':
+    if(type==='chair'){
       pen('M-26 -30H26V30H-26Z',oak);
       pen('M-22 -15Q0 -19 22 -15L20 25H-20Z',noble||v===2?teal:oak);
     }else pen('M-43 -14H43V14H-43Z',oak);

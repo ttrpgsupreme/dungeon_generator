@@ -156,7 +156,7 @@ export function shapeFloor(rooms,theme,settings,level,keepShape){
           if(j<=0)return true;
           const t=j/(depth+.5),u=Math.abs(x-room.cx);
           if(profile==='cross')return j<=depth/2?u<=a-1:u<=a;
-          if(profile==='turret')return j===1?u<=1:u<=Math.max(1,Math.round(a*Math.sin(Math.PI*(j-1)/depth)));
+          if(profile==='turret')return u<=Math.max(1,Math.round(Math.min(a,depth)*Math.sqrt(1-t*t)));
           return u<=Math.max(1,Math.round(a*(profile==='bow'?Math.sqrt(1-t*t):1-.8*t)));
         });
         room.shape='joined';

@@ -3,6 +3,7 @@ import {field} from './field.js';
 import {rng} from '../core/random.js';
 import {outdoors} from '../content/settlement.js';
 import {tree} from './woodland.js';
+import {fireplaces} from '../content/inn-goods.js';
 
 // Overhead profiles face right. Keep hooves tucked under the shoulders
 // and haunches so the outline is carried by the head, ears and tail.
@@ -53,7 +54,7 @@ export function animal(ctx,herd,p,mono,v=0){
   ctx.restore();
 }
 
-export function drawPlots(ctx,d,p){
+export function drawPlots(ctx,d,p,plants){
   if(d.settings.theme!=='settlement')return;
   const mono=d.settings.palette==='ink';
   for(const r of d.rooms){
@@ -83,7 +84,8 @@ export function drawPlots(ctx,d,p){
     }else if(r.purpose==='Cropland'){
       field(ctx,w,h,p,mono,rand);
     }else if(r.purpose==='Orchard'){
-      for(let x=-w+1;x<w-.55;x+=2)for(let y=-h+1;y<h-.55;y+=2)tree(ctx,x,y,.88,p,mono,rand);
+      for(let x=-w+1;x<w-.55;x+=2)for(let y=-h+1;y<h-.55;y+=2)
+        if(!plants?.add('orchard',r.cx+.5+x,r.cy+.5+y,.88))tree(ctx,x,y,.88,p,mono,rand);
     }else{
       const fungi=r.purpose==='Mushroom Beds';
       for(let x=-w+.45;x<w-.28;x+=.84){
@@ -169,9 +171,60 @@ export function townStreets(paths){
   return runs;
 }
 
+export function chimneyFor(base,upper){
+  // A shared flue runs up through the building. Use the highest working
+  // hearth, inset from the eaves even on a rounded or stepped roof.
+  const visited=new Set();
+  let fire;
+  for(let r=base;r&&!visited.has(r.id);r=upper.get(r.id)){
+    visited.add(r.id);
+    fire=r.assets.find(o=>!o.hidden&&(o.type==='hearth'||fireplaces.includes(o.type)))??fire;
+  }
+  if(!fire)return;
+  const floor=new Set(base.cells.map(c=>c.join(',')));
+  let best;
+  for(const [i,j] of base.cells){
+    const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([u,v])=>!floor.has((i+u)+','+(j+v)));
+    const score=Math.hypot(i+.5-fire.x,j+.5-fire.y)+(edge?2:0);
+    if(!best||score<best.score)best={x:i+.5,y:j+.5,score};
+  }
+  return best;
+}
+
+function drawChimney(ctx,spot,p,mono){
+  ctx.save();ctx.translate(spot.x,spot.y);
+  ctx.lineJoin='round';ctx.lineWidth=.055;ctx.strokeStyle=p.ink;
+  function brick(x,y,w,h,color){
+    ctx.fillStyle=mono?p.floor:color;
+    ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
+  }
+  ctx.fillStyle=p.ink;ctx.globalAlpha=.26;ctx.fillRect(-.32,-.25,1.13,1.06);
+  ctx.globalAlpha=1;
+  brick(-.54,-.44,1.08,1.02,'#766154');
+  for(let j=0;j<2;j++)for(let i=0;i<3;i++)brick(-.48+i*.32,.22+j*.14,.32,.14,(i+j)%2?'#aa7457':'#c48c67');
+  brick(-.56,-.55,1.12,.88,'#d1b89a');
+  brick(-.42,-.43,.84,.63,'#96735c');
+  ctx.fillStyle=p.ink;ctx.fillRect(-.31,-.34,.62,.45);
+  ctx.restore();
+}
+
+function drawSmoke(ctx,spot,wind,random){
+  ctx.save();
+  ctx.translate(spot.x,spot.y-.13);
+  for(let i=0;i<10;i++){
+    const t=i/9,r=.28+t*.85;
+    const x=wind*(t*t*2.7+Math.sin(t*8)*.19),y=-t*2.9+random()*.1;
+    const haze=ctx.createRadialGradient(x,y,0,x,y,r);
+    haze.addColorStop(0,'#fff8ed');haze.addColorStop(.55,'#ede5dc99');haze.addColorStop(1,'#e7ded500');
+    ctx.globalAlpha=.32*(1-t*.89);ctx.fillStyle=haze;ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  ctx.restore();
+}
+
 export function roofscape(ctx,d,shells,p,mono,reveal){
   const plots=d.rooms.filter(r=>!r.level&&!outdoors.has(r.purpose));
   const upper=new Map(d.rooms.filter(r=>r.above).map(r=>[r.above,r]));
+  const smoke=[],wind=rng(d.seed+'/wind')()<.5?-1:1;
   for(const ring of shells){
     const xs=ring.map(v=>v[0]),ys=ring.map(v=>v[1]);
     const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
@@ -207,11 +260,11 @@ export function roofscape(ctx,d,shells,p,mono,reveal){
     }
     ctx.fillStyle=p.ink;ctx.fillRect(-ridge,-.14,ridge*2,.28);
     ctx.fillStyle=p.floor;ctx.fillRect(-ridge,-.12,ridge*2,.075);
-    if(rand()<.74){
-      ctx.translate(a*.47,-b*.54);
-      ctx.fillStyle=p.floor;ctx.fillRect(-.42,-.37,.84,.74);ctx.strokeRect(-.42,-.37,.84,.74);
-      ctx.fillStyle=p.ink;ctx.fillRect(-.25,-.21,.5,.42);
-    }
     ctx.restore();
+    const spot=chimneyFor(r,upper);
+    if(!spot)continue;
+    drawChimney(ctx,spot,p,mono);
+    if(!mono&&!['burned','collapsed','abandoned','ruined','evacuated'].includes(d.settings.condition))smoke.push({spot,rand});
   }
+  for(const {spot,rand} of smoke)drawSmoke(ctx,spot,wind,rand);
 }

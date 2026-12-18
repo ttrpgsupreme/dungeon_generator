@@ -1,4 +1,5 @@
 import {keepPlan} from './keep.js';
+import {pierPlan} from './coast.js';
 import {rng,key} from './random.js';
 
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -28,8 +29,14 @@ export function ramparts(d,level,plan=keepPlan(d,level)){
   const inset=gates.some(g=>g.some(([x,y])=>!x||!y||x===width))?0:3;
   const {corners:wardCorners=[]}=plan;
   const points=[];
+  const {riverBank=0,coastSide='west',coast}=d.levels[level];
   function pin(x,y){
-    points.push([Math.max(inset+(d.levels[level].riverBank??0),Math.min(width-inset,x)),Math.max(inset,Math.min(height-inset,y))]);
+    points.push([Math.max(inset+(coastSide==='west'?riverBank:0),Math.min(width-inset-(coastSide==='east'?riverBank:0),x)),
+      Math.max(inset+(coastSide==='north'?riverBank:0),Math.min(height-inset-(coastSide==='south'?riverBank:0),y))]);
+  }
+  if(coast==='coast'&&gates.length&&enclosure!=='open'){
+    const {reach,mid,low,high,end,toMap}=pierPlan(d.levels[level],gates[0]);
+    if(reach)for(const t of [low-2,high+2])pin(...toMap(end,mid+t));
   }
   for(const [x,y] of wardCorners)for(const dx of [-5,5])for(const dy of [-5,5])pin(x+dx,y+dy);
   for(const room of d.rooms.filter(r=>r.level===level)){

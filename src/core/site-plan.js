@@ -54,6 +54,11 @@ function dimensions(theme,role,style,adjust,random){
   }
   if(/sanctuary|inner sanctum|chapel/i.test(name)){w=11;h=random.pick([7,9,11]);}
   if(role===0){w=random.pick([5,7,9]);h=random.pick([7,9]);}
+  if(theme==='sewer'){
+    if([1,2,3].includes(role))return [15,13];
+    if(role===9)return [13,11];
+    if([0,5,7].includes(role))return [11,9];
+  }
   return [Math.max(5,Math.min(15,w+adjust)),Math.max(5,Math.min(13,h+adjust))];
 }
 
@@ -73,7 +78,7 @@ export function sitePlan(settings,level,count){
   const mirror=random.pick([-1,1]),dense=compact.has(theme);
   const adjust=settings.space==='tight'?-2:settings.space==='open'?2:0;
   const rooms=[],edges=[],roles=new Map();
-  const minGap=dense?1:3;
+  const minGap=theme==='sewer'?(count>48?4:count>24?6:9):dense?1:3;
   const run=random.pick([-1,1]);
   const spread=random.int(2,5);
   const extensions=new Map();
@@ -97,10 +102,10 @@ export function sitePlan(settings,level,count){
     const cloister=theme==='monastery'&&[1,2,3,4].includes(role);
     const early=role!==undefined;
     const hub=center();
-    const gap=cloister?1:style==='court'?minGap:
+    const gap=theme==='sewer'?minGap+random.int(0,count>24?1:4):cloister?1:style==='court'?minGap:
       style==='branch'?random.int(4,9):style==='cluster'?random.pick([minGap,minGap,spread+3]):
       style==='fan'||style==='split'?random.int(3,6):random.int(minGap,minGap+2);
-    const formal=cloister||style==='axis'||style==='comb'||style==='fan';
+    const formal=theme==='sewer'||cloister||style==='axis'||style==='comb'||style==='fan';
     const drift=formal?0:style==='branch'?7:style==='court'?1:4;
     let best;
     function consider(parent,side,dx,dy,space,slide){

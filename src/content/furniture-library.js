@@ -1,4 +1,5 @@
 import {oakSizes} from './oak-sizes.js';
+import {fixtures,fixtureSizes} from './fixtures.js';
 import {objects,profiles} from './composition.js';
 
 const sections={
@@ -36,27 +37,32 @@ const sections={
   Lighting:{Flames:'firepit lantern brazier candles taper'}
 };
 export const groups=new Map();
+for(const [id,[,,,category,section]] of Object.entries(fixtures))groups.set(id,{category,section});
 for(const [category,children] of Object.entries(sections))for(const [section,ids] of Object.entries(children))
   for(const id of ids.split(' '))groups.set(id,{category,section});
 
 // Feet along the unrotated artwork axes, before scaling. Logical placement
 // remains conservative in generated rooms. All pivots are at the centre.
 export const studies={
-  table:[6.25,3.75],roundtable:[5,5],banquet:[10,3.75],desk:[6.25,3.75],workbench:[7.5,3.75],counter:[8.75,3.75],
-  chair:[2.5,2.5],armchair:[3.75,3.75],throne:[5,5],bench:[7.5,2.5],stool:[2.5,2.5],
-  bed:[3.75,7.5],canopybed:[5,8.75],cot:[2.5,7.5],nightstand:[2.5,2.5],
+  table:[8.75,5],roundtable:[6.25,6.25],banquet:[10,5],desk:[7.5,5],workbench:[7.5,3.75],counter:[8.75,3.75],
+  chair:[3.75,3.75],armchair:[5,5],throne:[5,5],bench:[8.75,3.75],stool:[3.75,3.75],
+  bed:[5,10],canopybed:[5,10],cot:[3.75,8.75],nightstand:[3.75,3.75],
   barrel:[2.5,2.5],cask:[3.5,4],vat:[5,5],chest:[3.5,2],crate:[3,3],
   bookshelf:[6.25,2.5],cupboard:[5,2.5],wardrobe:[6.25,3.75],sideboard:[7.5,2.5],
   forge:[5,5],anvil:[3,2],altar:[6,3],brazier:[2,2],candles:[1.25,1.25],basket:[2,2]
 };
-export const sizes={...studies,...oakSizes};
+export const sizes={...studies,...oakSizes,...fixtureSizes};
 
 // Keep previously generated rooms editable without rewriting their grid occupancy.
 export function oakDimensions(asset){
   const [w,h]=sizes[asset.type];
   const u=asset.span===2&&!asset.vertical?2:1,v=asset.vertical&&asset.span===2?2:1;
-  const fit=Math.min(.2,u/w,v/h);
+  const fit=asset.storage?.96/Math.max(w,h):asset.type==='roundtable'&&asset.zone==='Supper'?.22:Math.min(.2,u/w,v/h);
   let width=w*fit,depth=h*fit;
+  if(asset.generated&&['chair','stool','nightstand','barrel','crate','saddletree'].includes(asset.type)){
+    width=Math.min(1,width*1.1);depth=Math.min(1,depth*1.1);
+  }
+  if(asset.zone==='Bar'&&asset.type==='counter'){width=u;depth=1;}
   for(const o of asset.top??[]){
     width=Math.max(width,2*Math.abs(o.u)+o.size);
     depth=Math.max(depth,2*Math.abs(o.v)+o.size);

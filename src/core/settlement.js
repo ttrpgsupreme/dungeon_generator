@@ -1,4 +1,5 @@
 import {profileFor} from '../world/profile.js';
+import {coastlineSide,frontPlots,facing} from './coast.js';
 import {preferredPurpose,planHistory} from '../world/town-history.js';
 import {shopName} from '../world/properties.js';
 import {survey} from './roads.js';
@@ -8,7 +9,7 @@ import {route} from './geometry.js';
 import {rng,key} from './random.js';
 import {formFor} from '../content/forms.js';
 import {THEMES} from '../content/themes.js';
-import {chooseCentre,landmarks,plots,trades,specialties,hallmarks,outdoors,scaleOf} from '../content/settlement.js';
+import {chooseCentre,landmarks,plots,trades,specialties,hallmarks,outdoors,scaleOf,farmland,townCentres} from '../content/settlement.js';
 
 const prefixes={humans:'Hart Wren Black Gold Hartwell High West Grey Alder Fair Red Beck',mixed:'Ash Brook Fen Green Oak Mill Thorn Silver Haven Bright',dwarves:'Iron Copper Deep Ember Stone Flint Anvil Brass Coal Rune',elves:'Moon Alder Willow Mist Star Dawn Laurel Elm Silver Birch',halflings:'Apple Berry Honey Clover Barley Little Butter Wheat Bramble Pie',goblins:'Scrap Rust Grub Moss Tangle Tooth Soot Bent Rag Tin'};
 export const firstNames={humans:'Ada Bram Clara Ellis Rowan Beatrice Hugh Kit Mabel Cedric Rhea Simon Elin Gareth Willa Nell Hester Tomas Joan Otto Silas Edric Vera Niles Freya Alden Agnes Giles Abel Edith Will Gwen',mixed:'Mara Jory Orin Maud Elis Len Robin Ivo',dwarves:'Dagna Brokk Hild Korr Thora Durn Gilda Bram',elves:'Eryn Thalin Liora Ael Sila Aeris Ilyen Fael',halflings:'Pip Tansy Bess Merrin Milo Poppy Ned Rosie',goblins:'Snik Rattle Puck Zip Bogg Nib Squint Kett'};
@@ -83,7 +84,7 @@ export function townPlan(s,count,lots=[]){
     }
   }
   if(rooms.length<count)throw Error('Insufficient space for settlement plots.');
-  const gate=rooms.slice(1).sort((a,b)=>a.cx-b.cx||Math.abs(a.cy)-Math.abs(b.cy))[0];
+  const gate=frontPlots(rooms.slice(1),coastlineSide(s))[0];
   gate.plannedRole=0;
   // Anchor the busiest route to the market, then link neighbours across
   // each block. A block crossing is cheaper than cutting behind the block.
@@ -130,7 +131,7 @@ export function townPlan(s,count,lots=[]){
 
 // Give every address one frontage. Reusing the same approach lets a street
 // continue past a house without making the house a public thoroughfare.
-export function streetPath(level,a,b,end,blocked,existing,network,streets){
+export function streetPath(level,a,b,end,blocked,existing,network,streets,side){
   const occupied=new Set(blocked);
   for(const r of [a,b])if(r&&r.plannedRole!==1)for(const p of r.cells)occupied.add(key(...p));
   function approach(r){
@@ -168,9 +169,9 @@ export function streetPath(level,a,b,end,blocked,existing,network,streets){
   if(!b){
     // Approach a gate perpendicular to the wall, even if the nearest lane
     // parallels the curtain. Leave the entry apron free of switchbacks.
-    const dx=end[1]===3?0:end[0]<level.width/2?1:-1;
+    const [dx,dy]=facing[side];
     for(let i=1;i<=6;i++){
-      const p=[end[0]+i*dx,end[1]+(dx?0:i)];
+      const p=[end[0]+i*dx,end[1]+i*dy];
       if(occupied.has(key(...p)))break;
       to.push(p);
     }
@@ -242,7 +243,7 @@ export function assignTown(d){
   for(const r of [market,gate,inn,farm,artisan,...d.rooms]){
     if(!r||r.site||names.has(r.ward))continue;
     const use=templates[r.templateIndex][0];
-    const title=r===market?(use==='Market Green'?'Market Square':use):r===gate?'Westgate':r===farm?'The Holdings':
+    const title=r===market?(use==='Market Green'?'Market Square':use):r===gate?(d.levels[0].coast?'Waterfront':'Westgate'):r===farm?'The Holdings':
       r===artisan?'Artisans Row':r===inn?'Coach Lane':use==='Cottage'?'Hearth Row':use+' Ward';
     let name=title;
     while(used.has(name))name=rand.pick(prefixes[s.people].split(' '))+rand.pick([' Walk',' Close',' Row',' Lane',' Hill',' End']);
@@ -270,11 +271,23 @@ export function describePlot(d,r){
   const taken=new Set(d.rooms.filter(q=>q!==r&&q.resident).map(q=>q.resident));
   const choices=firstNames[s.people].split(' ');
   const available=[first,...choices].find(n=>!taken.has(n+' '+surname));
-  r.resident=(available??first+' '+r.number)+' '+surname;
+  if(farmland.has(r.purpose)||townCentres.has(r.purpose))delete r.resident;
+  else r.resident=(available??first+' '+r.number)+' '+surname;
   if(r.purpose==='Cottage'||r.purpose==='Farmhouse')r.name=surname+' '+r.purpose;
   if(s.generationMode==='profile')r.name=shopName(r.purpose,surname)??r.name;
   if(r.purpose==='Coaching Inn')r.name='The '+rand.pick(['Brass','Silver','Red','Crooked'])+' '+rand.pick(['Stag','Key','Oak','Lantern']);
   r.description=scene+' '+r.description;
+  if(d.levels[r.level].coast==='coast'&&r.plannedRole===0&&r.purpose==='Road Lodge'){
+    r.name='Fishing Wharf & Harbour Office';
+    r.description=(d.levels[r.level].harbourSize==='small'?'Three skiffs knock against the pilings. ':'Cargo crews roll casks along the quay while fishing boats queue for a berth. ')+'Nets hang from the pier and a line of wet boot prints leads to the harbour office. '+r.description;
+    r.discovery=rand.pick([
+      'Someone has cut the floats off a net and filled each one with tightly rolled letters.',
+      'The landing ledger records a catch from a boat that sank last winter. Its berth is still paid up.',
+      'A string of brass bells runs beneath the pier. The line goes taut just before the tide turns.'
+    ]);
+    r.feature={name:'Wharf tally',action:'Match the brands on the fish boxes to the office ledger',
+      effect:'One mark is missing from the book. Its crate has a false bottom with a chart of a cave accessible only at low tide.'};
+  }
   delete r.herd;
   if(outdoors.has(r.purpose)){
     if(r.purpose!=='Caravan Yard')r.assets=[];

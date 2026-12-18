@@ -1,6 +1,9 @@
 import {catalog} from './catalog.js';
+import {plants} from './plants.js';
 import {ASSET_IDS} from './themes.js';
 import {details} from '../illustration/details-icons.js';
+import {fixtureSizes,roomFixtures} from './fixtures.js';
+import {tavernRooms,smallGoods,supper,wreckage,furRugs,fireplaces} from './inn-goods.js';
 
 const words=s=>s.split(' ').filter(Boolean);
 const wide=words('sideboard wardrobe writingtable sofa divan displaycase partition cupboard washstand banquet bench pew bookshelf workbench rack niches locker desk counter altar');
@@ -9,6 +12,7 @@ const fixed=words('wardrobe cupboard sideboard canopybed bed cot bookshelf rack 
 const edges=words('counter workbench forge trough cask crate barrel chest sacks pump shelfcap');
 const scatter=words('bones fungi root fossil crystal rock geode reeds stalagmite caps nest kelp coral frost');
 const surfaces={
+  vanity:'hairbrush jewelcase perfume candles',
   sideboard:'plate pitcher fruitbowl',writingtable:'inkpot folio letter',nightstand:'taper folio mug',
   roundtable:'pie plate goblet fruitbowl',butcherblock:'bread mallet',washstand:'soap bottle',
   desk:'quill ledger candles scrolls map inkpots folio letter inkpot',workbench:'tongs mallet mortar flasks scalespan ingots jars retort',
@@ -17,18 +21,21 @@ const surfaces={
   vat:'paddle',forge:'coals',anvil:'mallet',bookshelf:'scrolls',locker:'keys',basin:'soap'
 };
 export const tabletop=new Set([...Object.values(surfaces).flatMap(words),...words('coins skull horn compass globe herbs dice perfume specimen mirror chalice')]);
-for(const type of ['coals','ingots','paddle'])tabletop.delete(type);
+for(const type of ['coals','paddle'])tabletop.delete(type);
+tabletop.add('mould');
+for(const type of smallGoods)tabletop.add(type);
 export const supports=new Set(words('desk table sideboard writingtable nightstand roundtable butcherblock washstand banquet counter workbench altar slab chest'));
+supports.add('vanity');
 const relations={
   bed:'chest stool candles',cot:'stool bandage',desk:'chair bookshelf',workbench:'stool rack',
   forge:'coals anvil bellows',anvil:'trough tongs forge',vat:'cask malt bucket',
   altar:'candles pew',throne:'brazier standard',table:'chair stool',banquet:'bench',rack:'shields chest',
   cask:'barrel cask',crate:'sacks barrel',hearth:'cauldron coals',pump:'drain',bookshelf:'desk chair'
 };
-const heat=words('forge hearth brazier firepit'),fragile=words('straw bed bookshelf scrolls bedroll');
+const heat=[...fireplaces,...words('forge hearth brazier firepit')],fragile=words('straw bed bookshelf scrolls bedroll');
 export const objects=new Map([...new Set([...ASSET_IDS,...Object.keys(details)])].map(type=>{
   const nature=scatter.includes(type),wall=fixed.includes(type),edge=edges.includes(type);
-  const size=[wide.includes(type)?2:1,long.includes(type)?2:1];
+  const size=[wide.includes(type)||fixtureSizes[type]?.[0]>5?2:1,long.includes(type)||fixtureSizes[type]?.[1]>5?2:1];
   const category=nature?'terrain':surfaces[type]?'station':wall?'fixture':edge?'storage':'prop';
   return [type,{type,physical:size,visual:size.map(v=>v*.94),front:[0,1],turns:[0,90,180,270],
     anchor:wall?'wall':edge?'edge':'floor',category,clearance:nature?0:1,interaction:wall?'front':'adjacent',
@@ -136,12 +143,21 @@ for(const [theme,site] of catalog.sites){
     const formal=['hall','throne','dorm'].includes(family);
     const layouts=words(forms).map((form,i)=>({form,name:names.split('|')[i],
       zones:plans[form].map(([x,y],j)=>({name:zones[j],x,y,min:1}))}));
-    const profile={id,theme,slot,name,pattern,family,focus,required,optional,story,layouts,
+    const fittings=roomFixtures(theme,name,pattern);
+    const profile={id,theme,slot,name,pattern,family,focus,required,optional,story,layouts,fittings,
       assembly:f.group,furnishings,density:family==='passage'?.55:family==='wild'?.72:1,
       symmetry:formal?'formal':family==='wild'?'organic':'balanced',axis:family==='throne'||pattern==='worship',
       minimum:Math.max(2,Math.ceil(Math.sqrt(required.length+1))),circulation:'connected'};
     profiles.set(id,profile);
-    for(const t of new Set([...required,...optional,...story])){
+    const innGoods=theme==='inn'?words(tavernRooms[name]??''):[];
+    if(['settlement','castle','watch','inn','monastery','temple','palace'].includes(theme)&&
+      /Yard|Garden|Orchard|Green|Cloister|Court|Cottage|Farmhouse|Grove|Bailey|Gatehouse/.test(name))innGoods.push(...Object.keys(plants));
+    if(/^(Cottage|Farmhouse|Coaching Inn|Common Room|Taproom|Parlour|Private Suite|Guest Quarters|Great Hall|Throne Room|Dining Room|Road Lodge|Boarding House)$/.test(name))innGoods.push(...fireplaces,...furRugs);
+    if(theme==='inn'&&name==='Common Room')innGoods.push(...catalog.landmarks.inn.map(([,id])=>id));
+    if(pattern==='sleep'||family==='dorm'&&pattern!=='cells')innGoods.push('nightstand','vanity','hairbrush','jewelcase','slippers','nightjug','foldedrobe');
+    if(pattern==='dining')innGoods.push(...supper);
+    if(!site.natural&&family!=='wild')innGoods.push(...wreckage);
+    for(const t of new Set([...required,...optional,...story,...fittings,...innGoods])){
       if(!objects.has(t))throw Error('Unknown furnishing '+t+' in '+id);
       objects.get(t).rooms.push(id);
     }

@@ -6,12 +6,19 @@ import {symbol,setFor} from './symbols.js';
 
 // Keep outdoor detail on the surface side of the threshold. The apron is
 // unroofed, so no corridor walls or sight blockers follow the road outside.
-export function drawGrounds(ctx,d,level,p){
+export function drawGrounds(ctx,d,level,p,plants){
   if(level!==0)return;
+  const inverse=plants&&ctx.getTransform().inverse();
+  function plant(kind,u,v,r){
+    if(!plants)return false;
+    const {x,y}=inverse.multiply(ctx.getTransform()).transformPoint({x:u,y:v});
+    return plants.add(kind,x,y,r);
+  }
   const set=setFor(d.settings);
   for(const e of d.entrances){
     if(e.level!==level)continue;
     const plan=approachPlan(d,e);
+    if(d.levels[level].coast&&plan.main)continue;
     const {kind,x,y,dx,dy,depth,main,grassy}=plan;
     const paint=entrancePaint(d,e,p);
     if(depth<2)continue; // Old maps with a mouth on the edge of the sheet.
@@ -48,6 +55,7 @@ export function drawGrounds(ctx,d,level,p){
       symbol(ctx,type,mono?set:'illustrated',p,0,{theme:d.settings.theme});ctx.restore();
     }
     function bush(u,v,r){
+      if(plant('bush',u,v,r))return;
       const shape=new Path2D();
       for(let i=0;i<24;i++){
         const a=i*Math.PI/12,l=r*(.72+random()*.32);
@@ -189,7 +197,8 @@ export function drawGrounds(ctx,d,level,p){
       ctx.save();ctx.scale(1,side);ctx.translate(0,Math.max(0,half-1));
       if(grassy){
         const u=depth*(.55+random()*.21);
-        tree(ctx,u,4.46,1.24+random()*.36,p,mono,random);
+        const radius=1.24+random()*.36;
+        if(!plant('tree',u,4.46,radius))tree(ctx,u,4.46,radius,p,mono,random);
         bush(u-1.62,3.47,.53);
         for(let i=0;i<3;i++)item('rock',.58+random()*.84,2.3+i*1.21,.7+random()*.39);
       }else if(kind==='garden'&&['hedge','garden','orchard'].includes(paint.detail)){

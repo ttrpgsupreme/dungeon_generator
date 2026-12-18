@@ -2,6 +2,7 @@ import {landmarkArea} from '../content/landmarks.js';
 import {contours,doorways} from './geometry.js';
 import {key,neighbors} from './random.js';
 import {footprint} from './footprint.js';
+import {wetChamber,basinRadius} from './sewer.js';
 
 export const forward=[[0,1],[-1,0],[0,-1],[1,0]];
 export const at=p=>key(...p);
@@ -26,6 +27,9 @@ export function roomSpace(d,r,stairs,architecture,settings,profile){
   const floor=new Map(cells.map(p=>[p.id,p]));
   const center=floor.get(key(r.cx,r.cy));
   const reserved=new Set([center.id]),doors=[];
+  const sewer=(r.siteTheme??d.settings.theme)==='sewer'&&wetChamber(r);
+  const basin=sewer&&basinRadius(r);
+  if(basin)for(const p of cells)if(Math.hypot(p.x-r.cx,p.y-r.cy)<basin+1)reserved.add(p.id);
   for(const s of stairs)for(const p of s.cells)reserved.add(at(p));
   if(r.purpose==='Common Room')for(const p of cells)if(distance(p,center)<1.5)reserved.add(p.id);
   const routes=[...d.entrances,...d.connections].filter(c=>c.path&&[c.a,c.b,c.roomId].includes(r.id))
@@ -35,6 +39,10 @@ export function roomSpace(d,r,stairs,architecture,settings,profile){
     for(const [i,p] of path.entries()){
       const tile=floor.get(at(p));if(!tile)continue;
       reserved.add(tile.id);
+      if(sewer&&c.width>=3&&c.kind!=='secret')for(const q of neighbors(...p)){
+        reserved.add(at(q));
+        if(c.width===5)for(const t of neighbors(...q))reserved.add(at(t));
+      }
       if(path[i+1]&&!floor.has(at(path[i+1])))doors.push(tile);
     }
   }

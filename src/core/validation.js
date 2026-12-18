@@ -10,6 +10,10 @@ import {floorSet} from './geometry.js';
 
 import {footprint,overlaps,validSize} from './footprint.js';
 import {compatible,validTop} from './tabletop.js';
+import {curiosityPieces} from '../content/inn-goods.js';
+import {curiositySite} from '../illustration/curiosity-site.js';
+import {checkPlant} from './vegetation.js';
+import {facing,harbourSizes,depthFor} from './coast.js';
 export function reachable(rooms,connections,start,publicOnly=false) {
   const seen=new Set(),queue=[start];
   const edges=publicOnly?connections.filter(c=>!['secret','locked'].includes(c.kind)):connections;
@@ -126,7 +130,15 @@ export function importDungeon(text) {
     const {x,y,radius}=l.drum;
     if(!point([x,y])||!Number.isInteger(radius)||radius<1||x-radius<0||y-radius<0||x+radius>=l.width||y+radius>=l.height)fail();
   }
-  for(const l of d.levels)if(l.riverBank!==undefined&&l.riverBank!==20)fail();
+  for(const l of d.levels){
+    if(l.coast!==undefined&&(!['coast','shore'].includes(l.coast)||!Object.hasOwn(facing,l.coastSide??'west')||
+      !Object.hasOwn(harbourSizes,l.harbourSize??'small')||l.riverBank!==depthFor(l.harbourSize)))fail();
+    if(!l.coast&&(l.coastSide!==undefined||l.riverBank!==undefined&&l.riverBank!==20))fail();
+  }
+  for(const l of d.levels)if(l.plantEdits!==undefined){
+    if(!Array.isArray(l.plantEdits)||l.plantEdits.length>4000)fail();
+    for(const o of l.plantEdits)checkPlant(l,o);
+  }
   for(const l of d.levels)if(l.rift&&(![0,1].includes(l.rift.axis)||!Number.isInteger(l.rift.at)||l.rift.at<5||l.rift.at>=(l.rift.axis?l.height:l.width)-5))fail();
   for(const [i,l] of d.levels.entries())if(l.index!==i||!Number.isInteger(l.width)||!Number.isInteger(l.height)||l.width<1||l.height<1||l.width>300||l.height>300)fail();
   for(const r of d.rooms){
@@ -171,5 +183,18 @@ export function importDungeon(text) {
   if(d.world.chronicle!==undefined)checkChronicle(d,d.storyKey===storyKey(d));
   if(d.world.pf2e!==undefined)validateMarket(d.world.pf2e);
   d.validation=validateDungeon(d);if(!d.validation.valid)throw new Error(d.validation.errors.join(' '));
+  // Older inns painted the attraction over the completed map. Keep its
+  // location and leave the rest of the saved furniture untouched.
+  for(const r of d.rooms){
+    const f=r.extraFeatures?.find(f=>Object.hasOwn(curiosityPieces,f.motif));
+    if(!f||f.furnished||r.assets.length>=(r.shape==='joined'?300:50))continue;
+    const spot=curiositySite(d,r);
+    if(!spot)continue;
+    const [,w,h]=curiosityPieces[f.motif];
+    const depth=w>5&&spot.radius<.95?.75:1;
+    r.assets.push({type:f.motif,x:spot.x,y:spot.y,rotation:Math.round(spot.angle*180/Math.PI+360)%360,
+      width:depth*w/h,depth,scale:.76,variant:0,zone:'Inn curiosities',generated:true,freeform:true});
+    f.furnished=true;
+  }
   return d;
 }

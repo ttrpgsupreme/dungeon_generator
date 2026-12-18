@@ -4,7 +4,7 @@ import {surfaceRiver} from '../core/rift.js';
 
 // A crown is drawn as overlapping sprays, with a single outline and a
 // bank of short engraved strokes on its shaded edge.
-export function tree(ctx,x,y,r,p,mono,rand){
+export function tree(ctx,x,y,r,p,mono,rand,tones){
   ctx.save();ctx.translate(x,y);ctx.scale(r,r);ctx.rotate(rand()*.48-.24);
   const ink=p.ink;
   const crown=new Path2D(),lobes=rand.int(9,14);
@@ -17,12 +17,12 @@ export function tree(ctx,x,y,r,p,mono,rand){
   crown.closePath();
   ctx.save();ctx.translate(.12,.19);ctx.globalAlpha=.19;ctx.fillStyle=ink;ctx.fill(crown);ctx.restore();
   ctx.globalAlpha=1;ctx.strokeStyle=ink;ctx.lineWidth=.045;
-  ctx.fillStyle=mono?p.floor:rand.pick(['#bbc096','#a4b28c','#bdc49e','#c5bf8e']);
+  ctx.fillStyle=mono?p.floor:tones?.[0]??rand.pick(['#bbc096','#a4b28c','#bdc49e','#c5bf8e']);
   ctx.fill(crown);ctx.stroke(crown);ctx.clip(crown);
-  if(p.illustrated){
+  if(p.illustrated||tones){
     // Use the existing crown seed without advancing the scenery stream.
     ctx.save();
-    const evergreen=lobes<=10;
+    const evergreen=!tones&&lobes<=10;
     for(let i=0;i<9;i++){
       const angle=i*2.4,d=.67-i*.067;
       ctx.beginPath();
@@ -30,7 +30,7 @@ export function tree(ctx,x,y,r,p,mono,rand){
       if(evergreen){
         ctx.moveTo(u*1.7,v*1.7);ctx.lineTo(u*.25-.3,v*.35);ctx.lineTo(u*.25+.3,v*.35);ctx.closePath();
       }else ctx.arc(u,v,.32+i*.009,0,Math.PI*2);
-      ctx.globalAlpha=.46;ctx.fillStyle=mono?(i<5?'#aaa':'#eee'):evergreen?'#42735e':i<5?'#627748':'#c4cf83';
+      ctx.globalAlpha=.46;ctx.fillStyle=mono?(i<5?'#aaa':'#eee'):tones?tones[i<5?1:2]:evergreen?'#42735e':i<5?'#627748':'#c4cf83';
       ctx.fill();ctx.lineWidth=.016;ctx.stroke();
     }
     ctx.restore();
@@ -87,9 +87,9 @@ export function treeSites(d,floor,walls,busy){
   return trees;
 }
 
-export function drawTrees(ctx,d,floor,walls,p,busy){
+export function drawTrees(ctx,d,floor,walls,p,busy,plants){
   const rand=rng(d.seed+'/leaves');
-  for(const {x,y,r} of treeSites(d,floor,walls,busy))tree(ctx,x,y,r,p,d.settings.palette==='ink',rand);
+  for(const {x,y,r} of treeSites(d,floor,walls,busy))if(!plants?.add('tree',x,y,r))tree(ctx,x,y,r,p,d.settings.palette==='ink',rand);
 }
 
 export function meadow(ctx,depth,p,mono,random){
