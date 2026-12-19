@@ -1211,5 +1211,9 @@ export function roomAt(dungeon,levelIndex,x,y,includeDock=false) {
 }
 
 export function canvasBlob(canvas,type='image/png') {
-  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('The browser could not encode the map.')),type));
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>{
+    if(!blob)return reject(new Error('The browser could not encode the map.'));
+    if(type==='image/webp'&&blob.type!==type)return reject(new Error('This browser cannot export WebP. Try PNG instead.'));
+    resolve(blob);
+  },type,type==='image/webp' ? .94 : undefined));
 }

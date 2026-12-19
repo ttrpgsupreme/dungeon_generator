@@ -409,6 +409,8 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         <button data-action="export-foundry">Foundry VTT 14 &middot; ZIP</button>
         <button data-action="export-player">Player map · PNG</button>
         <button data-action="export-gm">GM map · PNG</button>
+        <button data-action="export-player-webp">Player map · WebP</button>
+        <button data-action="export-gm-webp">GM map · WebP</button>
         <button data-action="export-key">Room key · HTML</button>
       </div></details></div></header><div class="da-workspace">
     ${rail(icon)}
@@ -978,8 +980,17 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       setStatus(command.action==='sell'?'Sale recorded.':'PF2e market updated.');
     });
   }
-  async function exportMap(player){
-    const output=document.createElement('canvas');await renderMap(output,d(),level,{cell:50,gm:!player,grid,roofs:showRoofs(),lit:tools.mode==='lights'});download(await canvasBlob(output),`delve-forge-${d().seed.replace(/[^a-z0-9_-]/gi,'-')}-floor-${level+1}-${player?'player':'gm'}.png`);output.width=output.height=1;setStatus(`${player?'Player':'GM'} map exported for floor ${level+1}.`);
+  async function exportMap(player,format='png'){
+    const output=document.createElement('canvas'),model=d(),floor=level;
+    const seed=model.seed.replace(/[^a-z0-9_-]/gi,'-');
+    try{
+      await renderMap(output,model,floor,{cell:50,gm:!player,grid,roofs:showRoofs(),lit:tools.mode==='lights'});
+      const blob=await canvasBlob(output,'image/'+format);
+      download(blob,`delve-forge-${seed}-floor-${floor+1}-${player?'player':'gm'}.${format}`);
+      setStatus(`${player?'Player':'GM'} map exported for floor ${floor+1}.`);
+    }finally{
+      output.width=output.height=1;
+    }
   }
   function openRename(roomId){
     const dialog=document.createElement('dialog');
@@ -1067,7 +1078,8 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       const bundle=await foundryBundle(d(),setStatus);
       download(bundle.blob,bundle.name);setStatus('Foundry scenes exported with lights, walls and doors. Setup instructions are in the ZIP.');
     },
-    'export-player':async()=>exportMap(true),'export-gm':async()=>exportMap(false),
+    'export-player':()=>exportMap(true),'export-gm':()=>exportMap(false),
+    'export-player-webp':()=>exportMap(true,'webp'),'export-gm-webp':()=>exportMap(false,'webp'),
     'export-key':async()=>{const lighting=d().levels.map(l=>keyLighting(d(),l.index));const content=`<!doctype html><html><head><meta charset="utf-8"><title>${h(d().name)}</title><style>body{max-width:760px;margin:48px auto;color:#302e27;font:16px/1.65 Georgia;padding:24px}article{break-inside:avoid-page;border-top:1px solid #c5bda9;margin-top:40px}h1,h2{line-height:1.2}blockquote{border-left:3px solid #a39270;padding-left:20px}@media print{body{margin:0}article{break-before:page}}</style></head><body><h1>${h(d().name)}</h1><p>Seed ${h(d().seed)} · Private GM key</p>${inKeyOrder(d()).map(r=>`<article>${roomJournalHTML(d(),r,{},lighting[r.level])}</article>`).join('')}</body></html>`;download(new Blob([content],{type:'text/html'}),'delve-forge-room-key.html');setStatus('Printable GM room key exported.');},
     compile:async()=>{if(onCompile){await onCompile(clone(d()));setStatus('Foundry scenes and the private GM journal were created.');}},
     'new-seed':async(force=false)=>{const f=root.querySelector('.da-config');if(!f.reportValidity())return;if(force||root.dataset.seedLocked!=='true')f.elements.seed.value=String(crypto.getRandomValues(new Uint32Array(1))[0]);f.requestSubmit();}
