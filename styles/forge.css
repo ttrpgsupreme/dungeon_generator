@@ -661,3 +661,9 @@
 .da-app .df-annal-settings :is(select,input){width:100%;min-height:38px}
 .da-app .df-history-tabs [aria-pressed=true]{color:#ffe5b3;border-color:#bc965a;background:#bd914825}
 .da-app .df-story-list details strong{display:block;margin-top:12px;color:#d7b884}
+.da-app .da-map-heading h1 .df-name{display:inline-flex;align-items:center;justify-content:center;gap:.32em;max-width:100%;pointer-events:auto;font:inherit;color:inherit;text-shadow:inherit;background:none;border:none;padding:0;min-height:0}
+.da-app .df-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.da-app .df-name svg{flex:none;width:.59em;height:.59em;opacity:.65}
+.da-app .df-name:hover span{text-decoration:underline;text-underline-offset:.15em}
+.da-app .df-rename label{display:grid;gap:6px;margin:18px 0;color:#eee6da}
+.da-app .df-rename form>div{display:flex;justify-content:flex-end;gap:10px}

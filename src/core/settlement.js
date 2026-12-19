@@ -271,6 +271,16 @@ export function assignTown(d){
 export function describePlot(d,r){
   const s=d.settings,rand=rng(s.seed+'/keeper/'+r.id);
   const [,,scene]=plots[r.purpose];
+  if(r.homeId){
+    delete r.resident;
+    if(!['Family Lodging','Granary'].includes(r.purpose)){r.description=scene+' '+r.description;return;}
+    const house=d.rooms.find(q=>q.id===r.homeId);
+    const pantry=r.purpose==='Granary';
+    r.name=(house?.resident?.split(' ').at(-1)??'Family')+' '+(pantry?'Pantry':'Bedroom');
+    r.description=pantry?'Crocks of pickled vegetables sit beside sacks of meal. A chalk tally records the household’s winter stores.':
+      'A patched coverlet lies folded at the foot of the bed. A pair of muddy boots dries beside the door.';
+    return;
+  }
   let surname=rand.pick(prefixes[s.people].split(' '))+rand.pick(['bell','stone','leaf','well','foot','lock','brook','wood']);
   const first=rand.pick(firstNames[s.people].split(' '));
   const lower=r.above&&d.rooms.find(q=>q.id===r.above);

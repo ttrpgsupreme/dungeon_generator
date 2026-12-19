@@ -56,6 +56,7 @@ function households(d,rooms,s){
     if(existing)continue;
     family.members.push({name:r.resident,role:plots[r.purpose]?.[1]??r.purpose,room:r.id});
   }
+  for(const r of rooms)if(r.homeId)byBuilding.get(r.homeId)?.sites.push(r.id);
   for(const f of families){
     const rand=rng(d.seed+'/family/'+s.seed+'/'+f.surname+'/'+f.sites[0]);
     const home=f.sites.map(id=>byId.get(id)).find(r=>/farmhouse|lodging|cottage/i.test(r.purpose));

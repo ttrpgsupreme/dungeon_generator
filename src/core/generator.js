@@ -13,6 +13,7 @@ import {alignSpire,assignSpire,sharedPath} from './spire.js';
 import {townPlan,streetPath,assignTown,describePlot,townName} from './settlement.js';
 import {coastSides,harbourSizes,depthFor,coastlineSide,entryFields,entranceSides,facing,frontPlots} from './coast.js';
 import {centres,livestock,landscapes,trades,peoples,barriers,outdoors} from '../content/settlement.js';
+import {partitionHomes,housePlans} from './houses.js';
 import {stackTown,stackSite,extendBuilding} from './storeys.js';
 import {dragonTypes,dragonAges,dragonKey,dragonAge} from '../content/dragons.js';
 import {compactSite,isDen,denWidth} from '../content/dens.js';
@@ -62,6 +63,7 @@ export function normalizeSettings(input={}) {
     if(input.condition===undefined)s.condition='maintained';
   }
   if(s.theme==='cellars')s.river='off';
+  if(s.theme!=='settlement'||!Object.hasOwn(housePlans,s.housePlan))delete s.housePlan;
   if(s.theme!=='settlement'||!Object.hasOwn(centres,s.townCenter)||s.townCenter==='auto')delete s.townCenter;
   if(s.theme!=='settlement'||!Object.hasOwn(livestock,s.livestock)||s.livestock==='auto')delete s.livestock;
   const buildings=selectedBuildings(s.townSites);
@@ -612,6 +614,7 @@ export function generateDungeon(input={},locationId=undefined) {
   buildAdventure(dungeon);
   for(const r of dungeon.rooms)r.purpose=THEMES[r.siteTheme??settings.theme].rooms[r.templateIndex][0];
   placeLandmarks(dungeon);
+  if(settings.theme==='settlement')partitionHomes(dungeon);
   const stairs=stairPlan(dungeon);
   const plans=dungeon.levels.map(l=>architecturalPlan(dungeon,l.index));
   for(const room of dungeon.rooms)populateRoom(dungeon,room,0,stairs,plans[room.level]);

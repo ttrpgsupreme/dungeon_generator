@@ -11,7 +11,7 @@ const byKey=new Map(projects.map(x=>[x.id,x]));
 const needs={supply:'provisions',trust:'public confidence',access:'traffic from out of town'};
 const witnessId=p=>p.room.entityId+'/'+p.m.name;
 const voices=d=>residentIndex(d).filter(p=>p.room&&!d.levels[p.room.level].location);
-const localRooms=d=>d.rooms.filter(r=>!r.above&&!r.siteTheme&&!d.levels[r.level].location);
+const localRooms=d=>d.rooms.filter(r=>!r.homeId&&!r.above&&!r.siteTheme&&!d.levels[r.level].location);
 function sourceAt(people,r,roll){
   const eligible=people.filter(p=>p.room===r||p.work?.room===r);
   const p=roll.pick(eligible.filter(p=>p.m.relation!=='Child'))??roll.pick(eligible)??roll.pick(people);

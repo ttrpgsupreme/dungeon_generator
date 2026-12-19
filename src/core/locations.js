@@ -5,6 +5,42 @@ import {generateDungeon} from './generator.js';
 import {validateDungeon} from './validation.js';
 import {stairPlan} from './stairs.js';
 
+export function locationName(d,index){
+  const level=d.levels[index];
+  if(!level.location)return d.name;
+  return d.rooms.find(r=>r.level===level.origin)?.district??level.name;
+}
+
+export function renameLocation(d,index,value,roomId){
+  const name=value.trim();
+  if(!name||name.length>160)throw Error('Enter a name of up to 160 characters.');
+  const room=roomId&&d.rooms.find(r=>r.id===roomId);
+  if(roomId&&!room)throw Error('Room no longer exists.');
+  const old=room?room.name:locationName(d,index);
+  if(old===name)return false;
+  const floor=d.levels[index];
+  if(room){
+    room.name=name;
+    room.locked=true;
+  }else if(!floor.location){
+    d.name=name;
+    for(const f of d.factions??[])if(f.site===old)f.site=name;
+  }else{
+    for(const l of d.levels)if(l.origin===floor.origin)
+      l.name=name+(l.name.startsWith(old+' / ')?l.name.slice(old.length):'');
+    for(const r of d.rooms)if(d.levels[r.level].origin===floor.origin)r.district=name;
+    for(const f of d.factions??[])if(f.site===old&&d.rooms.some(r=>r.id===f.seat&&d.levels[r.level].origin===floor.origin))f.site=name;
+  }
+  for(const c of d.connections)if(c.link){
+    const [a,b]=[c.a,c.b].map(id=>d.rooms.find(r=>r.id===id));
+    if(!a||!b)continue;
+    const source=a.level<b.level?a:b,entry=source===a?b:a;
+    if(room?source===room:floor.location&&d.levels[entry.level].origin===floor.origin)
+      c.benefit=(c.passage?passages[c.passage]+' / ':'')+source.name+' / '+locationName(d,entry.level);
+  }
+  return true;
+}
+
 export const passages={
   down:'Stairs down',up:'Stairs up',interior:'Enter interior',
   ladder:'Ladder down',ladderUp:'Ladder up',well:'Large well',
@@ -35,7 +71,7 @@ export function attachLocation(model,roomId,theme,access='down',rooms=8){
     location:child.settings,origin:offset,name:child.name+(child.levels.length>1?' / '+l.name:'')});
   let number=Math.max(...d.rooms.map(r=>r.number));
   for(const r of child.rooms)d.rooms.push({...r,level:offset+r.level,number:++number,
-    id:prefix+r.id,...(r.above?{above:prefix+r.above}:{}),siteTheme:theme,district:child.name});
+    id:prefix+r.id,...(r.above?{above:prefix+r.above}:{}),...(r.homeId?{homeId:prefix+r.homeId}:{}),siteTheme:theme,district:child.name});
   for(const c of child.connections)d.connections.push({...c,id:prefix+c.id,a:prefix+c.a,b:prefix+c.b,
     ...(c.level!=null?{level:c.level+offset}:{})});
   // Walled grounds and interiors retain their gateway. A descent lands

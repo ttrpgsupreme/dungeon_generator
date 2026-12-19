@@ -292,7 +292,7 @@ function compound(dungeon,level,spans){
       if(inside.has(key(...p))!==inside.has(key(...q))||shellFloor.has(key(...p))!==shellFloor.has(key(...q)))doors.push(doorAt(p,q));
     }
     const covered=c.outdoor===false&&[c.a,c.b].every(id=>buildings.some(r=>r.id===id));
-    passages.push({id:c.id,level,kind:c.kind,doors:covered&&c.siteTheme?c.doors:doors,shoulders:c.shoulders,path:covered?c.path:undefined});
+    passages.push({id:c.id,level,kind:c.kind,doors:covered&&(c.siteTheme||buildings.some(r=>r.homeId&&r.id===c.b))?c.doors:doors,shoulders:c.shoulders,path:covered?c.path:undefined});
   }
   if(gallery.length)passages.push({level,path:gallery,doors:[]});
   const shell=traceContours({...dungeon,rooms:buildings,entrances:[],connections:passages,
@@ -353,7 +353,7 @@ function traceContours(dungeon,level,spans){
   for(const group of spans.values())if(group.entrance)
     for(const slot of group.slots.slice(1))free.add(slot.edge);
   const partitions=new Map();
-  if(dungeon.levels[level].drum||dungeon.levels[level].partitioned)for(const room of dungeon.rooms)if(room.level===level)
+  for(const room of dungeon.rooms)if(room.level===level&&(room.homeId||dungeon.levels[level].drum||dungeon.levels[level].partitioned))
     for(const p of room.cells)partitions.set(key(...p),room.id);
   let jambs=[];
   for(const id of occupied){

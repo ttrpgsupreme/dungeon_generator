@@ -298,6 +298,7 @@ function candidate(ctx,index,compact=false){
       }else ensure(type,zones[1+j%4]);
     }
   }
+  if(compact&&r.homeId&&assets.some(o=>o.type===(r.purpose==='Granary'?'counter':'bed')))missing.length=0;
   if(missing.length)return {assets,missing,invalid:'Missing '+missing.join(', ')};
   const curiosity=r.extraFeatures?.find(f=>f.furnished&&f.motif?.startsWith('inn-'))?.motif;
   if(curiosity&&!s.fixed.some(o=>o.type===curiosity)){

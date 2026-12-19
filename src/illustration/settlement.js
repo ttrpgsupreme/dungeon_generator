@@ -222,6 +222,7 @@ function drawSmoke(ctx,spot,wind,random){
 }
 
 export function roofscape(ctx,d,shells,p,mono,reveal){
+  reveal=d.rooms.find(r=>r.id===reveal)?.homeId??reveal;
   const plots=d.rooms.filter(r=>!r.level&&!outdoors.has(r.purpose));
   const upper=new Map(d.rooms.filter(r=>r.above).map(r=>[r.above,r]));
   const smoke=[],wind=rng(d.seed+'/wind')()<.5?-1:1;

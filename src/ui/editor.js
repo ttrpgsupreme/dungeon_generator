@@ -34,7 +34,8 @@ import {effects} from '../content/states.js';
 import {details} from '../illustration/details-icons.js';
 import {SETS,DOORS,setFor,doorFor,symbol,threshold} from '../illustration/symbols.js';
 import {planDeletion} from '../core/delete.js';
-import {attachLocation,passages} from '../core/locations.js';
+import {housePlans} from '../core/houses.js';
+import {attachLocation,passages,locationName,renameLocation} from '../core/locations.js';
 import {drawPassage} from '../illustration/passages.js';
 import {designPanel,initDesign,readDesign} from './room-design.js';
 import {redesign} from '../core/furnish.js';
@@ -134,6 +135,8 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         <label>Livelihood${select('trade',trades,s.trade??'market')}</label>
         <label>Residents${select('people',peoples,s.people??'mixed')}</label>
         <label>Household size${select('familySize',householdSizes,s.familySize??'auto')}</label>
+        <label>House rooms (ground floor)${select('housePlan',housePlans,s.housePlan??'mixed')}</label>
+        <p>Extra rooms belong to the existing household and add no residents. Extra rooms depend on available space and clear doorways.</p>
         <label>Village centre${select('townCenter',centres,s.townCenter??'auto')}</label>
         <label>Livestock${select('livestock',livestock,s.livestock??'auto')}</label>
         </details>
@@ -423,7 +426,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       <button data-action="artwork">Re-ink details</button></div></aside>
     <section class="da-center">
     <div class="df-compact"><button data-drawer="browse">${mark('locations')} Browse</button><button data-drawer="refine">${mark('settings')} Refine</button></div>
-    <div class="da-map-heading"><button class="da-collapse" aria-label="Toggle sidebar" title="Toggle sidebar">${icon.panel}</button><div><div class="da-eyebrow da-floor-title"></div><h1></h1><span class="da-validation"></span></div>
+    <div class="da-map-heading"><button class="da-collapse" aria-label="Toggle sidebar" title="Toggle sidebar">${icon.panel}</button><div><div class="da-eyebrow da-floor-title"></div><h1><button type="button" class="df-name" data-action="rename-location" title="Rename location"><span></span>${glyph('M4 16v4h4L21 7l-4-4zM14 6l4 4')}</button></h1><span class="da-validation"></span></div>
 <div class="da-compass" aria-hidden="true"></div></div>
     <div class="da-map-panel"><div class="da-map-viewport" tabindex="0" aria-label="Dungeon map. Drag to pan. Use the wheel or plus and minus to zoom. Press 0 to fit."><div class="da-map-stage"><canvas class="da-map" aria-label="Generated dungeon"></canvas><svg class="da-edit-layer" aria-hidden="true" hidden></svg><svg class="da-ghost" aria-hidden="true" hidden></svg></div></div>
     <div class="da-map-caption">    <div class="da-view-tools"><select class="da-paper" aria-label="Map style">${Object.entries(PALETTES).map(([id,v])=>option(id,v.name,d().settings.palette)).join('')}</select><select class="da-floor-select" aria-label="Floor"></select><button data-action="gm" class="active" aria-pressed="true">${icon.chronicle} GM key</button><button data-action="roofs" hidden aria-pressed="true" title="Toggle rooftops. Editing tools show interiors.">Roofs</button><button data-action="grid" aria-pressed="false">${icon.grid} Grid</button></div><span class="da-scale">5 ft / square</span><div class="da-tools" role="group" aria-label="Edit map"><button data-action="pan" class="active" aria-pressed="true" title="Pan the map. Hold Shift or use the middle mouse button in any tool.">${glyph('M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7q0 7-7 7-4 0-7-5l-2-4q0-3 4 0z')} Pan</button><button data-action="move" aria-pressed="false" aria-label="Move rooms" title="Drag a room to move it. Touch another room to join. Hold Shift to pan.">${glyph('M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4')} Rooms</button><button data-action="paths" aria-pressed="false" title="Reroute paths and toggle doors">${glyph('M6 5h9a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h9M4 3h4v4H4zM17 17h4v4h-4z')} Paths</button><button data-action="items" aria-pressed="false" title="Move and rotate furnishings">${glyph('M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10')} Items</button><button data-action="lights" aria-pressed="false" title="Place and customize lights">${glyph('M9 18h6M10 21h4M9 15c0-3-4-4-4-8a7 7 0 0 1 14 0c0 4-4 5-4 8z')} Lights</button><button data-action="elevation" aria-pressed="false" title="Draw raised areas or depressions">${glyph('M2 18l7-13 4 7 3-5 6 11zM6 11l3 2 3-2M3 21h18')} Elevation</button></div><div class="da-zoom"><button data-action="zoom-out"  aria-label="Zoom out">&minus;</button><button data-action="fit" title="Fit map" aria-label="Fit map">${icon.fit}</button><output class="da-percent"></output><button data-action="zoom-in" aria-label="Zoom in">+</button></div></div></div>
@@ -800,7 +803,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     root.querySelector('.da-inspector').innerHTML=`<div class="da-room-nav">
       <button data-room="${h(ordered[(index+count-1)%count].id)}" aria-label="Previous room">${icon.prev}</button>
       <span class="da-eyebrow">Room ${String(room.number).padStart(2,'0')} · Floor ${room.level+1}</span>
-      <button data-room="${h(ordered[(index+1)%count].id)}" aria-label="Next room">${icon.next}</button></div><div class="da-inspector-title"><h2>${h(room.name)}</h2><button data-action="lock" class="${room.locked?'active':''}" title="${room.locked?'Unlock room':'Protect room from regeneration'}" aria-label="${room.locked?'Unlock room':'Lock room'}" aria-pressed="${room.locked}">${icon.lock}</button></div><div class="da-tags"><span>${h(room.zone)}</span><span>${h(room.shape)}</span>${faction?`<span>${h(faction.name)}</span>`:''}</div>
+      <button data-room="${h(ordered[(index+1)%count].id)}" aria-label="Next room">${icon.next}</button></div><div class="da-inspector-title"><h2>${h(room.name)}</h2><button data-action="rename-room" title="Rename room" aria-label="Rename room">${glyph('M4 16v4h4L21 7l-4-4zM14 6l4 4')}</button><button data-action="lock" class="${room.locked?'active':''}" title="${room.locked?'Unlock room':'Protect room from regeneration'}" aria-label="${room.locked?'Unlock room':'Lock room'}" aria-pressed="${room.locked}">${icon.lock}</button></div><div class="da-tags"><span>${h(room.zone)}</span><span>${h(room.shape)}</span>${faction?`<span>${h(faction.name)}</span>`:''}</div>
       <button class="da-mini" data-action="focus-room" aria-label="Zoom to this room"><canvas></canvas></button>
       <div class="da-room-tools"><button data-action="focus-room">${icon.fit} Focus room</button><span>${room.w*5} × ${room.h*5} ft</span></div>
       ${above||below||build?`<div class="da-room-tools">
@@ -941,7 +944,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     if(!d().levels[level])level=0;
     if(!d().rooms.some(r=>r.id===selected&&r.level===level))selected=inKeyOrder(d()).find(r=>r.level===level).id;
     const report=validateDungeon(d());d().validation=report;
-    root.querySelector('h1').textContent=d().name;
+    root.querySelector('h1 .df-name span').textContent=locationName(d(),level);
     root.querySelector('.da-floor-title').textContent=`${THEMES[d().levels[level].location?.theme??d().settings.theme].name} · ${CONDITIONS[d().settings.condition].name} · ${d().levels[level].name}`;
     root.querySelector('.da-floor-select').hidden=d().levels.length===1;
     root.querySelector('.da-floor-select').innerHTML=d().levels.map(l=>option(l.index,l.location?`${l.index+1} · ${l.name}`:`Floor ${l.index+1}`,level)).join('');
@@ -978,7 +981,32 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   async function exportMap(player){
     const output=document.createElement('canvas');await renderMap(output,d(),level,{cell:50,gm:!player,grid,roofs:showRoofs(),lit:tools.mode==='lights'});download(await canvasBlob(output),`delve-forge-${d().seed.replace(/[^a-z0-9_-]/gi,'-')}-floor-${level+1}-${player?'player':'gm'}.png`);output.width=output.height=1;setStatus(`${player?'Player':'GM'} map exported for floor ${level+1}.`);
   }
+  function openRename(roomId){
+    const dialog=document.createElement('dialog');
+    dialog.className='df-join df-rename';
+    const title=roomId?'Rename room':'Rename location';
+    dialog.setAttribute('aria-label',title);
+    dialog.innerHTML=`<h2>${title}</h2><form><label>Name<input required maxlength="160" autocomplete="off"></label>
+      ${roomId?'<p>Renaming protects this room from content regeneration.</p>':''}
+      <div><button type="button">Cancel</button><button type="submit" class="da-primary">Save name</button></div></form>`;
+    const input=dialog.querySelector('input');
+    input.value=roomId?d().rooms.find(r=>r.id===roomId).name:locationName(d(),level);
+    input.oninput=()=>input.setCustomValidity(input.value.trim()?'':'Enter a name.');
+    dialog.querySelector('button').onclick=()=>dialog.close();
+    dialog.onkeydown=e=>e.stopPropagation();
+    dialog.onclose=()=>dialog.remove();
+    dialog.querySelector('form').onsubmit=e=>{
+      e.stopPropagation();e.preventDefault();
+      dialog.close();
+      task('Saving name…',async()=>{
+        if(history.commit(m=>renameLocation(m,level,input.value,roomId)))await refresh();
+      });
+    };
+    root.append(dialog);dialog.showModal();input.select();
+  }
   const actions={
+    'rename-location':()=>openRename(),
+    'rename-room':()=>openRename(selected),
     condition:async()=>{
       const value=root.querySelector('.da-config').elements.condition.value;
       history.commit(m=>applyCondition(m,value));

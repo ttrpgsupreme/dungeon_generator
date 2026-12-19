@@ -1,4 +1,4 @@
-import {catalog} from './catalog.js';
+import {catalog,roomIndex} from './catalog.js';
 import {plants} from './plants.js';
 import {ASSET_IDS} from './themes.js';
 import {details} from '../illustration/details-icons.js';
@@ -164,5 +164,10 @@ for(const [theme,site] of catalog.sites){
     }
   }
 }
-export const profileFor=(d,r)=>profiles.get((r.siteTheme??d.settings.theme)+'/'+r.templateIndex);
+export function profileFor(d,r){
+  const theme=r.siteTheme??d.settings.theme;
+  // Once the beds have a room of their own, the front room can hold the hearth.
+  const kitchen=theme==='settlement'&&r.purpose==='Cottage'&&d.rooms.some(q=>q.homeId===r.id&&q.purpose==='Family Lodging');
+  return profiles.get(theme+'/'+(kitchen?roomIndex(theme,'Farmhouse'):r.templateIndex));
+}
 
