@@ -9,6 +9,7 @@ export const details={
   ...Object.fromEntries(fixtureTypes.map(id=>[id,drawFixture])),
   ...furnitureIcons,
   ...wildIcons,...tradeIcons,
+  silkbag:drawFixture,
   orrery:['M0 -14A14 14 0 1 0 .1 -14Z','M-10 6C-15 -2 6 -16 10 -6C15 2 -6 16 -10 6ZM-8 -8L8 8M-3 0A3 3 0 1 0 3 0A3 3 0 1 0 -3 0','M6 5H10V9H6Z'],
   sigil:['M0 -14A14 14 0 1 0 .1 -14Z','M0 -11L10 6H-10ZM0 11L10 -6H-10Z','M0 -3L3 0L0 3L-3 0Z'],
   orecart:['M-13 -9H13V9H-13Z','M-9 -5H9V5H-9ZM-8 -5L-2 2L3 -5L8 3','M-10 -13H-5V-9H-10ZM5 -13H10V-9H5ZM-10 9H-5V13H-10ZM5 9H10V13H5Z'],

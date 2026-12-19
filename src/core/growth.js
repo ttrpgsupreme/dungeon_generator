@@ -1,6 +1,9 @@
+import {hollow} from './cave-shapes.js';
 import {isPremises} from './premises.js';
 import {formFor} from '../content/forms.js';
 import {sitePlan} from './site-plan.js';
+import {dragonSize,dragonAge,dragonType} from '../content/dragons.js';
+import {denBanks,isDen} from '../content/dens.js';
 import {architecture,framework} from '../content/architecture.js';
 import {rng} from './random.js';
 
@@ -21,6 +24,7 @@ export function growFloor(settings,theme,index,count){
   const persistence=.15+random()*.65;
   const profile=theme.profile;
   const {alignment,spread,plan}=architecture(settings.theme);
+  const element=settings.theme==='dragon'?dragonType(settings):null;
   const surface=!index&&['bailey','stockade'].includes(plan);
   const frame=framework(index&&['bailey','stockade'].includes(plan)?'compact':plan,settings.theme,count,rng(settings.seed+'/frame/'+index),style);
   if(surface&&keepOutline(settings)!=='square'){
@@ -53,11 +57,9 @@ export function growFloor(settings,theme,index,count){
     if(anchor)({w,h}=anchor);
     if(settings.space==='tight'){w=Math.max(5,w-2);h=Math.max(5,h-2);}
     if(settings.space==='open'){w=Math.min(15,w+2);h=Math.min(13,h+2);}
-    if(settings.theme==='dragon'&&index===settings.levels-1&&anchor?.role!==0){
-      w=Math.max(9,w);h=Math.max(9,h);
-    }
+    if(settings.theme==='dragon')[w,h]=dragonSize(settings,anchor?.role,count,w,h,index,i);
     if(random()<.5&&!anchor)[w,h]=[h,w];
-    if(w*h>200)h=13;
+    if(settings.theme!=='dragon'&&w*h>200)h=13;
     let best={cx:0,cy:0,score:Infinity};
     const tip=random()<persistence?rooms.at(-1):random.pick(rooms);
     const entrance=rooms.find(r=>r.plannedRole===0);
@@ -75,7 +77,24 @@ export function growFloor(settings,theme,index,count){
         if(style==='braid'){gap=Math.min(5,gap);shift=Math.round(shift*.6);}
         if(style==='cluster')gap=i%5?3:spread;
         if(style==='terrace'&&dy)shift=dy*4;
+        if(['ghoul','spider','dragon','troll'].includes(settings.theme)){
+          const burrow=['ghoul','spider'].includes(settings.theme);
+          gap=Math.max(3,Math.min(gap,burrow?7:4));
+          shift=random.pick([-1,1])*random.int(2,burrow?7:5);
+        }
+        if(settings.theme==='basilisk'){
+          shift=random.pick([-1,1])*random.int(2,6);
+          gap=style==='terrace'?3:random.int(4,7);
+        }
+        if(settings.theme==='kobold'){
+          shift=0;
+          if(preferred)gap=3+(style==='branch'?2:style==='braid'?0:1);
+        }
       }
+      if(element==='water'){gap=3;shift=Math.round(shift*.5);}
+      if(element==='storm')gap+=3;
+      if(element==='frost')shift*=2;
+      if(element==='earth'){gap=3;shift=0;}
       const cx=parent.cx+dx*((parent.w+w)/2+gap)+(dx?0:shift);
       const cy=parent.cy+dy*((parent.h+h)/2+gap)+(dy?0:shift);
       // Reserve the surface approach inside the 300-cell scene limit.
@@ -189,7 +208,13 @@ export function shapeFloor(rooms,theme,settings,level,keepShape){
     if(settings.theme==='prison'||room.structure==='keep')shape='rectangle';
     if(t&&settings.theme==='hideout'&&/Escape Tunnel|Lookout|Hidden Dock|Cargo Cavern/.test(name))shape='cave';
 
-    carve(room,random,shape,settings.roundness);
+    carve(room,random,shape,settings.roundness,settings.theme);
+    if(settings.theme==='dragon'&&dragonAge(settings)>=2){
+      // A broad central shelf connects the mouths of adult flight tunnels.
+      const occupied=new Set(room.cells.map(pt=>pt.join()));
+      const a=Math.floor(room.w*.26),b=Math.floor(room.h*.26);
+      for(let y=-b;y<=b;y++)for(let x=-a;x<=a;x++)if(!occupied.has([x,y].join()))room.cells.push([x,y]);
+    }
     if(shape==='round')room.shape='vaulted';
     room.cells=room.cells.map(([x,y])=>[room.cx+x,room.cy+y]);
   }
@@ -236,9 +261,15 @@ function caveBanks(a,b,random,t){
   return y=>banks.map(bank=>bank[y+b]);
 }
 
-export function carve(room,random,shape,roundness=100){
+export function carve(room,random,shape,roundness=100,theme){
   const a=(room.w-1)/2,b=(room.h-1)/2;
-  const banks=shape==='cave'?caveBanks(a,b,random,roundness/100):null;
+  if(shape==='cave'&&roundness>0&&(['caves','cavern','basilisk','dragon'].includes(theme)||
+    (!isDen(theme)&&random()<.54))){
+    room.cells=hollow(room,random,roundness,theme);
+    room.shape='cave';room.corner=100;
+    return;
+  }
+  const banks=shape==='cave'?denBanks(theme,a,b,random,roundness/100)??caveBanks(a,b,random,roundness/100):null;
   const inset=random.int(1,Math.max(1,Math.floor(a*.48)));
   const depth=random.int(1,Math.max(1,Math.floor(b*.65)));
   const symmetric=random()<.6;

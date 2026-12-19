@@ -1,5 +1,5 @@
 import {profileFor} from '../world/profile.js';
-import {coastlineSide,frontPlots,facing} from './coast.js';
+import {entranceSides,frontPlots,facing} from './coast.js';
 import {preferredPurpose,planHistory} from '../world/town-history.js';
 import {shopName} from '../world/properties.js';
 import {survey} from './roads.js';
@@ -62,9 +62,18 @@ export function townPlan(s,count,lots=[]){
   candidates.sort((a,b)=>a.cost-b.cost);
   const market={cx:0,cy:0,w:11,h:11,level:0,locked:false,plannedRole:1};
   const rooms=[market],edges=[];
+  // Reserve the east frontage before infill. The lobby faces west onto the
+  // market. Oversized properties use the general plot search instead.
+  const hall=lots.find(l=>l.site.settings.theme==='civic'&&l.w<=60&&l.h<=60);
+  if(hall){
+    const front=hall.site.rooms.find(r=>r.id===hall.site.entrances[0].roomId);
+    hall.cx=(hall.w+market.w)/2+5;
+    hall.cy=(hall.h-1)/2-(front.cy-hall.top);
+  }
   const green=({low:1,high:5})[s.openSpace]??(s.landscape==='forest'||['woodland','agricultural'].includes(pattern)?3:2);
   for(const {cx,cy,ward} of candidates){
     if(rooms.length>=count)break;
+    if(hall&&Math.abs(hall.cx-cx)<(hall.w+9)/2+4&&Math.abs(hall.cy-cy)<(hall.h+9)/2+4)continue;
     if(rooms.some(r=>Math.abs(r.cx-cx)<(r.w+5)/2+green&&Math.abs(r.cy-cy)<(r.h+5)/2+green))continue;
     const large=s.space==='open'||s.space!=='tight'&&rand()<.64;
     const sizes=large?[[9,9],...rand.shuffle([[9,7],[7,9]]),[7,7]]:[];
@@ -84,7 +93,7 @@ export function townPlan(s,count,lots=[]){
     }
   }
   if(rooms.length<count)throw Error('Insufficient space for settlement plots.');
-  const gate=frontPlots(rooms.slice(1),coastlineSide(s))[0];
+  const gate=frontPlots(rooms.slice(1),entranceSides(s)[0])[0];
   gate.plannedRole=0;
   // Anchor the busiest route to the market, then link neighbours across
   // each block. A block crossing is cheaper than cutting behind the block.
@@ -109,7 +118,11 @@ export function townPlan(s,count,lots=[]){
       edges.find(e=>e.b===address).a=market;
     }
   }
-  placeProperties(rooms,lots,edges,rand);
+  if(hall){
+    rooms.push(hall);
+    edges.push({a:market,b:hall,required:true});
+  }
+  placeProperties(rooms,lots.filter(l=>l!==hall),edges,rand);
   const original=new Map(rooms.map(r=>[r,[r.cx,r.cy]]));
   function streets(level){
     // splitBanks can translate a whole district across a river.
@@ -216,7 +229,9 @@ export function assignTown(d){
   }
   if(s.rooms>=24)essentials.push('Boarding House','Watch House','Guildhall');
   if(s.rooms>=44)essentials.push('Town Hall','Moneychanger','Temple','Pilgrim Hostel');
-  const uses=[...new Set(essentials)].filter(name=>name!=='Coaching Inn'||!s.townSites?.includes('inn'));
+  const uses=[...new Set(essentials)].filter(name=>
+    (name!=='Coaching Inn'||!s.townSites?.includes('inn'))&&
+    (name!=='Meeting Hall'||!s.townSites?.includes('civic')));
   const homes=['Cottage','Cottage','Farmhouse',...specialties[s.trade],'Cottage','Weaver','Bakehouse','Pottery'];
   let farm,inn,artisan;
   const industry=new Set(['Smithy','Smelter','Assay Office','Bowyer','Sawmill','Weaver','Pottery']);

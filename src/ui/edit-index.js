@@ -153,7 +153,7 @@ export function editIndex(root,choose,arm,settings){
       box.hidden=![...content.children].some(el=>!el.hidden);
       if(!box.hidden)box.open=filtered?true:prefs.open[k]??box.open;
     }
-    heading.textContent=count?(library?'Library':{items:'Items',lights:'Lights',paths:'Paths'}[mode])+' · '+count:'No matches';
+    heading.textContent=count?(library?'Library':{items:'Items',lights:'Lights',paths:'Paths',elevation:'Elevation areas'}[mode])+' · '+count:mode==='elevation'&&!entries.length?'No areas on this floor':'No matches';
   }
   function switchList(on){
     library=on;

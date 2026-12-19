@@ -1,5 +1,7 @@
+import {isDen} from '../content/dens.js';
 export function material(s){
-  if(['stone','wood'].includes(s.bridgeMaterial))return s.bridgeMaterial;
+  if(['stone','wood','natural'].includes(s.bridgeMaterial))return s.bridgeMaterial;
+  if(isDen(s.theme)||['caves','cavern','glacier','basalt','tide'].includes(s.theme))return 'natural';
   return ['castle','fortress','palace','monastery','temple','watch','prison','tower','library'].includes(s.theme)||
     s.theme==='settlement'&&s.rooms>=32?'stone':'wood';
 }
@@ -41,6 +43,26 @@ export function riverCourse(d,level){
   return {point,radius,center,length:axis?level.width:level.height,axis};
 }
 
+// A bridge must stay level across the entire bend, including its abutments.
+export function bridgeDecks(d,level,{center,radius}){
+  if(d.settings.bridgeStyle==='none')return [];
+  const spans=crossings(d,level);
+  const west=level.riverBank&&d.entrances.find(e=>e.level===level.index&&e.opening?.every(([x])=>x===e.path.at(-1)[0]));
+  if(west){
+    const e=west,mid=(e.opening[0][1]+e.opening[1][1])/2;
+    const half=deckWidth(d.settings,e)/2;
+    spans.push({lo:mid-half,hi:mid+half});
+  }
+  return spans.map(({lo,hi})=>{
+    let start=Infinity,end=-Infinity;
+    for(let t=lo;t<=hi;t+=.25){
+      start=Math.min(start,center(t)-radius(t)-.88);
+      end=Math.max(end,center(t)+radius(t)+.88);
+    }
+    return {lo,hi,start,end};
+  });
+}
+
 export function channelBanks(rand,length,banks=[[],[]]){
   let drift=0,radius=2.6;
   for(let y=-3;y<length+4;y+=.42+rand()*.66){
@@ -74,8 +96,8 @@ export function bankDistance(d,level){
 }
 
 // Split long straight walls at both shores, preserving continuous dry sections.
-export function openBanks(d,level,walls){
-  if(!level.rift||!['open','none'].includes(d.settings.bridgeStyle))return walls;
+export function openBanks(d,level,walls,visual=false){
+  if(!level.rift||!visual&&!['open','none'].includes(d.settings.bridgeStyle))return walls;
   const distance=bankDistance(d,level),{axis,at}=level.rift;
   return walls.flatMap(w=>{
     const {a,b}=w;

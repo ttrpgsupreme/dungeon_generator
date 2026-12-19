@@ -25,6 +25,8 @@ import {itemName} from '../content/item-names.js';
 import {forms} from '../content/forms.js';
 import {foundryBundle} from '../foundry/bundle.js';
 import {lightSummary,keyLighting,roomCoverage} from '../core/lighting.js';
+import {terrainView} from './terrain-view.js';
+import {heightMap,projectedSurface} from '../core/elevation.js';
 import {mapTools} from './map-tools.js';
 import {previewDrop,relocateRoom,rotateRoom} from '../core/relocate.js';
 import {architecture} from '../content/architecture.js';
@@ -46,7 +48,9 @@ import {WALLS,finishFor} from '../illustration/walls.js';
 import {wallMaterial} from '../core/site-details.js';
 import {renderMap,roomAt,canvasBlob,wallSample} from '../illustration/renderer.js';
 import {drawPlant} from '../illustration/plants.js';
-import {coastSides,harbourSizes} from '../core/coast.js';
+import {dragonTypes,dragonAges} from '../content/dragons.js';
+import {compactSite,isDen} from '../content/dens.js';
+import {coastSides,harbourSizes,entryFields} from '../core/coast.js';
 import {roomJournalHTML} from '../foundry/compiler.js';
 
 const glyph=path=>`<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
@@ -116,10 +120,12 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         <label class="df-palace">Palace finish${select('palaceStyle',palaceStyles,s.palaceStyle??'auto')}</label>
         <label class="da-fort-setting">Terrain${select('fortSetting',fortSettings,s.fortSetting??'auto')}</label>
         <div class="da-fort-roads"></div>
+        <div class="da-row df-dragon"><label>Dragon type${select('dragonType',dragonTypes,s.dragonType??'auto')}</label>
+        <label>Dragon age${select('dragonAge',dragonAges,s.dragonAge??'adult')}</label></div>
         <label class="da-inn-setting">Inn setting${select('innSetting',innSettings,s.innSetting??'fields')}</label>
         <label class="da-inn-setting">Inn curiosity${select('curiosity',{auto:'Vary with seed',...innCuriosities},s.curiosity??'auto')}</label>
         <div class="da-sizes">${dungeonSizes.map(([n,label])=>`<button type="button" data-count="${n}" aria-pressed="${s.rooms===n}"><b>${n}</b>${label}</button>`).join('')}</div>
-        <div class="da-row"><label><span class="da-ground-count">Rooms</span><input name="rooms" type="number" required min="5" max="150" value="${s.floorPlan==='stacked'||s.theme==='cellars'?s.rooms:Math.max(s.rooms,5*s.levels)}"></label>
+        <div class="da-row"><label><span class="da-ground-count">Rooms</span><input name="rooms" type="number" required min="5" max="150" value="${s.floorPlan==='stacked'||compactSite(s.theme)?s.rooms:Math.max(s.rooms,5*s.levels)}"></label>
         <label><span class="da-height-label">Floors</span>${select('levels',{'1':'1','2':'2','3':'3'},String(s.levels))}</label></div>
         <p class="da-size-hint"></p>
         <div class="da-town">
@@ -136,12 +142,13 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         ${Object.entries(streetOptions).map(([key,[label,choices]])=>`<label>${label}${select(key,choices,s[key]??Object.keys(choices)[0])}</label>`).join('')}
         </details>
         <details><summary>Town buildings <span class="df-count"></span></summary>
-        <p>Select buildings and set their room counts. A full inn replaces the coaching inn.</p>
+        <p>Civic buildings favour the market square. A full inn replaces the coaching inn.</p>
         ${townBuildings.slice().sort((a,b)=>THEMES[a].name.localeCompare(THEMES[b].name)).map(id=>`
           <div class="df-property">
             <label class="da-check"><input type="checkbox" name="townSites" value="${id}" ${selectedBuildings(s.townSites).includes(id)?'checked':''}>${h(THEMES[id].name)}</label>
             <input type="number" aria-label="${h(THEMES[id].name)} rooms" name="rooms-${id}" required min="${id==='tower'?12:5}" max="150" value="${h(s.townRooms?.[id]??propertyRooms(id))}">
           </div>
+          ${id==='civic'?`<label>Civic layout${select('civicLayout',{auto:'Vary with seed',...Object.fromEntries(forms.civic.map(([name])=>[name,name]))},s.civicLayout??'auto')}</label>`:''}
           ${id==='castle'?`<label class="df-castle-walls">Castle walls${select('castleWalls',{nested:'Separate inner wall',shared:'Share the town wall',town:'Town defenses only'},s.castleWalls??'nested')}<small></small></label>`:''}`).join('')}
         <p class="df-property-note" aria-live="polite"></p>
         </details>
@@ -152,7 +159,9 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         <label class="df-stair">Stair shape${select('stairStyle',{auto:'By location',straight:'Straight',spiral:'Spiral'},s.stairStyle??'auto')}</label>
         <label class="df-stair">Stair size${select('stairSize',{compact:'Compact',standard:'Standard',large:'Large',grand:'Grand'},s.stairSize??'standard')}</label>
         <label>Surface entrances${select('entrances',{'1':'1 entrance','2':'2 entrances','3':'3 entrances'},String(s.entrances))}</label>
-        <label>Main entrance${select('entranceStyle',{auto:'By location',narrow:'Narrow (1 square)',open:'Open (3 squares)',grand:'Grand (5 squares)'},s.entranceStyle??'auto')}</label>
+        ${entryFields.map((field,i)=>`<label class="df-entry-side">${['Main approach','Second approach','Third approach'][i]}${select(field,{auto:'Automatic',north:'From north',east:'From east',south:'From south',west:'From west'},s[field]??'auto')}</label>`).join('')}
+        <small class="df-water-entry">The main entrance follows the coast side under Water & crossings.</small>
+        <label>Main entrance width${select('entranceStyle',{auto:'By location',narrow:'Narrow (1 square)',open:'Open (3 squares)',grand:'Grand (5 squares)'},s.entranceStyle??'auto')}</label>
         <label class="da-defences">Outer wall${select('defences',{auto:'Match site',open:'No wall',curtain:'Stone curtain & round towers',palisade:'Palisade & timber platforms'},s.defences??'auto')}</label>
         <p class="da-site-hint"></p>
         </details>
@@ -170,7 +179,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         <label class="df-harbour-size">Harbour size${select('harbourSize',harbourSizes,s.harbourSize??'small')}</label>
         <label class='df-span'>Crossings${select('bridgeStyle',{walled:'Standard bridge',open:'Open-sided bridge',none:'No bridge — open banks'},s.bridgeStyle??'walled')}</label>
         <label class="df-crossing">Bridge width${select('bridgeWidth',{auto:'By route',1:'1 square',2:'2 squares',3:'3 squares',4:'4 squares',5:'5 squares'},String(s.bridgeWidth??'auto'))}</label>
-        <label class="df-crossing">Bridge material${select('bridgeMaterial',{auto:'By location',wood:'Timber',stone:'Stone'},s.bridgeMaterial??'auto')}</label>
+        <label class="df-crossing">Bridge material${select('bridgeMaterial',{auto:'By location',wood:'Timber',stone:'Stone',natural:'Natural rock'},s.bridgeMaterial??'auto')}</label>
         </details>
         <details><summary>Condition & furnishings</summary>
         <label>Current condition${grouped('condition',CONDITIONS,s.condition)}</label>
@@ -204,10 +213,17 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         f.elements.defences.value='auto';
         if(town)f.elements.condition.value='maintained';
       }
+      if(f.dataset.site&&isDen(f.elements.theme.value)&&!isDen(f.dataset.site)){
+        f.elements.rooms.value=7;f.elements.levels.value=1;f.elements.entrances.value=1;
+      }
+      if(f.dataset.site&&f.elements.theme.value==='civic'){
+        f.elements.rooms.value=7;f.elements.levels.value=1;
+        f.elements.condition.value='maintained';f.elements.entrances.value=1;
+      }
       if(tower){
         f.elements.rooms.value=Math.max(12,Number(f.elements.rooms.value));
       }else if(f.dataset.site==='tower'&&!town)f.elements.levels.value=1;
-      f.elements.rooms.min=tower?12:f.elements.theme.value==='cellars'?1:5;
+      f.elements.rooms.min=tower?12:compactSite(f.elements.theme.value)?1:5;
       for(const opt of f.elements.levels.options)opt.disabled=tower&&opt.value!=='3';
       f.querySelector('.da-town').hidden=!town;
       const fort=isFort({theme:f.elements.theme.value});
@@ -220,13 +236,14 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         if(label.parentElement!==destination)destination.append(label);
       }
       const inn=f.elements.theme.value==='inn';
+      f.querySelector('.df-dragon').hidden=f.elements.theme.value!=='dragon';
       for(const field of f.querySelectorAll('.da-inn-setting'))field.hidden=!inn;
       for(const theme of ['temple','palace'])for(const field of f.querySelectorAll('.df-'+theme))field.hidden=f.elements.theme.value!==theme;
       if(f.dataset.site&&inn&&d().settings.theme!=='inn')f.elements.levels.value=Number(f.elements.rooms.value)>=10?2:1;
       const open=f.elements.defences.querySelector('[value=open]');
       open.disabled=open.hidden=!town;
       f.querySelectorAll('[data-count]').forEach((button,i)=>{
-        const [n,label]=(town?townSizes:tower?[[12,'Small'],[21,'Medium'],[30,'Large'],[48,'Huge']]:dungeonSizes)[i];
+        const [n,label]=(town?townSizes:isDen(f.elements.theme.value)?[[1,'Lair'],[3,'Small'],[7,'Medium'],[15,'Large']]:tower?[[12,'Small'],[21,'Medium'],[30,'Large'],[48,'Huge']]:dungeonSizes)[i];
         button.dataset.count=n;
         button.innerHTML='<b>'+n+'</b>'+label;
       });
@@ -245,7 +262,21 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     for(const op of f.elements.river.options)if(coastal.includes(op.value))op.hidden=siteTheme!=='settlement';
     if(siteTheme!=='settlement'&&coastal.includes(f.elements.river.value))f.elements.river.value='auto';
     const hasRiver=riverSite(siteTheme)&&!['off',...coastal].includes(f.elements.river.value);
-    f.querySelector('.df-coast-side').hidden=!coastal.includes(f.elements.river.value);
+    const onCoast=coastal.includes(f.elements.river.value);
+    f.querySelector('.df-coast-side').hidden=!onCoast;
+    f.querySelector('.df-water-entry').hidden=!onCoast;
+    const single=compactSite(f.elements.theme.value)&&f.elements.rooms.valueAsNumber<5;
+    if(single){f.elements.entrances.value='1';f.elements.levels.value='1';}
+    for(const option of f.elements.entrances.options)option.disabled=single&&option.value!=='1';
+    const taken=new Set(onCoast?[f.elements.coastSide.value]:[]);
+    for(const [i,key] of entryFields.entries()){
+      const field=f.elements[key];
+      field.disabled=field.closest('label').hidden=i>=Number(f.elements.entrances.value)||i===0&&onCoast;
+      if(field.disabled)continue;
+      for(const option of field.options)option.disabled=option.value!=='auto'&&taken.has(option.value);
+      if(taken.has(field.value))field.value='auto';
+      taken.add(field.value);
+    }
     f.querySelector('.df-harbour-size').hidden=f.elements.river.value!=='coast';
     f.querySelector('.df-span').hidden=!hasRiver&&(!channelSite(siteTheme)||siteTheme==='caves');
     for(const el of f.querySelectorAll('.df-crossing'))el.hidden=!hasRiver||f.elements.bridgeStyle.value==='none';
@@ -298,14 +329,14 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     f.querySelector('.da-ground-count').textContent=town?'Plots':stacked?'Ground rooms':'Rooms';
     f.querySelector('.da-height-label').textContent=town?'Max floors':'Floors';
     f.elements.rooms.max=town?72:stacked?Math.floor(150/levels):150;
-    const little=f.elements.theme.value==='cellars'&&levels===1;
+    const little=compactSite(f.elements.theme.value)&&levels===1;
     const small=n<(tower?12:little?1:stacked?5:5*levels);
     f.elements.rooms.setCustomValidity(small?'Choose at least '+5*levels+' rooms for '+levels+' floors.':'');
     for(const b of f.querySelectorAll('[data-count]'))b.setAttribute('aria-pressed',Number(b.dataset.count)===n);
     const hint=f.querySelector('.da-size-hint');
     hint.classList.toggle('error',small);
     hint.textContent=small?'Choose at least '+5*levels+' rooms or fewer floors.':Number.isInteger(n)?Array.from({length:levels},(_,i)=>Math.floor(n/levels)+Number(i<n%levels)).join(' + ')+' rooms across '+levels+(levels===1?' floor':' floors'):'Enter a whole number from 5 to 150.';
-    if(little&&n>0&&n<5)hint.textContent='Compact cellar · one entrance and '+n+(n===1?' storage room.':' rooms.');
+    if(little&&n>0&&n<5)hint.textContent=isDen(f.elements.theme.value)?'Compact den · one entrance and '+n+(n===1?' chamber.':' chambers.'):'Compact cellar · one entrance and '+n+(n===1?' storage room.':' rooms.');
     if(stacked){
       hint.classList.toggle('error',small||n>Number(f.elements.rooms.max));
       hint.textContent=small||n>Number(f.elements.rooms.max)?'Choose 5 to '+f.elements.rooms.max+' ground rooms.':
@@ -335,7 +366,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     f.querySelector('.df-layout-note').textContent=layout.title;
     f.elements.complexity.title=routeHints[f.elements.complexity.value];
     f.querySelector('.df-route-note').textContent=f.elements.complexity.title;
-    const fixed=['inn','cellars'].includes(siteTheme)||tower;
+    const fixed=['inn','cellars','civic'].includes(siteTheme)||tower;
     f.elements.complexity.closest('label').hidden=fixed;
     f.querySelector('.df-route-note').hidden=fixed;
     f.elements.river.closest('details').hidden=f.elements.river.closest('label').hidden&&f.querySelector('.df-span').hidden;
@@ -345,6 +376,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       const count=f.elements.namedItem('rooms-'+id);
       count.disabled=count.hidden=!town||!picked.includes(id);
     }
+    f.elements.civicLayout.closest('label').hidden=!picked.includes('civic');
     const castle=f.elements.castleWalls,field=castle.closest('label');
     field.hidden=!picked.includes('castle');
     field.querySelector('small').textContent=castle.value==='shared'?
@@ -394,7 +426,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     <div class="da-map-heading"><button class="da-collapse" aria-label="Toggle sidebar" title="Toggle sidebar">${icon.panel}</button><div><div class="da-eyebrow da-floor-title"></div><h1></h1><span class="da-validation"></span></div>
 <div class="da-compass" aria-hidden="true"></div></div>
     <div class="da-map-panel"><div class="da-map-viewport" tabindex="0" aria-label="Dungeon map. Drag to pan. Use the wheel or plus and minus to zoom. Press 0 to fit."><div class="da-map-stage"><canvas class="da-map" aria-label="Generated dungeon"></canvas><svg class="da-edit-layer" aria-hidden="true" hidden></svg><svg class="da-ghost" aria-hidden="true" hidden></svg></div></div>
-    <div class="da-map-caption">    <div class="da-view-tools"><select class="da-paper" aria-label="Map style">${Object.entries(PALETTES).map(([id,v])=>option(id,v.name,d().settings.palette)).join('')}</select><select class="da-floor-select" aria-label="Floor"></select><button data-action="gm" class="active" aria-pressed="true">${icon.chronicle} GM key</button><button data-action="roofs" hidden aria-pressed="true" title="Toggle rooftops. Editing tools show interiors.">Roofs</button><button data-action="grid" aria-pressed="false">${icon.grid} Grid</button></div><span class="da-scale">5 ft / square</span><div class="da-tools" role="group" aria-label="Edit map"><button data-action="pan" class="active" aria-pressed="true" title="Pan the map. Hold Shift or use the middle mouse button in any tool.">${glyph('M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7q0 7-7 7-4 0-7-5l-2-4q0-3 4 0z')} Pan</button><button data-action="move" aria-pressed="false" aria-label="Move rooms" title="Drag a room to move it. Touch another room to join. Hold Shift to pan.">${glyph('M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4')} Rooms</button><button data-action="paths" aria-pressed="false" title="Reroute paths and toggle doors">${glyph('M6 5h9a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h9M4 3h4v4H4zM17 17h4v4h-4z')} Paths</button><button data-action="items" aria-pressed="false" title="Move and rotate furnishings">${glyph('M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10')} Items</button><button data-action="lights" aria-pressed="false" title="Place and customize lights">${glyph('M9 18h6M10 21h4M9 15c0-3-4-4-4-8a7 7 0 0 1 14 0c0 4-4 5-4 8z')} Lights</button></div><div class="da-zoom"><button data-action="zoom-out"  aria-label="Zoom out">&minus;</button><button data-action="fit" title="Fit map" aria-label="Fit map">${icon.fit}</button><output class="da-percent"></output><button data-action="zoom-in" aria-label="Zoom in">+</button></div></div></div>
+    <div class="da-map-caption">    <div class="da-view-tools"><select class="da-paper" aria-label="Map style">${Object.entries(PALETTES).map(([id,v])=>option(id,v.name,d().settings.palette)).join('')}</select><select class="da-floor-select" aria-label="Floor"></select><button data-action="gm" class="active" aria-pressed="true">${icon.chronicle} GM key</button><button data-action="roofs" hidden aria-pressed="true" title="Toggle rooftops. Editing tools show interiors.">Roofs</button><button data-action="grid" aria-pressed="false">${icon.grid} Grid</button></div><span class="da-scale">5 ft / square</span><div class="da-tools" role="group" aria-label="Edit map"><button data-action="pan" class="active" aria-pressed="true" title="Pan the map. Hold Shift or use the middle mouse button in any tool.">${glyph('M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7q0 7-7 7-4 0-7-5l-2-4q0-3 4 0z')} Pan</button><button data-action="move" aria-pressed="false" aria-label="Move rooms" title="Drag a room to move it. Touch another room to join. Hold Shift to pan.">${glyph('M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4')} Rooms</button><button data-action="paths" aria-pressed="false" title="Reroute paths and toggle doors">${glyph('M6 5h9a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h9M4 3h4v4H4zM17 17h4v4h-4z')} Paths</button><button data-action="items" aria-pressed="false" title="Move and rotate furnishings">${glyph('M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10')} Items</button><button data-action="lights" aria-pressed="false" title="Place and customize lights">${glyph('M9 18h6M10 21h4M9 15c0-3-4-4-4-8a7 7 0 0 1 14 0c0 4-4 5-4 8z')} Lights</button><button data-action="elevation" aria-pressed="false" title="Draw raised areas or depressions">${glyph('M2 18l7-13 4 7 3-5 6 11zM6 11l3 2 3-2M3 21h18')} Elevation</button></div><div class="da-zoom"><button data-action="zoom-out"  aria-label="Zoom out">&minus;</button><button data-action="fit" title="Fit map" aria-label="Fit map">${icon.fit}</button><output class="da-percent"></output><button data-action="zoom-in" aria-label="Zoom in">+</button></div></div></div>
     <div class="df-tray"><div class="df-tray-title"><button data-fold aria-expanded="true">${icon.down} Variations <output>0</output></button><button data-add title="Generate a new seed using the selected settings">+ Add variation</button></div><div class="df-strip" aria-label="Recent variations in this session"></div></div>
     <div class="da-extra-panel" hidden></div><div class="da-status" role="status" aria-live="polite"></div></section></div><input class="da-file-input" type="file" accept=".json,application/json" hidden>`;
 
@@ -421,6 +453,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     move:'Select a room to reshape it. Drag to move or overlap to preview a join.',
     paths:'Drag to add bends. Drop ends on walls or paths. Alt-drag between paths for a shortcut.',
     items:'Drag empty floor to select. Ctrl/Cmd-click toggles items. Shift-drag pans. Esc clears.',
+    elevation:'Draw an outline, then set its height. Hold Shift to pan.',
     lights:'Select a light to adjust its range or drag to move it.'
   };
   help.textContent=hints.pan;
@@ -554,7 +587,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     root.querySelector('.da-no-rooms').hidden=matches>0;
   }
   function updateInspectorTitle(){
-    const tool={items:'Item',paths:'Path',lights:'Light'}[root.dataset.tool]??'Room';
+    const tool={items:'Item',paths:'Path',lights:'Light',elevation:'Elevation'}[root.dataset.tool]??'Room';
     sidebar.querySelector('.df-inspector-title').textContent=
       root.dataset.work==='edit'?tool+' Inspector':root.dataset.work==='style'?'Finish':'Refine';
   }
@@ -595,6 +628,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       const x=100/(floor.width+4),y=100/(floor.height+4);
       Object.assign(leaf.style,{left:(a.x+2)*x+'%',top:(a.y+2)*y+'%',width:a.width*1.25*x+'%',height:a.depth*1.25*y+'%',
         rotate:a.rotation+'deg',animationDelay:-(a.x*.16+a.y*.04)+'s',animationDuration:5+a.variant*.7+'s'});
+      leaf.plant=a;
       canopy.append(leaf);
     }
   }
@@ -602,6 +636,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   keyLayer.className='df-room-keys';keyLayer.setAttribute('aria-hidden','true');
   keyLayer.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   viewport.append(keyLayer);
+  const terrain=terrainView(stage,keyLayer,canopy);
   let keys=[];
   const camera=mapCamera(),percent=root.querySelector('.da-percent');
   let cell=28,stageWidth,stageHeight,topInset=0;
@@ -660,6 +695,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         canvas.style.opacity='0';
         detail={layer,density,scale,source:detailSource,x:crop.x/ratio,y:crop.y/ratio,
           right:(crop.x+crop.width)/ratio,bottom:(crop.y+crop.height)/ratio};
+        terrain.draw(camera.view(),topInset,detail,keys);
       }catch(error){console.warn('Could not sharpen map preview',error);}
     },detail&&detail.source!==detailSource?0:36);
   }
@@ -670,12 +706,14 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     const {width,height,left,top,scale}=view;
     stage.style.transform='translate3d('+left+'px,'+(top+topInset)+'px,0)';
     sharpen(view);
-    if(!keyLayer.hidden)drawKeyLayer(keyLayer,keys,view,topInset,PALETTES[d().settings.palette]??PALETTES.parchment,selected);
+    const projected=terrain.draw(view,topInset,detail,keys);
+    if(tools.mode==='elevation')tools.paint();
+    if(!keyLayer.hidden)drawKeyLayer(keyLayer,projected,view,topInset,PALETTES[d().settings.palette]??PALETTES.parchment,selected);
     if(stageWidth!==width||stageHeight!==height){
       stageWidth=width;stageHeight=height;
       stage.style.width=width+'px';stage.style.height=height+'px';
       percent.textContent=Math.max(1,Math.round(scale/28*100))+'%';
-      if(tools.mode)tools.paint();
+      if(tools.mode&&tools.mode!=='elevation')tools.paint();
     }
   }
   function resizeMap(){
@@ -695,7 +733,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     return (floor.location??d().settings).theme==='settlement'&&level===(floor.origin??0);
   }
   function showRoofs(){
-    return roofs&&townGround()&&!moving&&!tools.mode;
+    return roofs&&townGround()&&!moving&&(!tools.mode||tools.mode==='elevation');
   }
   async function draw(){
     const toggle=root.querySelector('[data-action="roofs"]');
@@ -711,12 +749,18 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     const buffer=document.createElement('canvas');
     root.querySelector('.da-center').style.setProperty('--paper',PALETTES[d().settings.palette]?.paper??'#faf9f4');
     const options={cell:resolution,gm,grid,roofs:showRoofs(),reveal:gm&&root.dataset.work==='edit'?selected:null,lit:tools.mode==='lights',selected,desk:true,separateKeys:true};
-    options.sway=!grid&&!options.lit&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motionAllowed=!grid&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    options.terrain=heightMap(d(),level);
+    const projection=motionAllowed&&!moving&&(!tools.mode||tools.mode==='elevation')&&options.terrain;
+    options.raisedPlants=!!projection;
+    options.sway=motionAllowed&&!options.lit&&!projection;
     const motion=[];
     let planting=[];
     await renderMap(buffer,d(),level,{...options,motion,onPlants:items=>planting=items});
     if(disposed||token!==renderToken)return;
     plantItems=planting;windLayer(motion,floor);
+    if(options.terrain||detailSource?.options.terrain)clearDetail();
+    terrain.set(projection&&projectedSurface(projection),buffer);
     detailSource={model:d(),level,options};
     keyLayer.hidden=!gm;keys=gm?roomKeys(d(),level):[];
     cell=resolution;
@@ -801,7 +845,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   }
   function roomControls(){
     const connection=sidebar.querySelector('.da-location-form [name=access]');
-    if(connection)connection.form.elements.count.min=connection.form.elements.generator.value==='cellars'?1:5;
+    if(connection)connection.form.elements.count.min=compactSite(connection.form.elements.generator.value)?1:5;
     if(connection?.closest('details')?.open)connection.dispatchEvent(new Event('change',{bubbles:true}));
     const design=sidebar.querySelector('.df-design');
     if(design)initDesign(design,d(),d().rooms.find(r=>r.id===selected));
@@ -951,6 +995,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
       await draw();
       display(camera.focus(room,true));
     },
+    elevation:async()=>switchTool(tools.mode==='elevation'?'pan':'elevation'),
     lights:async()=>switchTool(tools.mode==='lights'?'pan':'lights'),
     'rotate-left':()=>turnRoom(-1),
     'rotate-right':()=>turnRoom(1),
@@ -966,7 +1011,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     redo:async()=>{history.redo();await refresh({config:true,resetFit:root.dataset.work!=='edit'});setStatus('Change reapplied.');},
     fit:async()=>fit(),
     gm:async()=>{gm=!gm;root.querySelector('.da-tools').hidden=!gm;help.textContent=hints.pan;if(!gm&&(moving||tools.mode))switchTool('pan');if(!gm)help.textContent='Turn on GM key to edit this map.';canvas.title='';const b=root.querySelector('[data-action="gm"]');b.classList.toggle('active',gm);b.setAttribute('aria-pressed',gm);await draw();},
-    roofs:async()=>{const next=!showRoofs();if(moving||tools.mode)switchTool('pan');roofs=next;await draw();},
+    roofs:async()=>{const next=!showRoofs();if(moving||tools.mode&&tools.mode!=='elevation')switchTool('pan');roofs=next;await draw();},
     grid:async()=>{grid=!grid;const b=root.querySelector('[data-action="grid"]');b.classList.toggle('active',grid);b.setAttribute('aria-pressed',grid);await draw();},
     lock:async()=>{history.commit(m=>{const r=m.rooms.find(r=>r.id===selected);r.locked=!r.locked;});await refresh();},
     'build-above':async()=>{
@@ -1032,7 +1077,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     if(count){
       const f=count.form;
       f.elements.rooms.value=count.dataset.count;
-      if(f.elements.theme.value!=='settlement'&&(f.elements.floorPlan.value!=='stacked'||f.querySelector('.da-floor-plan').hidden))f.elements.levels.value=String(Math.min(Number(f.elements.levels.value),Math.floor(Number(count.dataset.count)/5)));
+      if(f.elements.theme.value!=='settlement'&&(f.elements.floorPlan.value!=='stacked'||f.querySelector('.da-floor-plan').hidden))f.elements.levels.value=String(Math.min(Number(f.elements.levels.value),Math.max(1,Math.floor(Number(count.dataset.count)/5))));
       updateSettings();return;
     }
     const look=event.target.closest('[data-look]');
@@ -1063,7 +1108,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         if(!form)return;
         form.closest('details').open=true;
         form.elements.generator.value=planSite;
-        form.elements.count.min=planSite==='cellars'?1:5;
+        form.elements.count.min=compactSite(planSite)?1:5;
         form.elements.generator.focus();
         form.scrollIntoView({block:'nearest'});
         setStatus('Choose a connection and room count to add this location.');
@@ -1142,7 +1187,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   });
   listen(root,'change',event=>{
     if(event.target.matches('.da-location-form [name="generator"]')){
-      event.target.form.elements.count.min=event.target.value==='cellars'?1:5;
+      event.target.form.elements.count.min=compactSite(event.target.value)?1:5;
     }
     if(event.target.matches('.da-location-form [name="access"]')){
       const choice=event.target.value,feature=choice.replace(/Up$/,'');
@@ -1157,7 +1202,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
         box.querySelector('small').textContent=hints[feature];
       }
     }
-    if(['innSetting','river','bridgeStyle'].includes(event.target.name)){
+    if(['innSetting','river','bridgeStyle','coastSide','entrances',...entryFields].includes(event.target.name)){
       updateSettings();return;
     }
     if(event.target.closest('.df-style')&&!busy){
@@ -1297,11 +1342,12 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   },{passive:false});
   function roomUnderPointer(event){
     const rect=canvas.getBoundingClientRect();
-    return roomAt(d(),level,(event.clientX-rect.left)/rect.width*canvas.width/cell,
-      (event.clientY-rect.top)/rect.height*canvas.height/cell,!moving);
+    const [x,y]=terrain.hit((event.clientX-rect.left)/rect.width*canvas.width/cell-2,
+      (event.clientY-rect.top)/rect.height*canvas.height/cell-2);
+    return roomAt(d(),level,x+2,y+2,!moving);
   }
   let drag,moving=false;
-  const tools=mapTools(root,{read:d,floor:()=>level,status:setStatus,plantItems:()=>plantItems,
+  const tools=mapTools(root,{terrainView:terrain,read:d,floor:()=>level,status:setStatus,plantItems:()=>plantItems,
     goTo:async entry=>{level=entry.level;selected=entry.id;await refresh({resetFit:true});},
     focus:bounds=>{root.classList.remove('df-browse','da-side-open');display(camera.focus(bounds,true));viewport.focus({preventScroll:true});},
     save:(apply,message)=>{
@@ -1325,7 +1371,7 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
     objectIndex.hidden=!mode;
     roomIndex.scrollTop=0;
     moving=name==='move';
-    const previewChanged=d().settings.theme==='settlement'||(tools.mode==='lights')!==(mode==='lights');
+    const previewChanged=!!d().levels[level].elevations?.length||d().settings.theme==='settlement'||(tools.mode==='lights')!==(mode==='lights');
     tools.set(mode);roomControls();
     canvas.style.cursor='';
     for(const b of root.querySelectorAll('.da-tools button')){
@@ -1509,5 +1555,5 @@ export async function mountEditor(root,{onCompile,initialModel,defaultModel,stor
   const observer=new ResizeObserver(resizeMap);observer.observe(viewport);observer.observe(overlay);observer.observe(caption);
   showSide('design',false);
   await refresh({config:true,resetFit:true});browser.open('locations');
-  return {get model(){return clone(d());},dispose(){disposed=true;directory?.dispose();tools.stopMove();clearDetail();clearTimeout(statusTimer);controller.abort();observer.disconnect();},async load(model){history.commit(()=>{history.model=clone(model);});selected=inKeyOrder(model)[0].id;level=0;await refresh({config:true,resetFit:true});}};
+  return {get model(){return clone(d());},dispose(){disposed=true;terrain.dispose();directory?.dispose();tools.stopMove();clearDetail();clearTimeout(statusTimer);controller.abort();observer.disconnect();},async load(model){history.commit(()=>{history.model=clone(model);});selected=inKeyOrder(model)[0].id;level=0;await refresh({config:true,resetFit:true});}};
 }

@@ -89,7 +89,8 @@ export function drawGrounds(ctx,d,level,p,plants){
       line([[u,v],[u+.04+random()*.13,v-.045]],.033,.43);
       if(random()<.18)line([[u+.06,v-.02],[u+.13,v-.19]],.041,.57);
     }
-    const half=Math.max(kind==='water'?1.09:main?.65:.52,Math.hypot(dx*(e.opening[1][1]-e.opening[0][1]),dy*(e.opening[1][0]-e.opening[0][0]))/2);
+    const throat=Math.hypot(dx*(e.opening[1][1]-e.opening[0][1]),dy*(e.opening[1][0]-e.opening[0][0]))/2;
+    const half=Math.max(kind==='water'?1.09:main?.65:.52,throat);
     if(main&&half>=1.5&& !['tunnel','water','scree'].includes(kind)){
       for(const sign of [-1,1]){
         const v=sign*(half+.36);
@@ -102,7 +103,7 @@ export function drawGrounds(ctx,d,level,p,plants){
     const loose=!paved&&paint.surface!=='timber';
     const verge=side=>path.map(([u,v])=>{
       const width=wild?half-(half-.8)*Math.min(1,u/6)*.75:half;
-      return [u,v+side*(width+(random()-.3)*(loose?.47:.075))];
+      return [u,v+side*(throat+Math.min(1,u/2)*(width-throat+(random()-.3)*(loose?.47:.075)))];
     });
     const left=verge(-1),right=verge(1);
     const road=new Path2D();road.moveTo(...left[0]);
@@ -120,7 +121,7 @@ export function drawGrounds(ctx,d,level,p,plants){
           ctx.beginPath();ctx.ellipse(u+random()-.5,v+random()-.5,.05+random()*.19,.04+random()*.06,random()*3,0,Math.PI*2);ctx.fill();
         }
       }
-    }else draw(road,.037,.94,paint.base);
+    }else{ctx.globalAlpha=.94;ctx.fillStyle=paint.base;ctx.fill(road);}
     ctx.save();ctx.clip(road);
     const texture=rng(d.seed+'/approach-texture/'+e.id);
 
@@ -148,6 +149,13 @@ export function drawGrounds(ctx,d,level,p,plants){
       }
     }
     ctx.restore();
+    if(loose){
+      // Fade the painted trail into the same pigment just inside the opening.
+      const join=ctx.createLinearGradient(0,0,1.7,0);
+      join.addColorStop(0,paint.base);join.addColorStop(1,paint.base+'00');
+      ctx.save();ctx.clip(road);ctx.globalAlpha=.8;ctx.fillStyle=join;
+      ctx.fillRect(0,-half-.5,1.7,2*half+1);ctx.restore();
+    }
     if(!loose)for(const edge of [left,right])line(edge,.049,.62);
     for(const [u,v] of path.slice(1)){
       if(d.settings.theme==='cellars'&&main&&u<=4){
@@ -183,7 +191,7 @@ export function drawGrounds(ctx,d,level,p,plants){
         }
       }
     }
-    if(kind==='rail')for(const side of [-1,1])line(path.map(([u,v])=>[u,v+side*(d.settings.theme==='mine' ? .26 : .43)]),.09,.92);
+    if(kind==='rail')for(const side of [-1,1])line(path.map(([u,v])=>[u,v+side*(d.settings.theme==='foundry' ? .43 : .26)]),.09,.92);
     if(kind==='terrace'){
       for(const r of [2.11,1.85,1.61])circle(2.26,0,r,p.floor);
       for(let i=0;i<18;i++){

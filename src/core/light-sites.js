@@ -1,3 +1,4 @@
+import {dragonType} from '../content/dragons.js';
 import {landmarks} from '../content/settlement.js';
 import {siteFor} from '../content/catalog.js';
 import {key,neighbors,rng} from './random.js';
@@ -25,6 +26,7 @@ function preference(d,r,outdoor,random){
   const {theme,condition}=d.settings;
   const purpose=r?.purpose??'';
   if(['undead','haunted'].includes(condition))return 'ghost';
+  if(theme==='dragon')return {water:'wisp',fire:'hearth',earth:'spores',storm:'arcane',frost:'frost'}[dragonType(d.settings)];
   const rule=siteFor(theme).lighting;
   const pick=()=>rule.alternate&&random()>=rule.chance?rule.alternate:rule.type;
   if(rule?.phase==='native')return pick();

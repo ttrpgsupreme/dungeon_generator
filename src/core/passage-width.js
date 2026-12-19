@@ -30,7 +30,7 @@ export function widen(d,c,width,owners){
         if(!drain&&step>1&&neighbors(u,v).some(q=>neighbors(...q).some(t=>owners.has(key(...t)))))continue;
         if(c.roomId){
           const [endX,endY]=c.path.at(-1);
-          if(c.opening[0][0]===c.opening[1][0]?(u-endX)*(c.opening[0][0]===endX?-1:1)>0:v<endY)continue;
+          if(c.opening[0][0]===c.opening[1][0]?(u-endX)*(c.opening[0][0]===endX?-1:1)>0:(v-endY)*(c.opening[0][1]===endY?-1:1)>0)continue;
         }
         seen.add(id);next.push(p);
       }
@@ -39,9 +39,12 @@ export function widen(d,c,width,owners){
     frontier=next;
   }
   // Keep the full main threshold clear even where the route tapers near a room.
-  if(c.roomId && c.opening[0][0]===c.path.at(-1)[0] && c.opening[1][0]===c.opening[0][0]){
-    const [[x,y],[,bottom]]=c.opening;
-    for(let v=y;v<bottom;v++)for(let u=x;u<=x+1;u++){
+  if(c.roomId){
+    const [[x,y],[right,bottom]]=c.opening,[ex,ey]=c.path.at(-1);
+    const vertical=x===right,dx=vertical?(x===ex?1:-1):0,dy=vertical?0:(y===ey?1:-1);
+    for(let i=0;i<Math.max(right-x,bottom-y);i++)for(let j=0;j<2;j++){
+      const u=vertical?ex+j*dx:x+i,v=vertical?y+i:ey+j*dy;
+      if(u<0||v<0||u>=level.width||v>=level.height)continue;
       if(!seen.has(key(u,v))&&!owners.has(key(u,v)))c.shoulders.push([u,v]);
     }
   }

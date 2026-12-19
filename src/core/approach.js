@@ -1,3 +1,4 @@
+import {dragonType} from '../content/dragons.js';
 import {inRock} from './premises.js';
 import {rng} from './random.js';
 
@@ -27,6 +28,7 @@ export function approachPlan(d,e){
   const depth=Math.max(0,dx<0?x:dx>0?level.width-x:dy<0?y:dy>0?level.height-y:0);
   const main=e.id==='entrance-0';
   let [kind,name]=grounds[d.settings.theme]??['road','Approach'];
+  if(d.settings.theme==='dragon')name={water:'Lake shore',fire:'Scorched ledge',frost:'Ice shelf',earth:'Quartz pass',storm:'Windswept ridge'}[dragonType(d.settings)];
   if(main&&level.coast)name=level.coast==='coast'?'Fishing Wharf':'Beach Road';
   if(inRock(d.settings,e.level)){
     kind='tunnel';

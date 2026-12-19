@@ -174,6 +174,12 @@ a lookout pretending to be wounded|a deadfall held by a purse string|a pair of q
 a captain’s share of ransom money|a jewel sewn into a saddle|a box of counterfeit seals|a stack of bearer bonds
 a wooden arm with compass marks|a purse tied with a hangman’s knot|a coach wheel pin|a child’s drawing of a buried chest
 
+civic|A Vote of the Dead|At the next hearing the clerk must call every name on the old borough roll. Three of them belong to people buried under the meeting hall. Their descendants are buying up all the beeswax in town.|The dead can speak through their old seals pressed in warm wax. One remembers precisely where the reeve buried the tax silver.
+the steps below the clock tower|a passage behind the tax office|a cellar door in the market|a stair inside the council chamber
+a clerk who recognises every signature|a bailiff collecting old fines|a barred door with nine locks|a witness who has forgotten their own name
+the silver chain of office|the first borough charter|a coffer of disputed rent|a wax seal that preserves voices
+a roll of names in nine hands|a candle stamped with a family crest|a cancelled deed to a grave|a tally stick split lengthwise
+
 inn|The Room Above the Roof|A fellow paid for a room upstairs and woke in a different county. The innkeeper charges double for the journey back.|Two inns share a single bedroom. The owners are smuggling fugitives through it and each believes the other is keeping the larger share.
 a ladder behind the stable|the back of a linen cupboard|a trellis beneath the eaves|a trapdoor above the taproom
 a chambermaid with two sets of keys|a drunken guest in the wrong county|a corridor watched through a portrait|a bed that folds into the wall

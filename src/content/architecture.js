@@ -9,6 +9,7 @@ export function architecture(theme){
 
 // Reserve an approach and major axes. Later rooms still compete for free
 // walls, so the shape and extent of each wing can change with the seed.
+import {denFrame} from './dens.js';
 export function framework(plan,theme,count,random,style){
   const anchors=[];
   function add(parent,dx,dy,w,h,role,kind){
@@ -70,18 +71,19 @@ export function framework(plan,theme,count,random,style){
       for(const side of [wing,-wing])add(2,0,side,tower,tower);
     }
   }else if(siteFor(theme).wild){
-    const den=['troll','dragon','spider','wolf','kobold','basilisk','ghoul'].includes(theme);
+    const den=denFrame(theme,style,wing,count);
+    if(den)return den;
     const linear=['branch','fracture'].includes(style);
     const split=style==='braid';
-    const size=theme==='dragon'?15:theme==='spider'?13:wide;
-    const mouth={wolf:[7,5],kobold:[5,7],basilisk:[11,7],ghoul:[7,7],glacier:[5,11],basalt:[13,7],tide:[11,9],dragon:[9,9],troll:[7,7],spider:[7,5]};
+    const size=wide;
+    const mouth={glacier:[5,11],basalt:[13,7],tide:[11,9]};
     add(null,0,0,...mouth[theme],0);
     // Small maps still have a landmark. On larger maps approach it through
     // a worked passage, and shelter the resting chamber behind it.
     if(count<3)add(0,1,0,size,deep,1);
     else{
-      add(0,1,0,theme==='basalt'?15:linear?13:7,theme==='troll'?9:5,2);
-      add(1,linear||split?1:0,linear||split?0:wing,size,den?13:deep,1);
+      add(0,1,0,theme==='basalt'?15:linear?13:7,5,2);
+      add(1,linear||split?1:0,linear||split?0:wing,size,deep,1);
       add(split?0:1,0,-wing,9,7,3);
       add(2,1,0,9,9,4);
       add(split?3:2,split?1:0,split?0:wing,7,9,5);

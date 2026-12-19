@@ -1,3 +1,4 @@
+import {dragonType} from './dragons.js';
 import {rng} from '../core/random.js';
 
 // Surface, roadside treatment, paired props. The route itself belongs to approachPlan.
@@ -8,6 +9,7 @@ const sets={
   library:'stone steps statue scrolls|marble lamps pillar lantern|sand hedge bench sundial|rose garden statue bench|stone carpet globe pillar',
   tower:'slate stars crystal sigil|marble steps pillar globe|stone lamps orrery lantern|slate pools scrying crystal|rose garden sundial herbs',
   alchemy:'stone garden herbs flasks|slate stars retort crystal|timber cargo crate barrel|marble pools basin jars|sand lamps lantern cask',
+  civic:'stone steps standard lantern|stone lamps bench lantern|rose hedge statue bench|stone carpet standard pillar|earth garden bench statue',
   inn:'earth ruts trough barrel|stone lamps lantern bench|earth cargo crate cask|timber hitch trough bucket|sand garden bench basket',
   castle:'stone banners standard shields|sand ruts wheel barrel|slate lamps brazier pillar|stone steps statue standard|earth hitch trough sacks',
   fortress:'slate banners standard pillar|stone lamps brazier shields|earth cargo crate barrel|sand ruts wheel sacks|stone steps statue hornhelm',
@@ -33,14 +35,17 @@ const sets={
   spider:'slate web cocoon silk|earth carcass cocoon bones|gravel web silkbag skull|earth blood ribs silk|slate roots web root',
   troll:'earth carcass offal bones|gravel tracks tusk ribs|earth blood skull rock|slate bones ribs barrel|earth damp reeds root',
   kobold:'earth cargo crate ingots|gravel beams wheel rock|timber lamps lantern orecart|earth bones skull tusk|slate treasure coins chest',
-  basilisk:'stone rubble statue rock|gravel bones skull fossil|slate tracks statue shields|earth carcass ribs statue|sand blood hornhelm statue'
+  storm:'stone rubble crystal rock|gravel bones skull fossil|slate tracks scales shields|earth carcass ribs talons|sand stars hornhelm crystal',
+  basilisk:'stone rubble stonestag rock|gravel bones skull fossil|slate tracks stonebow shields|earth carcass ribs stoneboar|sand blood hornhelm stonevow'
 };
 export const approaches=Object.fromEntries(Object.entries(sets).map(([theme,rows])=>[theme,rows.split('|').map(row=>{
   const [surface,detail,left,right]=row.split(' ');
   return {surface,detail,left,right};
 })]));
 export function entranceStyle(d,e){
-  const theme=d.settings.theme,choices=approaches[theme]??approaches.caves;
+  const theme=d.settings.theme;
+  const source=theme==='dragon'?({water:'tide',frost:'glacier',storm:'storm',earth:'caves'}[dragonType(d.settings)]??theme):theme;
+  const choices=approaches[source]??approaches.caves;
   const order=rng(d.seed+'/approach-art/'+theme).shuffle(choices.slice());
   return order[Math.max(0,d.entrances.indexOf(e))%order.length];
 }

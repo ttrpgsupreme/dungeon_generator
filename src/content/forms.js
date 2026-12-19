@@ -10,6 +10,9 @@ export function formFor(settings,level){
 }
 
 const layoutNotes={
+  assembly:'Rows of public seats face a speaking desk. Council members meet in a side chamber beside the mayor’s office.',
+  assize:'A deep hearing hall separates the public lobby from the magistrate’s office, jury and witness rooms.',
+  mayoral:'A smaller public hall and council room share the house with the mayor’s private quarters.',
   song:'A broad music hall opens onto a second taproom, with space for musicians and supper tables.',
   caravan:'A trading yard with wagons, canvas stalls and an independent stable range.',
   hearth:'A narrow lodge with a long fireside hall, washroom and sheltered guest wing.',

@@ -3,7 +3,7 @@ import {catalog} from '../content/catalog.js';
 export const townBuildings=[...catalog.sites].filter(([id,site])=>
   id!=='settlement'&&site.environment.exterior).map(([id])=>id);
 
-export const propertyRooms=theme=>({inn:7,monastery:8,tower:12})[theme]??6;
+export const propertyRooms=theme=>({civic:6,inn:7,monastery:8,tower:12})[theme]??6;
 
 export function selectedBuildings(value){
   const list=Array.isArray(value)?value:value==='both'?['inn','monastery']:[value];
@@ -19,7 +19,7 @@ export function properties(s,generate){
   if(shared)buildings.sort((a,b)=>Number(a==='castle')-Number(b==='castle'));
   for(const theme of buildings){
     const site=generate({...s,theme,seed:theme+'/'+s.seed,levels:1,rooms:s.townRooms?.[theme]??propertyRooms(theme),
-      floorPlan:'independent',entrances:1,river:'off',planForm:'auto',innSetting:s.landscape});
+      floorPlan:'independent',entrances:1,entranceSide:'auto',river:'off',planForm:theme==='civic'?s.civicLayout??'auto':'auto',innSetting:s.landscape});
     const pad=theme==='castle'&&s.castleWalls!=='town'?6:0;
     const left=Math.min(...site.rooms.map(r=>r.x))-pad,top=Math.min(...site.rooms.map(r=>r.y))-pad;
     const odd=n=>n%2?n:n+1;
@@ -75,6 +75,7 @@ export function unpackSites(d,lots){
       const mapped={...room,id:room.id===front?id:'room-'+n,number:n,
         siteTheme:theme,district:site.name,x:room.x+dx,y:room.y+dy,
         cx:room.cx+dx,cy:room.cy+dy,cells:room.cells.map(move),assets:[]};
+      if(theme==='civic')mapped.district=site.levels[0].planForm;
       delete mapped.plannedRole;
       ids.set(room.id,mapped.id);
       if(room.id===front)d.rooms[d.rooms.indexOf(lot)]=mapped;

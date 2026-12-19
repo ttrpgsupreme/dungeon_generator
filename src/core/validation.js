@@ -1,3 +1,4 @@
+import {validArea} from './elevation.js';
 import {restoreWorld} from '../world/identity.js';
 import {checkChronicle} from '../world/chronicle-check.js';
 import {storyKey} from './chronicle.js';
@@ -135,6 +136,9 @@ export function importDungeon(text) {
       !Object.hasOwn(harbourSizes,l.harbourSize??'small')||l.riverBank!==depthFor(l.harbourSize)))fail();
     if(!l.coast&&(l.coastSide!==undefined||l.riverBank!==undefined&&l.riverBank!==20))fail();
   }
+  for(const l of d.levels)if(l.elevations!==undefined){
+    if(!Array.isArray(l.elevations)||l.elevations.length>64||!l.elevations.every(a=>validArea(l,a)))fail();
+  }
   for(const l of d.levels)if(l.plantEdits!==undefined){
     if(!Array.isArray(l.plantEdits)||l.plantEdits.length>4000)fail();
     for(const o of l.plantEdits)checkPlant(l,o);
@@ -142,7 +146,7 @@ export function importDungeon(text) {
   for(const l of d.levels)if(l.rift&&(![0,1].includes(l.rift.axis)||!Number.isInteger(l.rift.at)||l.rift.at<5||l.rift.at>=(l.rift.axis?l.height:l.width)-5))fail();
   for(const [i,l] of d.levels.entries())if(l.index!==i||!Number.isInteger(l.width)||!Number.isInteger(l.height)||l.width<1||l.height<1||l.width>300||l.height>300)fail();
   for(const r of d.rooms){
-    if(typeof r.id!=='string'||!d.levels[r.level]||!Number.isInteger(r.number)||!point([r.cx,r.cy])||!Array.isArray(r.cells)||r.cells.length>(r.shape==='joined'||d.levels[r.level].partitioned||d.levels[r.level].drum?600:200)||!r.cells.every(point)||!Array.isArray(r.assets)||r.assets.length>(r.shape==='joined'?300:50))fail();
+    if(typeof r.id!=='string'||!d.levels[r.level]||!Number.isInteger(r.number)||!point([r.cx,r.cy])||!Array.isArray(r.cells)||r.cells.length>((d.levels[r.level].location?.theme??d.settings.theme)==='dragon'||r.shape==='joined'||d.levels[r.level].partitioned||d.levels[r.level].drum?600:200)||!r.cells.every(point)||!Array.isArray(r.assets)||r.assets.length>(r.shape==='joined'?300:50))fail();
     for(const prop of ['name','description','purpose','zone','discovery'])if(typeof r[prop]!=='string'||r[prop].length>20000)fail();
     if(r.anchors!==undefined&&(!Array.isArray(r.anchors)||r.anchors.length>150||!r.anchors.every(point)))fail();
     if(r.extraFeatures!==undefined&&(!Array.isArray(r.extraFeatures)||r.extraFeatures.length>150||

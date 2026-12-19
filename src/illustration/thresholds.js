@@ -134,3 +134,49 @@ export function threshold(ctx,d,e,p,plan,half,paint){
   }
   ctx.restore();
 }
+
+// The caller clips this to the actual floor. Fade along the inward normal
+// rather than painting individual tiles, which leaves seams at narrow bends.
+export function blendThreshold(ctx,d,e,p,{x,y,dx,dy,kind}){
+  const {base,surface,mono}=entrancePaint(d,e,p);
+  const [[a,b],[u,v]]=e.opening,width=Math.hypot(a-u,b-v);
+  const length=Math.min(4.5,Math.max(2,e.path.length-1));
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
+  const wash=ctx.createLinearGradient(0,0,-length,0);
+  wash.addColorStop(0,base);wash.addColorStop(1,base+'00');
+  const cut=kind!=='scree'&&['stone','marble','rose','slate','timber'].includes(surface);
+  ctx.globalAlpha=cut?.82:1;ctx.fillStyle=wash;
+  ctx.fillRect(-length,-width/2,length,width);
+  if(cut){
+    for(let i=0;i<width;i++){
+      const t=i-width/2;
+      ctx.fillStyle=base;ctx.globalAlpha=.95;ctx.fillRect(-.36,t,.36,1);
+      ctx.strokeStyle=p.ink;ctx.globalAlpha=.64;ctx.lineWidth=.036;
+      ctx.strokeRect(-.36,t,.36,1);
+      ctx.fillStyle=mono?p.ink:'#fff5d9';ctx.globalAlpha=.49;
+      ctx.fillRect(-.1,t+.055,.052,.89);
+    }
+  }else if(!['water','sea','sludge','ice'].includes(surface)){
+    const random=rng(d.seed+'/sill/'+e.id);
+    for(let i=0;i<width*15;i++){
+      ctx.globalAlpha=.14+random()*.25;ctx.fillStyle=i%3?p.ink:base;
+      ctx.beginPath();ctx.ellipse(-(random()**2)*length,(random()-.5)*width,.036+random()*.09,.033,random()*3,0,Math.PI*2);ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+export function trailEdge(ctx,d,e,p,{x,y,dx,dy}){
+  const {base}=entrancePaint(d,e,p);
+  const [[a,b],[u,v]]=e.opening,half=Math.hypot(a-u,b-v)/2;
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
+  const tint=ctx.createLinearGradient(-1.16,0,1.16,0);
+  tint.addColorStop(0,base+'00');tint.addColorStop(.5,base);tint.addColorStop(1,base+'00');
+  ctx.fillStyle=tint;ctx.fillRect(-1.16,-half,2.32,half*2);
+  const random=rng(d.seed+'/trail-edge/'+e.id);
+  for(let i=0;i<half*28;i++){
+    ctx.fillStyle=i%2?p.ink:'#ffebbc';ctx.globalAlpha=.09+random()*.21;
+    ctx.beginPath();ctx.ellipse(random()*2-1,(random()*2-1)*half,.05+random()*.16,.035+random()*.04,random()-.5,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}

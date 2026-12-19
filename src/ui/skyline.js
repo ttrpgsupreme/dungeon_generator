@@ -98,6 +98,7 @@ export function skyline(theme,kind='location',value=theme){
       repeat(2,i=>group(36+i*48,57,1,disk(0,0,6,ink)+disk(0,0,4)+line('M0 5V18M-5 10H5',gold,2)))+
       repeat(7,i=>line('M'+(50-i*4)+' '+(71+i*3)+'h'+(20+i*8),gold,1.6)),
     tower:()=>tower(56,38,1.09,true)+tower(81,56,.7,true)+tower(35,64,.56,true)+line('M55 50H80M37 68H56',gold,3)+glow(53,48,17)+pine,
+    civic:()=>hall(52,55,1.32)+path('M12 41L52 15 92 41Z')+line('M16 44H88M21 46V78M36 46V78M68 46V78M83 46V78M11 81H93M7 86H97M52 15V3H69L64 8 69 12H52',ink,3)+disk(52,31,5)+glow(52,68,14),
     inn:()=>path('M73 50V15H84V51Z')+hall(54,51,1.37)+line('M26 51L46 25 68 51M29 53V78M78 53V78M17 49H4V62',ink,3)+disk(9,65,7)+glow(54,77,18),
     crypt:()=>hall(60,49,1.15)+cross(60,32,.65)+cross(20,87,.8)+cross(95,92,1)+pine,
     catacomb:()=>vault+repeat(3,i=>group(16+i*33,39+(i%2)*10,.62,skull)),

@@ -5,7 +5,9 @@ export const harbourSizes={small:'Fishing pier',large:'Trading port',grand:'Gran
 export const depthFor=size=>({large:26,grand:32}[size]??20);
 export function coastlineSide(s){
   if(!['coast','shore'].includes(s.river))return 'west';
-  return s.coastSide==='auto'?rng(s.seed+'/seaward').pick(['west','east','north','south']):s.coastSide??'west';
+  if(s.coastSide!=='auto')return s.coastSide??'west';
+  const reserved=entryFields.slice(1,s.entrances??1).map(field=>s[field]);
+  return rng(s.seed+'/seaward').pick(['west','east','north','south'].filter(side=>!reserved.includes(side)));
 }
 export const facing={west:[1,0],east:[-1,0],north:[0,1],south:[0,-1]};
 export const approaches={west:['west','east','north'],north:['north','south','east'],east:['east','west','south'],south:['south','north','west']};
@@ -44,4 +46,25 @@ export function onPier(level,opening,x,y){
   return s>=4&&s<18&&Math.abs(t)<=(s<6.4?5.6:1.15)||
     reach>0&&(s>=14&&s<=23&&t>=low&&t<=high||
       arms.some(a=>Math.abs(t-a)<=1.3&&u>=2&&s<16));
+}
+
+// Reserve explicit choices before filling Automatic slots. The quay is itself
+// a surface entrance, so its compass side belongs to the waterfront setting.
+export const entryFields=['entranceSide','secondEntranceSide','thirdEntranceSide'];
+export function entranceSides(settings){
+  const coast=['coast','shore'].includes(settings.river);
+  const sides=entryFields.map((key,i)=>i<settings.entrances&&Object.hasOwn(facing,settings[key])?settings[key]:null);
+  if(coast)sides[0]=coastlineSide(settings);
+  const used=new Set();
+  for(let i=0;i<sides.length;i++){
+    if(used.has(sides[i]))sides[i]=null;
+    if(sides[i])used.add(sides[i]);
+  }
+  for(let i=0;i<sides.length;i++){
+    if(sides[i])continue;
+    const defaults=approaches[sides[0]??'west'];
+    sides[i]=[defaults[i],...defaults,...Object.keys(facing)].find(s=>!used.has(s));
+    used.add(sides[i]);
+  }
+  return sides;
 }

@@ -30,6 +30,7 @@ foundry:['Pattern maker|Destroy the counterfeit mould|the true crown weight','Jo
 sewer:['Sluice keeper|Move the grain before reversing the flow|drainage plans','Well tender|Restore clean water immediately|a tunnel guide'],
 cellars:['Storekeeper|Return the marked goods|the true inventory','Porter|Leave the food with hungry families|a delivery password'],
 hideout:['Smuggler|Publish the crews’ pay records|a berth','Customs officer|Trade the records for detained sailors|a harbour pass'],
+civic:['Town clerk|Recover the original charter before the vote|the key to the deed chest','Ward speaker|Keep the commons open through winter|a signed petition'],
 inn:['Innkeeper|Move the refugees before inspection|fresh papers','Road warden|Trace the guest before the crossing closes|a patrol schedule'],
 caves:['Water carrier|Seal the chambers before the wells dry out|emergency water','Quarry foreman|Keep the opening clear for the explorers|a climbing crew']
 };

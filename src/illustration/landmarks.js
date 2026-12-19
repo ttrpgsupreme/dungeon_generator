@@ -1,4 +1,5 @@
 import {landmarkArea} from '../content/landmarks.js';
+import {material} from '../core/crossings.js';
 import {drawBridges} from './bridges.js';
 import {drawCuriosity} from './curiosities.js';
 import {curiositySite} from './curiosity-site.js';
@@ -357,7 +358,7 @@ export function drawWorks(ctx,d,level,p,mono,floor,lights=[]){
   const occupied=new Set([...rooms.values()].flatMap(r=>r.cells.map(q=>key(...q))));
   const seen=new Set();
   const river=level.rift?.river?riverCourse(d,level):null;
-  if(river)drawBridges(ctx,d,level,river,p,mono);
+  if(river&&material(d.settings)!=='natural')drawBridges(ctx,d,level,river,p,mono);
   ctx.save();ctx.globalAlpha=.76;
   for(const link of [...d.connections,...d.entrances]){
     if(!link.path||link.level!==level.index||link.kind==='secret')continue;
@@ -372,7 +373,7 @@ export function drawWorks(ctx,d,level,p,mono,floor,lights=[]){
       const point=(u,v)=>[q[0]+.5+u*dx-v*dy,q[1]+.5+u*dy+v*dx];
       if(bridge&&!seen.has(id)){
         seen.add(id);
-        if(river||d.settings.bridgeStyle==='none')continue;
+        if(river||d.settings.bridgeStyle==='none'||material(d.settings)==='natural')continue;
         const wood=rail||theme==='hideout',root=theme==='cavern';
         if(wood||root||water||theme==='fortress'){
           for(const t of [-.32,0,.32]){

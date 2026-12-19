@@ -1,5 +1,6 @@
 import {PALETTES} from '../content/themes.js';
-import {fixtures} from '../content/fixtures.js';
+import {drawPetrified} from './petrified.js';
+import {fixtures,petrified} from '../content/fixtures.js';
 import {drawGoods} from './inn-goods.js';
 import {furRugs} from '../content/inn-goods.js';
 import {isPlant} from '../content/plants.js';
@@ -9,8 +10,9 @@ import {drawPlant} from './plants.js';
 // so rivets, vessels, candles and tools stay round when the piece rotates.
 export function drawFixture(c,type,p,v,set){
   if(isPlant(type))return drawPlant(c,type,p,v,set);
-  const wide=fixtures[type][1]>5;
+  const wide=fixtures[type]?.[1]>5;
   const mono=set==='plain'||p.ink===PALETTES.ink.ink;
+  if(Object.hasOwn(petrified,type))return drawPetrified(c,type,p,mono);
   const ink=mono?p.ink:'#302322',wood='#986040',oak='#c08a58',dark='#573832',steel='#657079',
     tin='#b5b5a1',brass='#dbab58',linen='#f1dcaf',coal='#413734',red='#a24735',green='#76894c',
     teal='#477675',clay='#be6941',gold='#ffce59',bone='#f5e6c8';
@@ -68,10 +70,97 @@ export function drawFixture(c,type,p,v,set){
       disc(u,t,3.85,[red,green,brass][n%3],.7);disc(u-1,t-1,1,linen,0);line(u,t,u+1,t-2);
     }
   }
-  if(type!=='stallrail'&&!furRugs.includes(type)){c.save();c.globalAlpha=.26;disc(1,3,r+1,ink,0,21);c.restore();}
+  if(!['stallrail','broodpearls','wyrmclutch','silkbag'].includes(type)&&!furRugs.includes(type)){c.save();c.globalAlpha=.26;disc(1,3,r+1,ink,0,21);c.restore();}
   switch(type){
     default:
       drawGoods(type,v,{box,disc,path,line,turn,studs,frame,flame,bottle,ink,wood,oak,dark,steel,tin,brass,linen,coal,red,green,teal,clay,gold,bone,dye});
+      break;
+    case 'breachedtomb':
+      box(0,0,96,44,steel,2,5);box(0,0,86,34,tin,1,4);box(0,0,77,26,coal,2,3);
+      disc(-28,0,9,bone);for(const s of [-4,4])disc(-30,s,2.3,ink);
+      line(-21,0,16,0,3);
+      for(let i=0;i<6;i++)box(-16+i*4,0,3,17-i,bone,.8);
+      turn(23,0,-.19,()=>{box(0,0,40,37,tin,2);box(0,0,32,29,steel);path([[-19,-14],[-6,-4],[-10,2],[5,9],[6,18]],null,1.6);});
+      break;
+    case 'marrowpile':
+      for(let i=0;i<7;i++)turn(7*Math.sin(i*3),5*Math.cos(i),i*2,()=>{
+        box(0,0,25,3,bone);for(const s of [-1,1])for(const y of [-1,1])disc(s*12,y*1.6,2,linen,.6);
+      });
+      disc(-4,-4,8,bone,1.5);for(const x of [-7,-1])disc(x,-3,2,ink);box(-4,4,8,4,linen);
+      break;
+    case 'wyrmclutch':case 'broodpearls':case 'silkbag':{
+      const dragon=type==='wyrmclutch';
+      const cluster=dragon?[[-9,-7,9,-.54],[10,-5,8,.36],[1,10,8,.88]]:
+        type==='silkbag'?[[0,1,15,-.17]]:[[-11,5,8,-.4],[10,9,7,.53],[2,-6,11,.23]];
+      if(!dragon){
+        c.save();c.globalAlpha*=.6;
+        for(let i=0;i<22;i++){
+          const a=i*2.4+v,b=a+.9+Math.cos(i)*.4;
+          c.beginPath();c.moveTo(Math.sin(a)*17,Math.cos(a)*16);
+          c.quadraticCurveTo(Math.sin(a+.4)*26,Math.cos(a+.4)*24,Math.sin(b)*16,Math.cos(b)*14);
+          c.lineWidth=.34;c.strokeStyle=mono?ink:'#c3d3d6';c.stroke();
+        }
+        c.restore();
+      }
+      for(const [i,[x,y,s,angle]] of cluster.entries())turn(x,y,angle,()=>{
+        c.scale(s/10,s/10);
+        const shell=new Path2D('M0 -14 C6 -12 11 -2 10 5 C9 16 -8 16 -10 5 C-11 -2 -6 -13 0 -14Z');
+        const g=c.createRadialGradient(-4,-5,1,0,1,12);
+        g.addColorStop(0,dragon?'#ffedaf':'#fffce7');
+        g.addColorStop(.52,dragon?['#b7714e','#71a19c','#b48dad'][i]:'#d1d9cb');
+        g.addColorStop(1,dragon?'#492631':'#657481');
+        c.fillStyle=mono?p.floor:g;c.fill(shell);
+        c.lineWidth=1.65;c.strokeStyle=ink;c.stroke(shell);
+        c.save();c.clip(shell);
+        if(dragon){
+          for(let j=0;j<15;j++){
+            const a=j*2.4,b=9*Math.sqrt(j/15);
+            disc(Math.cos(a)*b,Math.sin(a)*b*1.25,.43+j%3*.27,dark,0);
+          }
+          disc(-4,-6,1.5,linen,0,2.84);
+        }else{
+          c.globalAlpha*=.48;
+          for(const [u,t,radius] of [[-4,-4,2.3],[1,-6,1.8],[3,-2,2.2],[-1,0,1.9],[-5,2,1.7],[1,5,2.1],[6,3,1.5],[-4,7,1.8]]){
+            disc(u,t,radius,tin,.17);
+            disc(u-.41,t-.4,radius*.68,linen,0);
+          }
+          for(let j=0;j<33;j++){
+            const u=j*.92-14;
+            c.beginPath();c.moveTo(-11,u-4);c.quadraticCurveTo(-2,u+6,11,u+(j%2?4:-7));
+            c.lineWidth=j%3?.4:.75;c.strokeStyle=mono?ink:j%4?'#fff9e5':'#93a7af';c.stroke();
+          }
+        }
+        c.restore();
+      });
+      break;
+    }
+    case 'tributechest':
+      box(-17,-13,54,18,wood,2);box(-17,5,56,27,dark,2);box(-17,2,46,15,coal);
+      for(const x of [-37,3])box(x,0,5,39,brass);
+      for(let i=0;i<56;i++){
+        const x=i<25?-32+i*1.3:6+Math.sin(i*4.3)*29+i*.24,y=i<25?Math.cos(i)*4:Math.cos(i*1.2)*13+5;
+        disc(x,y,2.9,i%9?gold:dye,.75,2.3);disc(x-.8,y-.9,.9,linen,0);
+      }
+      break;
+    case 'bograck':
+      for(const x of [-36,36])box(x,0,6,44,wood,2);
+      box(0,-12,92,6,oak,2);
+      for(let i=0;i<5;i++)turn(-26+13*i,i%2?3:0,.14*Math.sin(i),()=>{
+        line(0,-14,0,-5);path([[0,6],[-5,14],[5,14]],tin);
+        disc(0,0,5,i%2?teal:tin,1.3,10);disc(-1,-6,1,ink);line(-3,-3,3,-2);
+      });
+      break;
+    case 'reedbed':
+      for(let i=0;i<26;i++)turn(0,Math.sin(i*3)*14,.16*Math.cos(i),()=>box(Math.sin(i)*6,0,80,3,i%3?green:oak,.7));
+      for(const x of [-28,28])box(x,0,4,40,linen);
+      box(-27,0,22,30,dark,1.5,7);box(-29,-1,17,27,wood,1,6);
+      break;
+    case 'silkprey':
+      disc(0,1,45,tin,1.5,17);disc(-29,-1,12,bone);disc(7,-2,28,linen,.8,13);
+      for(let i=-36;i<=36;i+=5){
+        const h=16*Math.sqrt(1-i*i/1764);
+        line(i-5,-h,i+5,h,.72);line(i+4,-h,i-5,h,.52);
+      }
       break;
     case 'firebox':
       box(0,0,94,43,coal,2,4);

@@ -1,3 +1,4 @@
+import {areaEntries,elevationTool} from './elevation-tool.js';
 import {sizes,variantFor,variants,oakDimensions} from '../content/furniture-library.js';
 import {fixtures} from '../content/fixtures.js';
 import {drawMapItem} from '../illustration/renderer.js';
@@ -30,7 +31,7 @@ function lineDistance(x,y,line){
   return best;
 }
 
-export function mapTools(root,{read,floor,save,status,focus,goTo,plantItems=()=>[]}){
+export function mapTools(root,{terrainView,read,floor,save,status,focus,goTo,plantItems=()=>[]}){
   const layer=root.querySelector('.da-edit-layer'),bar=root.querySelector('.da-edit-bar');
   const canvas=root.querySelector('.da-map');
   let lights=[],selectedLight,adding=false,lightFloor;
@@ -44,7 +45,12 @@ export function mapTools(root,{read,floor,save,status,focus,goTo,plantItems=()=>
   const unit=()=>canvas.getBoundingClientRect().width/(model.levels[level].width+4)||10;
   function position(e){
     const rect=canvas.getBoundingClientRect();
-    return {x:(e.clientX-rect.left)/unit()-2,y:(e.clientY-rect.top)/unit()-2};
+    const x=(e.clientX-rect.left)/unit()-2,y=(e.clientY-rect.top)/unit()-2;
+    if(mode==='elevation'&&terrainView){
+      const [u,v]=terrainView.hit(x,y);
+      return {x:u,y:v};
+    }
+    return {x,y};
   }
   const current=()=>graph.paths.find(p=>p.c.id===active);
   const room=id=>graph.rooms.find(r=>r.id===id);
@@ -143,6 +149,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo,plantItems=()=>
     else if(ghost&&ghostPosition)showItem(ghostPosition.a,ghostPosition.r);
     layer.replaceChildren();
     if(!mode)return;
+    if(mode==='elevation')return terrain.draw();
     if(mode==='lights'){
       for(const l of lights){
         const on=l.id===selectedLight;
@@ -259,9 +266,11 @@ export function mapTools(root,{read,floor,save,status,focus,goTo,plantItems=()=>
       }
     }catch(err){hideGhost();status(err.message,true);}
   }
+  const terrain=elevationTool({node,dot,unit,save,paint,toolbar,root,terrainView});
   const indexPanel=editIndex(root,async entry=>{
     if(drag||model!==read()||root.classList.contains('da-busy'))return;
     adding=false;
+    if(mode==='elevation')terrain.select(entry.id);
     if(mode==='paths')active=entry.id;
     if(mode==='items'){
       if(entry.level!==level)await goTo(entry);
@@ -274,6 +283,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo,plantItems=()=>
   function clear(){
     if(drag)return;
     if(stamp)arm(null);
+    if(mode==='elevation')terrain.select();
     active=item=selectedLight=null;group=[];adding=false;shortcut=false;
     toolbar();paint();status('');
   }
@@ -371,6 +381,10 @@ export function mapTools(root,{read,floor,save,status,focus,goTo,plantItems=()=>
     bar.replaceChildren();
     function add(tag,text){
       const el=document.createElement(tag);el.textContent=text;bar.append(el);return el;
+    }
+    if(mode==='elevation'){
+      indexPanel.select(terrain.active);
+      return terrain.controls(add);
     }
     const entry=indexPanel.select(mode==='items'?item?.id:mode==='lights'?selectedLight:active,item?.index);
     add('div',{paths:'Path',items:'Item',lights:'Light'}[mode]+' inspector').className='da-eyebrow';
@@ -625,6 +639,13 @@ export function mapTools(root,{read,floor,save,status,focus,goTo,plantItems=()=>
     if(mode==='lights'){
       lights=lightsFor(model,level);lightFloor=floorSet(model,level);
     }
+    if(mode==='elevation'){
+      const f=model.levels[level];
+      terrain.sync(model,level);
+      indexPanel.show(mode,areaEntries(f.elevations??[]));
+      layer.setAttribute('viewBox','-2 -2 '+(f.width+4)+' '+(f.height+4));
+      toolbar();paint();return;
+    }
     graph=layout(model,level);
     const beds={id:plantRoomId(level),name:'Trees and shrubs',level,assets:plantItems(),vegetation:true};
     if(mode==='items'){
@@ -653,6 +674,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo,plantItems=()=>
     drag=null;
     if(stamp){drop(e,true);return true;}
     const {x,y}=position(e);
+    if(mode==='elevation'){drag={terrain:true};terrain.start(x,y);return true;}
     if(mode==='lights'){
       const l=lights.filter(l=>distance(x,y,l)*unit()<10).sort((a,b)=>distance(x,y,a)-distance(x,y,b))[0];
       if(!l&&!adding)return false;
@@ -725,6 +747,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo,plantItems=()=>
   function preview(e){
     if(!drag)return;
     const {x,y}=position(e),{a,p,m}=drag;
+    if(drag.terrain)return terrain.append(x,y);
     if(drag.toggle)return;
     if(drag.box){
       const left=Math.min(x,drag.x),top=Math.min(y,drag.y),width=Math.abs(x-drag.x),height=Math.abs(y-drag.y);
@@ -876,6 +899,7 @@ export function mapTools(root,{read,floor,save,status,focus,goTo,plantItems=()=>
   function finish(e,tap){
     stopMove();
     if(!drag)return;
+    if(drag.terrain&&!e&&!tap)terrain.select();
     if(tap&&drag.placing)e=tap;
     if(e)preview(e);
     if(drag.box&&(e||tap))selectMany(drag.refs??drag.base);
@@ -892,5 +916,5 @@ export function mapTools(root,{read,floor,save,status,focus,goTo,plantItems=()=>
       },mode==='lights'?'Light placed.':mode==='items'?(group.length?group.length+' items moved.':'Item moved.'):'Path updated.');
     }
   }
-  return {queueMove,stopMove,get mode(){return mode;},get pathId(){return mode==='paths'?active:null;},get stamping(){return !!stamp;},drop,sizeSelected,get hasItem(){return mode==='items'&&!!(item||group.length||stamp);},rotateSelected,clear,set(value){shortcut=false;stamp=null;indexPanel.reset();mode=value;adding=false;selectedLight=null;selectMany([]);active=null;sync();},sync,paint,start,preview,finish,removeSelected};
+  return {queueMove,stopMove,get mode(){return mode;},get pathId(){return mode==='paths'?active:null;},get stamping(){return !!stamp;},drop,sizeSelected,get hasItem(){return mode==='items'&&!!(item||group.length||stamp);},rotateSelected,clear,set(value){terrain.select();shortcut=false;stamp=null;indexPanel.reset();mode=value;adding=false;selectedLight=null;selectMany([]);active=null;sync();},sync,paint,start,preview,finish,removeSelected};
 }

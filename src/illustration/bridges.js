@@ -1,25 +1,20 @@
-import {material,deckWidth,crossings} from '../core/crossings.js';
+import {rng} from '../core/random.js';
+import {lairPalette,rock} from './lair-terrain.js';
+import {material,bridgeDecks} from '../core/crossings.js';
 
 // Local x follows the crossing. Sample the full deck width to land both
 // rails on dry ground even where the river bends under a wide bridge.
 export function drawBridges(ctx,d,level,river,p,mono){
   if(d.settings.bridgeStyle==='none')return;
-  const {axis,center,radius}=river,stone=material(d.settings)==='stone';
-  const spans=crossings(d,level);
-  if(level.riverBank){
-    const e=d.entrances[0],mid=(e.opening[0][1]+e.opening[1][1])/2;
-    const half=deckWidth(d.settings,e)/2;
-    spans.push({lo:mid-half,hi:mid+half});
-  }
-  for(const {lo,hi} of spans){
-    let start=Infinity,end=-Infinity;
-    for(let t=lo;t<=hi;t+=.25){
-      start=Math.min(start,center(t)-radius(t)-.88);
-      end=Math.max(end,center(t)+radius(t)+.88);
-    }
+  const {axis}=river,stone=material(d.settings)==='stone';
+  for(const {lo,hi,start,end} of bridgeDecks(d,level,river)){
     const w=hi-lo,len=end-start;
     ctx.save();ctx.globalAlpha=1;ctx.translate(...(axis?[lo,start]:[start,lo]));
     if(axis)ctx.transform(0,1,1,0,0,0);
+    if(material(d.settings)==='natural'){
+      naturalArch(ctx,d,p,mono,len,w,rng(d.seed+'/arch/'+level.index+'/'+lo));
+      ctx.restore();continue;
+    }
     const square=(x,y,a,b,c,l=.045)=>{
       ctx.fillStyle=c;ctx.fillRect(x,y,a,b);ctx.lineWidth=l;ctx.strokeStyle=p.ink;ctx.strokeRect(x,y,a,b);
     };
@@ -50,5 +45,85 @@ export function drawBridges(ctx,d,level,river,p,mono){
       }
     }
     ctx.restore();
+  }
+}
+
+// A straight rift has no river deck metadata. Use its actual single-file
+// route and merge shared crossings without widening the movement boundary.
+export function drawRiftArches(c,d,level,p,mono){
+  const {at,axis}=level.rift,seen=new Set();
+  for(const link of [...d.connections,...d.entrances]){
+    if(link.level!==level.index||link.kind==='secret'||!link.path)continue;
+    const tile=link.path.find(q=>q[axis]===at);
+    if(!tile||seen.has(tile[1-axis]))continue;
+    const t=tile[1-axis];seen.add(t);
+    c.save();c.globalAlpha=1;
+    c.translate(...(axis?[t,at-4]:[at-4,t]));
+    if(axis)c.transform(0,1,1,0,0,0);
+    naturalArch(c,d,p,mono,9,1,rng(d.seed+'/arch/'+level.index+'/'+t));
+    c.restore();
+  }
+}
+
+// The irregular lip sits outside the agreed walkable width. The underside
+// projects over the water, so this pass runs after the floor clip is lifted.
+function naturalArch(c,d,p,mono,length,width,rand){
+  const [dark,stone,base,light]=mono?[p.ink,p.faint,p.floor,p.floor]:
+    lairPalette(d.settings)??['#352e32','#71655e','#998b78','#e7d8ad'];
+  const open=d.settings.bridgeStyle==='open';
+  const n=Math.ceil(length*3);
+  const edge=sign=>Array.from({length:n+1},(_,i)=>{
+    const t=i/n;
+    const flare=.74*Math.pow(Math.abs(2*t-1),2.6);
+    return [length*t,(sign>0?width:0)+sign*(.07+rand()*.24+flare+.14*Math.sin(11*t+sign))];
+  });
+  const top=edge(-1),bottom=edge(1);
+  function shape(points,colour,outline=.046){
+    c.beginPath();c.moveTo(...points[0]);
+    for(const pt of points.slice(1))c.lineTo(...pt);
+    c.closePath();c.fillStyle=colour;c.fill();
+    if(outline){c.strokeStyle=dark;c.lineWidth=outline;c.stroke();}
+  }
+  const deck=top.concat([...bottom].reverse());
+  c.save();c.translate(.12,.53);c.globalAlpha=.48;shape(bottom.concat([[length*.86,width-.45],[length*.14,width-.45]]),dark,0);c.restore();
+  for(let i=1;i<n;i++){
+    const [x,y]=bottom[i],span=.12+rand()*.17;
+    const depth=.28+rand()**2*1.51;
+    const tip=[x+span*.25,y+depth];
+    shape([[x-span,y-.25],[x+span,y-.26],[x+span*.67,y+.22],tip,[x-span*.72,y+.14]],stone);
+    shape([[x,y-.1],[x+span,y-.1],tip],dark,0);
+  }
+  const g=c.createLinearGradient(0,0,0,width);
+  g.addColorStop(0,stone);g.addColorStop(.18,base);g.addColorStop(.73,base);g.addColorStop(1,stone);
+  const blend=c.createLinearGradient(0,0,length,0);
+  blend.addColorStop(0,'#0000');blend.addColorStop(.15,base);blend.addColorStop(.85,base);blend.addColorStop(1,'#0000');
+  shape(deck,blend,0);
+  c.save();c.clip();
+  c.fillStyle=g;c.globalAlpha=.28;c.fillRect(.55,-1,length-1.1,width+2);
+  for(let i=0;i<length*width*.75;i++){
+    const a=rand()*length,b=rand()*width,s=.18+rand()*.58;
+    c.globalAlpha=.05+rand()*.12;
+    shape([[a-s,b],[a-s*.4,b-s*.72],[a+s,b-s*.53],[a+s*.78,b+s*.24],[a,b+s*.62]],rand()<.5?light:dark,0);
+  }
+  for(let i=0;i<length*width*6;i++){
+    c.globalAlpha=.08+rand()*.22;c.fillStyle=rand()<.5?light:dark;
+    c.beginPath();c.ellipse(rand()*length,rand()*width,rand()*.18+.028,.02+rand()*.045,rand()*3,0,Math.PI*2);c.fill();
+  }
+  for(let i=0;i<length*.74;i++){
+    const x=rand()*length,y=i%2?0:width,k=i%2?1:-1;
+    c.strokeStyle=dark;c.globalAlpha=.54;c.lineWidth=.037;c.beginPath();c.moveTo(x,y);
+    c.lineTo(x+.23,y+k*.37);c.lineTo(x+.07,y+k*.65);c.lineTo(x+.4,y+k*.92);c.stroke();
+  }
+  c.restore();
+  for(const [index,side] of [top,bottom].entries())for(const [x,y] of side){
+    if(open&&rand()<.62)continue;
+    const size=.1+rand()*(open?.12:.27)+.38*(2*x/length-1)**4;
+    rock(c,x,y,size,rand,stone,light);
+    if(open||rand()>.29)continue;
+    const h=.38+rand()*.66,u=x-.12,v=y-h;
+    if(index&&width<2)continue;
+    shape([[x-size,y],[u,v],[x+size,y],[x,y+.16]],stone);
+    shape([[x-size,y],[u,v],[x,y-.06]],light,0);
+    shape([[x,y+.16],[x+size,y],[u,v]],dark,0);
   }
 }

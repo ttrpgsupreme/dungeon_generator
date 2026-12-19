@@ -1,3 +1,6 @@
+import {petrified} from '../content/fixtures.js';
+import {dragonType,dragonProfile} from '../content/dragons.js';
+import {isDen} from '../content/dens.js';
 import {objects,profileFor} from '../content/composition.js';
 import {nestingRooms} from './traces.js';
 import {CONDITIONS} from '../content/themes.js';
@@ -7,6 +10,7 @@ import {stairPlan} from './stairs.js';
 import {setTabletops} from './tabletop.js';
 import {wetChamber} from './sewer.js';
 import {formFor} from '../content/forms.js';
+import {civicOffice,civicSeating} from './civic.js';
 import {dressInn,damagedGoods,fitBar} from './taproom.js';
 import {stablePlan,stockStalls} from './stables.js';
 import {fireplaces,furRugs} from '../content/inn-goods.js';
@@ -61,8 +65,16 @@ function candidate(ctx,index,compact=false){
   }
   const aisle=new Set(),taken=new Set();
 
+  // Keep generated furnishings on shore and prefer the dry side of lava flows.
+  const bankPenalty=p=>{
+    if(!ctx.bankSide)return 0;
+    const u=(p.x-r.cx)/r.w,v=(p.y-r.cy)/r.h;
+    const [x,y]=ctx.bankSide==='north'?[v,-u]:ctx.bankSide==='south'?[-v,u]:ctx.bankSide==='east'?[-u,-v]:[u,v];
+    if(ctx.lake)return Math.hypot((x-.174)/.32,(y-.046)/.438)<1.19?30:0;
+    return x>.16||x>-.15&&Math.abs(y-.06)<.12?8:0;
+  };
   const inTrack=p=>Math.abs(p.x-r.cx)<r.w*(r.w>=r.h?.4:.28)&&Math.abs(p.y-r.cy)<r.h*(r.w>=r.h?.28:.4);
-  const available=p=>p&&(!muster||Math.hypot(p.x-r.cx,p.y-r.cy)>Math.min(3.75,Math.min(r.w,r.h)*.37))&&(!training||!inTrack(p))&&!walk.occupied[p.i]&&!reserved.has(p.id)&&!aisle.has(p.id);
+  const available=p=>p&&(!ctx.lake||!bankPenalty(p))&&(!muster||Math.hypot(p.x-r.cx,p.y-r.cy)>Math.min(3.75,Math.min(r.w,r.h)*.37))&&(!training||!inTrack(p))&&!walk.occupied[p.i]&&!reserved.has(p.id)&&!aisle.has(p.id);
   let alignment=0,pairs=0;
   const limit=(r.shape==='joined'?300:50)-s.fixed.filter(o=>o.freeform).length;
   function record(o,tiles,front){
@@ -108,7 +120,7 @@ function candidate(ctx,index,compact=false){
       if(delta>(options.range??Infinity))continue;
       if(options.close&&dist(t,options.close)>(options.radius??3))continue;
       const edge=meta.anchor==='edge'&&!options.free;
-      const rank=delta+(t.threshold?3:0)+(edge&&!t.walls.length?1.6:0)
+      const rank=delta+bankPenalty(t)+(t.threshold?3:0)+(edge&&!t.walls.length?1.6:0)
         +(t.window?(type==='desk'||type==='workbench'?-1.5:wall?3:0):0)
         -(wall?Math.min(t.run,5)*.09:0)+(type==='throne'?t.v*2+Math.abs(t.u)*.65:0)
         +random()*(formal?.04:settings.symmetry==='organic'?.95:.34);
@@ -132,7 +144,7 @@ function candidate(ctx,index,compact=false){
         const front=wall||type==='throne'?tiles.map(p=>floor.get(key(p.x+dx,p.y+dy))?.i).filter(i=>i!=null):tiles.flatMap(p=>p.adj);
         if(!front.length)continue;
         const last=tiles.at(-1);
-        const o={type,x:(t.x+last.x+1)/2,y:(t.y+last.y+1)/2,rotation:loose?random.int(0,359):turn*90,
+        const o={type,x:(t.x+last.x+1)/2,y:(t.y+last.y+1)/2,rotation:Object.hasOwn(petrified,type)?0:loose?random.int(0,359):turn*90,
           span,vertical,scale:light.includes(type)?.54:t.walls.length||span===2?.64:.76,
           variant:random.int(0,2),zone:target.name??options.zone??left.name,generated:true};
         if(options.decor)o.decor=true;
@@ -154,8 +166,16 @@ function candidate(ctx,index,compact=false){
     if(o)taken.add(o);else missing.push(type);
     return o;
   }
-  if(control)ensure('wheel',stock);
+  if(control&&!isDen(profile.theme))ensure('wheel',stock);
   if(brood&&profile.focus!=='nest')ensure('nest',rear);
+  if(profile.theme==='civic'&&['Hearing Hall','Council Chamber','Committee Room','Jury Room'].includes(r.purpose)
+      &&settings.anchor==='auto'&&!settings.turn&&!compact){
+    civicSeating({room:r,space:s,place,density:level,index});
+    if(!walk.check()||profile.required.some(type=>assets.filter(a=>a.type===type).length<profile.required.filter(t=>t===type).length))
+      return {invalid:'No space for public seating',assets};
+    return {index,assets,core:assets.length,score:60+assets.length+random(),compact:false,repairs,zones,aisle:[],
+      fronts:walk.fronts.map(f=>f.filter(i=>!walk.occupied[i]).map(i=>s.cells[i].id))};
+  }
   const stalls=stable&&stablePlan(r,s,index);
   if(stalls){
     for(const id of stalls.aisle)aisle.add(id);
@@ -369,7 +389,9 @@ function candidate(ctx,index,compact=false){
     toolrail:['workbench','anvil'],harvest:['pantryrack','counter'],alembic:['workbench','retort'],
     washbowl:['bed','cot','basin'],slipperchest:['bed','cot'],arrowstand:['rack'],
     fieldkit:['bedroll','rack'],scrollpress:['desk','lectern'],reliquary:['shrine','altar']};
-  if(!stable)for(const [i,type] of profile.fittings.entries()){
+  const menagerie=profile.theme==='basilisk'&&r.purpose==='Stone Menagerie';
+  const fittings=menagerie?random.shuffle(profile.fittings.slice()).slice(0,Math.min(7,2+Math.floor(level/20))):profile.fittings;
+  if(!stable)for(const [i,type] of fittings.entries()){
     if(bar&&['pantryrack','bottlebin'].includes(type))continue;
     if(assets.length>=budget&&!(signature&&!i))break;
     if(assets.some(o=>o.type===type&&o.fixed))continue;
@@ -377,6 +399,23 @@ function candidate(ctx,index,compact=false){
     const wall=wallPieces.includes(type)||type==='washbowl'&&suite;
     const flank=i<2?-mirror:mirror;
     let target=[left,right,rear,stock][i];
+    if(isDen(profile.theme)){
+      // Position the lair group just inside the room where the details are visible.
+      const [u,v]=[[-.46,.25],[.32,-.38],[.46,.29],[-.36,-.35]][i%4];
+      target={u:u*a*mirror,v:v*b,name:'Lair'};
+      if(menagerie){
+        const angle=i*2.4+index*.69,radius=.44+.3*random();
+        target={u:a*radius*Math.cos(angle),v:b*radius*Math.sin(angle),name:'Petrified procession'};
+      }else if(ctx.lake&&ctx.bankSide){
+        const [x,y]=[[-.31,.21],[-.27,-.16]][i%2];
+        const [u,v]=ctx.bankSide==='north'?[-y,x]:ctx.bankSide==='south'?[y,-x]:ctx.bankSide==='east'?[-x,-y]:[x,y];
+        target={...local(s,{x:r.cx+.5+u*r.w,y:r.cy+.5+v*r.h}),name:'Shore'};
+      }else if(profile.theme==='troll'||profile.theme==='dragon'){
+        const side=profile.theme==='dragon'?1:-1;
+        const px=r.cx+.5+side*(i?1:-1)*a*.51,py=r.cy+.5+side*b*.56;
+        target={...local(s,{x:px,y:py}),name:'Lair'};
+      }
+    }
     if(type==='memorial'||type==='quenchvat'||type==='mouldbench')
       target={u:flank*(wall?a:Math.max(1,a-1)),v:-Math.floor(b/2),name:'Side aisle'};
     if(type==='firebox')target={...anchor};
@@ -388,8 +427,9 @@ function candidate(ctx,index,compact=false){
     }
     const opts={wall,zone:'Fittings',range:wall?4:2.6};
     const fitted=place(type,target,opts);
-    if(!fitted&&signature&&!i)place(type,target,{zone:'Fittings'})??place(type,target,{short:true,zone:'Fittings'});
+    if(!fitted&&(signature&&!i||isDen(profile.theme)))place(type,target,{zone:'Fittings'})??place(type,target,{short:true,zone:'Fittings'});
   }
+  if(profile.theme==='civic'&&!compact)civicOffice(r,s,place,level);
   if(stalls)stockStalls(stalls,place,assets,budget,index);
   else if(ctx.inn) dressInn({style:ctx.inn,purpose:r.purpose,a,b,mirror,turns,place,seatAt,assets,budget,random,rollback,local:o=>local(s,o)});
   const group=profile.assembly;
@@ -487,6 +527,13 @@ function candidate(ctx,index,compact=false){
   }else if(suite){
     const desk=add('desk',right);
     if(desk&&!seatAt(desk))rollback(assets.length-1);
+  }else if(isDen(profile.theme)){
+    // Lairs have one focal group. Cluster small finds around it instead of
+    // duplicating an entire assembly in every corner of the chamber.
+    const finds=random.shuffle([...new Set([...group,...profile.optional])]);
+    for(const [i,type] of finds.slice(0,level>75?4:2).entries()){
+      if(!fixtures.has(type))add(type,[rear,left,right,stock][i]);
+    }
   }else if(!stable&&!cell&&!muster&&profile.pattern!=='transit'){
     const repeats=family==='wild'||family==='dorm'||family==='store'||family==='meal'||profile.pattern==='library';
     for(const z of zones.slice(1,repeats?5:3))station(z);
@@ -559,7 +606,8 @@ function decorate(assets,ctx,revision){
 }
 
 export function compose(d,r,{stairs,architecture,settings={},preview=false}={}){
-  const profile=profileFor(d,r);
+  const base=profileFor(d,r);
+  const profile=base.theme==='dragon'?dragonProfile(d.settings,base):base;
   const options={condition:d.settings.condition,wealth:'ordinary',symmetry:profile.symmetry,
     density:r.density??d.settings.density,turn:0,anchor:'auto',layout:'auto',...r.design,...settings};
   if(options.condition==='inherit')options.condition=d.settings.condition;
@@ -567,6 +615,9 @@ export function compose(d,r,{stairs,architecture,settings={},preview=false}={}){
   const space=roomSpace(d,r,stairs??stairPlan(d).get(r.id)??[],architecture??architecturalPlan(d,r.level),options,profile);
   const colony=d.settings.condition==='nesting';
   const ctx={space,r,profile,settings:options,cellar:(r.siteTheme??d.settings.theme)==='cellars',seed:d.seed+'/design/'+r.id+'/'+(r.revision??0),
+    lake:profile.theme==='dragon'&&dragonType(d.settings)==='water',
+    bankSide:profile.theme==='dragon'&&/Hoard Vault|Tribute Gallery/.test(r.purpose)&&['fire','water'].includes(dragonType(d.settings))?
+      (d.rooms.length===1?d.settings.entranceSide??'west':'west'):null,
     sewer:(r.siteTheme??d.settings.theme)==='sewer',
     inn:profile.theme==='inn'&&formFor({...d.settings,theme:'inn'},0).style,
     colony,brood:colony&&nestingRooms(d).has(r.id),control:d.environment?.controlRoomId===r.id};

@@ -261,14 +261,22 @@ export function wearRoom(ctx,d,room,palette,mono,intensity=1){
         }
         flecks(17,2);break;
       case 'overgrown':
+        if(palette.lair&&d.settings.theme==='dragon'&&room.purpose==='Hoard Vault')break;
         stain(0,0,2.5,.38);
-        for(let j=0,count=0;j<22&&count<4+style;j++){
+        for(let j=0,count=0;j<22&&count<(palette.lair?1:4+style);j++){
           const x=rand()*2.8-1.4,y=.42+rand()*1.42,r=.13+rand()*(style===2?.19:.31);
           const u=originX+scale*(x*Math.cos(angle)-y*Math.sin(angle));
           const v=originY+scale*(x*Math.sin(angle)+y*Math.cos(angle));
           const radius=(r+.04)*scale;
           if(!fitsCap(cells,room,u,v,radius,caps))continue;
           caps.push({x:u,y:v,radius});count++;
+          if(palette.lair){
+            // Dark caps with a broken rim and a few pale spores.
+            ring(x,y,r*.78,.028,.69,ink,r*.62);
+            ring(x-.035,y-.055,r*.61,.019,.8,paper,r*.49);
+            for(const [u,v] of [[-.31,-.15],[.11,-.37],[.29,.08]])ring(x+r*u,y+r*v,r*.094,.01,.65,ink);
+            continue;
+          }
           ring(x,y,r,.056,.94,paper);
           if(style===1){
             for(let k=0;k<10;k++){
@@ -608,6 +616,8 @@ export function wearRoom(ctx,d,room,palette,mono,intensity=1){
         }
       });
     }else{
+      // Civic halls have their own dais and aisle. Leave the office floors clear.
+      if((room.siteTheme??d.settings.theme)==='civic'){ctx.restore();return;}
       const formal=!yard&&['authority','worship','defense','knowledge'].includes(room.zone);
       if(room.shape==='cave'||!formal||size<7){
         // Tracks are drawn once for the whole route, including thresholds.

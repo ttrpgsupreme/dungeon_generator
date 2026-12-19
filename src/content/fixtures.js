@@ -25,7 +25,22 @@ export const fixtures={
   boneheap:['Picked bones',4,4,'Dungeon dressing','Remains']
 };
 export const workshopTypes=Object.keys(fixtures);
-Object.assign(fixtures,goods,plants);
+export const petrified={
+  stoneguard:'Knight raising a shield',stonebow:'Archer at full draw',stonemage:'Mage warding their eyes',
+  stonevow:'Kneeling adventurer',stonestag:'Stag at bay',stoneboar:'Charging boar',
+  stonewolf:'Howling wolf',stoneowl:'Owl taking flight'
+};
+for(const [id,label] of Object.entries(petrified))fixtures[id]=[label,5,5,'Dungeon dressing','Petrified figures'];
+Object.assign(fixtures,goods,plants,{
+  breachedtomb:['Breached stone coffin',9.7,4.9,'Dungeon dressing','Lairs'],
+  marrowpile:['Gnawed burial remains',4.9,4.6,'Dungeon dressing','Lairs'],
+  wyrmclutch:['Dragon egg clutch',4.9,4.9,'Dungeon dressing','Lairs'],
+  tributechest:['Spilled tribute chest',8.7,4.8,'Dungeon dressing','Lairs'],
+  bograck:['Driftwood fish rack',9,4,'Dungeon dressing','Lairs'],
+  reedbed:['Moss and reed bedding',9,4.9,'Dungeon dressing','Lairs'],
+  silkprey:['Silk-bound captive',8.2,4.6,'Dungeon dressing','Lairs'],
+  broodpearls:['Spider brood sacs',4.8,4.8,'Dungeon dressing','Lairs']
+});
 export const fixtureTypes=Object.keys(fixtures);
 export const fixtureSizes=Object.fromEntries(fixtureTypes.map(k=>[k,fixtures[k].slice(1,3)]));
 
@@ -60,11 +75,13 @@ const patterns={
 // purpose instead of repeating a mineral cluster throughout every cave.
 const habitats={
   wolf:{'Bone Midden':'boneheap','Kill Cache':'boneheap','Gnawing Pit':'boneheap','Watering Hole':'fernbed','Scent Ridge':'fernbed'},
-  basilisk:{'Stone Menagerie':'boneheap','Calcite Spring':'spar'},
-  dragon:{'Feeding Pit':'boneheap','Bone Crevice':'boneheap','Trophy Shelf':'reliquary','Tribute Cache':'reliquary','Goldsmith’s Ransom':'crucible'},
-  spider:{'Hanging Larder':'boneheap','Bone Drop':'boneheap','Prey Cache':'fieldkit','Discarded Shells':'boneheap'},
-  ghoul:{'Carrion Court':'boneheap','Marrow Pit':'boneheap','Lost Names':'memorial','Defiled Shrine':'votives','Grave Goods':'reliquary','Ossuary':'memorial boneheap'},
-  troll:{'Feasting Cave':'boneheap','Hide Bed':'fieldkit'},
+  basilisk:{'Stone Menagerie':'stonestag stonebow stonewolf stonemage stoneboar stoneowl stonevow',
+    'Scale Trail':'stoneboar','Shattered Portal':'stoneowl','Calcite Spring':'spar stonevow',
+    'Basking Slab':'stonestag','Petrified Camp':'stoneguard stonemage','Chalk Gallery':'stonewolf','Blind Corner':'stoneowl'},
+  dragon:{'Hoard Vault':'tributechest wyrmclutch','Sleeping Ledge':'wyrmclutch','Tribute Gallery':'tributechest','Feeding Pit':'boneheap','Bone Crevice':'boneheap','Trophy Shelf':'reliquary','Tribute Cache':'reliquary','Goldsmith’s Ransom':'crucible'},
+  spider:{'Mother Web':'broodpearls silkprey','Brood Cradle':'broodpearls','Snare Mouth':'silkprey','Hanging Larder':'silkprey boneheap','Bone Drop':'boneheap','Prey Cache':'fieldkit','Discarded Shells':'boneheap'},
+  ghoul:{'Carrion Court':'breachedtomb marrowpile','Grave Breach':'breachedtomb','Burial Niche':'breachedtomb','Feeding Trench':'marrowpile','Marrow Pit':'boneheap','Lost Names':'memorial','Defiled Shrine':'votives','Grave Goods':'reliquary','Ossuary':'breachedtomb memorial boneheap'},
+  troll:{'Feasting Cave':'bograck reedbed marrowpile','Fish Cache':'bograck','Butchery':'bograck marrowpile','Hide Bed':'reedbed fieldkit'},
   kobold:{'Scrap Workshop':'toolrail','Tool Niche':'toolrail','Smelting Pit':'crucible','Bunk Nook':'fieldkit','Fungus Beds':'fernbed'},
   tide:{'Wreck Shelf':'fieldkit','Broken Hull':'bottlebin','Sunken Cargo':'harvest','Reef Garden':'fernbed'},
   glacier:{'Frozen Caravan':'fieldkit','Trapped Herd':'boneheap','Ice Lens':'spar','Icefall':'spar','Blue Dome':'spar'},
@@ -84,7 +101,10 @@ export function roomFixtures(theme,name,pattern){
   return list?list.split(' '):[];
 }
 export function replacesInlay(theme,motif){
+  if(theme==='basilisk'&&['columns','fountain'].includes(motif))return true;
   if(theme==='inn'&&Object.hasOwn(curiosityPieces,motif))return true;
+  if(theme==='ghoul'&&motif==='tombs'||theme==='spider'&&['bundles','caps'].includes(motif)||
+    theme==='troll'&&['hearth','wallow'].includes(motif)||theme==='dragon'&&['dais','wallow'].includes(motif))return true;
   return ['casting','tablets','boards','coil'].includes(motif)||
     theme==='foundry'&&['kiln','tanks'].includes(motif);
 }

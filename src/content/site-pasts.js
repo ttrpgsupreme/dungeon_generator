@@ -149,6 +149,11 @@ export const pasts={
     "origin": "A stranded crew waited out a blockade here and learned the patrol schedules by sound. Later crews paid for shelter with fresh information instead of coin.",
     "event": "The quiet auction|A masked bidder paid for a list of safe berths by handing over a patrol captain’s childhood portrait. The auctioneer closed early and fled.|a painted miniature|The captain bought the list.|False. A relative was bargaining for the captain’s release."
   },
+  "civic": {
+    "family": "trade",
+    "origin": "The wards bought the old grain exchange with a penny from each hearth. The first council sat on sacks of barley and paid the clerk in flour.",
+    "event": "The ninth chair|The wards sent eight speakers to vote on a new bridge. Nine votes were counted and a ninth chair was found at the table, wet to the seat.|a waterlogged ballot|The river took a seat on the council.|True. The bridge stands on the condition that the river keeps its vote."
+  },
   "inn": {
     "family": "trade",
     "origin": "A wheelwright began feeding stranded travellers while their carts were repaired. The first guests slept on sacks of shavings and paid by carrying letters to the next crossroads.",

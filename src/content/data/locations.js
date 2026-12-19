@@ -28,7 +28,8 @@ import foundry from './locations/foundry.json' with {type:'json'};
 import sewer from './locations/sewer.json' with {type:'json'};
 import cellars from './locations/cellars.json' with {type:'json'};
 import hideout from './locations/hideout.json' with {type:'json'};
+import civic from './locations/civic.json' with {type:'json'};
 import inn from './locations/inn.json' with {type:'json'};
 import caves from './locations/caves.json' with {type:'json'};
 
-export const locations=[monastery,fortress,crypt,cavern,settlement,glacier,basalt,tide,wolf,kobold,basilisk,ghoul,dragon,spider,troll,castle,prison,watch,palace,temple,cult,catacomb,library,tower,alchemy,mine,foundry,sewer,cellars,hideout,inn,caves];
+export const locations=[monastery,fortress,crypt,cavern,settlement,glacier,basalt,tide,wolf,kobold,basilisk,ghoul,dragon,spider,troll,castle,prison,watch,palace,temple,cult,catacomb,library,tower,alchemy,mine,foundry,sewer,cellars,hideout,inn,caves,civic];

@@ -153,6 +153,7 @@ for(const [theme,site] of catalog.sites){
     if(['settlement','castle','watch','inn','monastery','temple','palace'].includes(theme)&&
       /Yard|Garden|Orchard|Green|Cloister|Court|Cottage|Farmhouse|Grove|Bailey|Gatehouse/.test(name))innGoods.push(...Object.keys(plants));
     if(/^(Cottage|Farmhouse|Coaching Inn|Common Room|Taproom|Parlour|Private Suite|Guest Quarters|Great Hall|Throne Room|Dining Room|Road Lodge|Boarding House)$/.test(name))innGoods.push(...fireplaces,...furRugs);
+    if(theme==='civic')innGoods.push('desk','chair','table','bench','armchair','standard','bookshelf','candles','lectern');
     if(theme==='inn'&&name==='Common Room')innGoods.push(...catalog.landmarks.inn.map(([,id])=>id));
     if(pattern==='sleep'||family==='dorm'&&pattern!=='cells')innGoods.push('nightstand','vanity','hairbrush','jewelcase','slippers','nightjug','foldedrobe');
     if(pattern==='dining')innGoods.push(...supper);
